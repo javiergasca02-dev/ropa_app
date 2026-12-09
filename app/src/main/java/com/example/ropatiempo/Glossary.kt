@@ -402,5 +402,17 @@ val GLOSSARY: List<Array<String>> = listOf(
     arrayOf("Ver detalle", "See details", "Details ansehen"),
     arrayOf("Incidencias", "Incidents", "Störungen"),
     arrayOf("El tiempo", "Weather", "Wetter"),
-    arrayOf("más", "more", "mehr")
+    arrayOf("más", "more", "mehr"),
+    arrayOf("Ajuste personal", "Personal adjustment", "Persönliche Anpassung"),
+    arrayOf("a la sensación", "to the feels-like temperature", "zur gefühlten Temperatur"),
+    arrayOf("Guía rápida", "Quick guide", "Kurzanleitung"),
+    arrayOf("Retrasos en tiempo real", "Real-time delays", "Echtzeit-Verspätungen"),
+    arrayOf("sin trenes que mostrar ahora", "no trains to show right now", "keine Züge zum Anzeigen"),
+    arrayOf("No hay rutas con Cercanías en tus trayectos", "No routes with commuter rail on your trips", "Keine Routen mit Cercanías auf deinen Wegen"),
+    arrayOf("No hay rutas con autobús en tus trayectos", "No bus routes on your trips", "Keine Busrouten auf deinen Wegen"),
+    arrayOf("No hay rutas en coche o moto en tus trayectos", "No car or motorbike routes on your trips", "Keine Auto- oder Motorradrouten auf deinen Wegen"),
+    arrayOf("ningún aviso menciona tu línea", "no notice mentions your line", "kein Hinweis erwähnt deine Linie"),
+    arrayOf("Metro y tranvía", "Metro and tram", "U-Bahn und Straßenbahn"),
+    arrayOf("Bus", "Bus", "Bus"),
+    arrayOf("Coche", "Car", "Auto")
 )

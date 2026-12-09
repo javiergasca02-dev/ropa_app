@@ -36,7 +36,8 @@ enum class Screen {
     CONFIG_FAVORITES,
     CONFIG_ALERTS,
     CONFIG_ADVANCED,
-    ADVANCED_WAKE
+    ADVANCED_WAKE,
+    GUIDE
 }
 
 fun Screen.title(): String = when (this) {
@@ -55,12 +56,13 @@ fun Screen.title(): String = when (this) {
     Screen.CONFIG_ALERTS -> tr("Avisos","Notifications","Benachrichtigungen")
     Screen.CONFIG_ADVANCED -> tr("Ajustes avanzados","Advanced settings","Erweiterte Einstellungen")
     Screen.ADVANCED_WAKE -> tr("Horas de despertar","Wake-up times","Weckzeiten")
+    Screen.GUIDE -> tr("Guía rápida","Quick guide","Kurzanleitung")
 }
 
 // A qué pantalla se vuelve con "atrás" (null en la principal)
 fun Screen.parent(): Screen? = when (this) {
     Screen.MAIN -> null
-    Screen.MANAGE, Screen.CONFIG, Screen.TRIP -> Screen.MAIN
+    Screen.MANAGE, Screen.CONFIG, Screen.TRIP, Screen.GUIDE -> Screen.MAIN
     Screen.PLACE_DETAIL, Screen.ADD_DESTINATION -> Screen.MANAGE
     Screen.ADVANCED_WAKE -> Screen.CONFIG_ADVANCED
     else -> Screen.CONFIG
@@ -87,7 +89,7 @@ fun ScreenHeader(
 
 // Cabecera de la pantalla principal, con el menú desplegable arriba a la derecha
 @Composable
-fun MainHeader(onManage: () -> Unit, onConfig: () -> Unit, onTrip: () -> Unit = {}) {
+fun MainHeader(onManage: () -> Unit, onConfig: () -> Unit, onTrip: () -> Unit = {}, onGuide: () -> Unit = {}) {
     var open by remember { mutableStateOf(false) }
     Row(
         Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp),
@@ -109,6 +111,13 @@ fun MainHeader(onManage: () -> Unit, onConfig: () -> Unit, onTrip: () -> Unit = 
                     onClick = {
                         open = false
                         onManage()
+                    }
+                )
+                DropdownMenuItem(
+                    text = { Text("❓ " + tr("Guía rápida","Quick guide","Kurzanleitung")) },
+                    onClick = {
+                        open = false
+                        onGuide()
                     }
                 )
                 DropdownMenuItem(

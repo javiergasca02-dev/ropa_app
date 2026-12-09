@@ -171,12 +171,15 @@ fun TodayScreen(
     var weather by remember { mutableStateOf<Map<String, Result<PlaceWeather>>>(emptyMap()) }
     var expandedId by remember(groups) { mutableStateOf("") }
     var incidents by remember { mutableStateOf<List<String>?>(null) }
+    var sections by remember { mutableStateOf<List<IncidentSection>>(emptyList()) }
     var showDetail by remember { mutableStateOf(false) }
 
     // Resumen de incidencias de las próximas 24 horas (DGT, Consorcio y Cercanías)
     LaunchedEffect(data) {
         incidents = null
-        incidents = runCatching { incidentLines(data, start, start.plusHours(24)) }.getOrDefault(emptyList())
+        val report = runCatching { incidentReport(data, start, start.plusHours(24)) }.getOrNull()
+        sections = report?.sections.orEmpty()
+        incidents = report?.summaryLines() ?: emptyList()
     }
 
     // Resumen: lo que queda de hoy y, si el día ya terminó, el de mañana
@@ -268,6 +271,19 @@ fun TodayScreen(
                         )
                     }
                     if (incidents!!.size > 4) Text("+ ${incidents!!.size - 4} más", style = MaterialTheme.typography.bodySmall)
+                }
+                // Una sección por tipo de transporte, solo con datos comprobados
+                sections.forEach { sec ->
+                    Spacer(Modifier.height(8.dp))
+                    Text("${sec.emoji} ${sec.title}", style = MaterialTheme.typography.titleSmall)
+                    sec.items.forEach {
+                        Text(
+                            it,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = if (it.startsWith("⚠") || it.startsWith("❔")) MaterialTheme.colorScheme.error else Color.Unspecified,
+                            modifier = Modifier.padding(start = 8.dp, bottom = 2.dp)
+                        )
+                    }
                 }
                 TextButton(onClick = { showDetail = !showDetail }) {
                     Text(if (showDetail) tr("Ocultar detalle ▴","Hide details ▴","Details ausblenden ▴") else tr("Ver detalle ▾","Show details ▾","Details anzeigen ▾"))

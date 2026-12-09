@@ -101,7 +101,8 @@ class MainActivity : ComponentActivity() {
                                 Screen.MAIN -> MainHeader(
                                     onManage = { screen = Screen.MANAGE },
                                     onConfig = { screen = Screen.CONFIG },
-                                    onTrip = { screen = Screen.TRIP }
+                                    onTrip = { screen = Screen.TRIP },
+                                    onGuide = { screen = Screen.GUIDE }
                                 )
                                 Screen.MANAGE -> ScreenHeader(
                                     title = "Destinos",
@@ -150,6 +151,7 @@ class MainActivity : ComponentActivity() {
                                     AlertsScreen(appData, update, Modifier.weight(1f), resumeTick)
                                 Screen.CONFIG_ROUTES ->
                                     RoutesScreen(appData, update, Modifier.weight(1f))
+                                Screen.GUIDE -> GuideScreen(Modifier.weight(1f))
                                 Screen.TRIP ->
                                     TripScreen(appData, Modifier.weight(1f))
                                 Screen.TRANSIT ->

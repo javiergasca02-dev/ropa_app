@@ -39,7 +39,9 @@ import androidx.glance.text.TextStyle
 import androidx.glance.unit.ColorProvider
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
+import androidx.glance.appwidget.updateAll
 
 // Text de Glance que traduce solo
 @Composable
@@ -64,6 +66,7 @@ private class WState(
     val tomorrowHead: String,
     val tomorrow: String?,
     val tomorrowOutfit: String?,
+    val sens: Double,
     val time: String
 )
 
@@ -144,7 +147,7 @@ private suspend fun loadState(context: Context, refresh: Boolean): WState {
     val tomorrowHead = blocksOn(data, tomorrowDate).firstOrNull()?.let { blockHeadline(data, it, tomorrowDate) } ?: "🏠 Mañana en casa"
     val tomorrow = withTimeoutOrNull(12_000) { tomorrowText(data, now) }
     val tomorrowOutfit = if (night) withTimeoutOrNull(12_000) { runCatching { tomorrowOutfitText(data, now) }.getOrNull() } else null
-    return WState(data, plan, outfit, ctx, combo, lines, incidents.ok, headline, tomorrowHead, tomorrow, tomorrowOutfit,
+    return WState(data, plan, outfit, ctx, combo, lines, incidents.ok, headline, tomorrowHead, tomorrow, tomorrowOutfit, Sensitivity.get(context),
         now.format(DateTimeFormatter.ofPattern("HH:mm")))
 }
 
@@ -157,7 +160,37 @@ class WearWidget : GlanceAppWidget() {
         val full = WidgetFlags.forceRefresh
         WidgetFlags.forceRefresh = false
         val st = loadState(context, full)
+        WidgetTick.schedule(context, st.data)
         provideContent { WidgetContent(st) }
+    }
+}
+
+// Programa una actualización justo cuando cambia el momento del día (sin necesitar permiso de alarmas exactas)
+object WidgetTick {
+    fun schedule(context: Context, data: AppData) {
+        val at = nextTransition(data, LocalDateTime.now()).atZone(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()
+        val pi = android.app.PendingIntent.getBroadcast(
+            context, 7101, android.content.Intent(context, WidgetTickReceiver::class.java),
+            android.app.PendingIntent.FLAG_UPDATE_CURRENT or android.app.PendingIntent.FLAG_IMMUTABLE
+        )
+        runCatching {
+            context.getSystemService(android.app.AlarmManager::class.java)
+                .setAndAllowWhileIdle(android.app.AlarmManager.RTC_WAKEUP, at, pi)
+        }
+    }
+}
+
+class WidgetTickReceiver : android.content.BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: android.content.Intent) {
+        val pending = goAsync()
+        kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Default).launch {
+            try {
+                WidgetFlags.forceRefresh = true
+                WearWidget().updateAll(context)
+            } finally {
+                pending.finish()
+            }
+        }
     }
 }
 
@@ -334,6 +367,7 @@ private fun WidgetContent(st: WState) {
                         if (ctx == null) "Sin datos del tiempo" else "$weatherLabel: 🌡 ${ctx.minFeel.toInt()}° a ${ctx.maxFeel.toInt()}°  ☂ ${ctx.maxRain}%",
                         style = ts(10, c = SOFT), maxLines = 2
                     )
+                    if (st.sens != 0.0) Text("🎚 Ajuste personal: ${"%+.0f".format(java.util.Locale.US, -st.sens)}° a la sensación", style = ts(10, true, WARN), maxLines = 2)
                     Text("Mañana: " + (if (mode == WearMode.NIGHT) st.tomorrowHead else ""), style = ts(10, true, c = SOFT), maxLines = 2)
                     st.tomorrow?.let { Text(it, style = ts(10, c = SOFT), maxLines = 2) }
                     Text("↻ ${st.time}", style = ts(8, c = SOFT))

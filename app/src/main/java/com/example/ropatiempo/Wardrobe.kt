@@ -164,13 +164,38 @@ fun homePlace(data: AppData): Place =
 fun pajamaEndHour(data: AppData, date: LocalDate): Int =
     data.clothing.wakeHourFor(date) ?: blocksOn(data, date).firstOrNull()?.let { (it.fromHour - 2).coerceAtLeast(0) } ?: 8
 
+// La próxima alarma del reloj si suena ese día
+fun alarmTimeOn(context: Context?, date: LocalDate): LocalDateTime? =
+    context?.getSystemService(android.app.AlarmManager::class.java)?.nextAlarmClock
+        ?.let { LocalDateTime.ofInstant(java.time.Instant.ofEpochMilli(it.triggerTime), java.time.ZoneId.systemDefault()) }
+        ?.takeIf { it.toLocalDate() == date }
+
+// Cuándo cambia lo que muestra el widget (pijama, salir, volver a casa...)
+fun nextTransition(data: AppData, now: LocalDateTime): LocalDateTime {
+    val cands = mutableListOf<LocalDateTime>()
+    for (d in 0L..1L) {
+        val date = now.toLocalDate().plusDays(d)
+        cands += date.atTime(minOf(data.clothing.pajamaHour, 23), 0)
+        val alarm = if (data.clothing.wakeHourFor(date) == null) alarmTimeOn(ropaContext, date) else null
+        cands += alarm ?: date.atTime(pajamaEndHour(data, date), 0)
+        blocksOn(data, date).forEach {
+            cands += date.atTime(maxOf(it.fromHour - 2, 0), 0)
+            cands += date.atTime(minOf(it.toHour, 23), 0)
+        }
+    }
+    return (cands.filter { it.isAfter(now) }.minOrNull() ?: now.plusMinutes(30)).plusMinutes(1)
+}
+
 fun wearPlan(data: AppData, now: LocalDateTime): WearPlan {
     val date = now.toLocalDate()
     val hour = now.hour
     val hourStart = now.withMinute(0).withSecond(0).withNano(0)
     val home = homePlace(data)
     val pj = data.clothing.pajamaHour
-    if (hour >= pj || hour < pajamaEndHour(data, date))
+    // Por la mañana el pijama se quita a la hora de despertarse definida; si no, con tu primera alarma del reloj
+    val alarm = if (data.clothing.wakeHourFor(date) == null) alarmTimeOn(ropaContext, date) else null
+    val sleeping = if (alarm != null) now.isBefore(alarm) else hour < pajamaEndHour(data, date)
+    if (hour >= pj || sleeping)
         return WearPlan(WearMode.NIGHT, home, PlaceKind.CASUAL, hourStart, hourStart.plusHours(1), null, "$date|NIGHT")
     // Se sale dos horas antes del primer tramo que queda; hasta entonces y entre tramos, en casa
     val block = blocksOn(data, date).firstOrNull { it.toHour > hour }
