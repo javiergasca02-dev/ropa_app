@@ -130,3 +130,6 @@ Convenciones: textos de la app en español; Compose Material 3; datos meteoroló
 - Guide.kt: mini guía (menú ☰ > Guía rápida). garmentName(): nombres de prenda por idioma.
 - Contador de sensibilidad en el widget (WState.sens). Botones FeelButton grandes.
 - Versiones: tools/publicar.sh X.Y.Z (añadir antes la sección al CHANGELOG); release.yml crea la Release.
+
+12. v1.1.0
+- Transit.kt: buscador con Transitous (api.transitous.org/api/v5/plan, con respaldo a v4/v3/v1; User-Agent con la URL del repo; límite 720 búsquedas/día). Sustituye a la búsqueda con Overpass (daba error). Código escrito con la documentación, SIN probar desde el sandbox (host bloqueado).

@@ -24,6 +24,14 @@ Pendiente: traducir el resto de textos.
 - La notificación pasa a ser opcional (desactivada por defecto).
 Pendiente: simplificar el widget y la app.
 
+## [1.1.0] - 2026-12-10
+Buscador de rutas en transporte público.
+- Configuración > Transporte público ahora es un buscador de verdad: eliges origen, destino y hora de salida (ahora o a una hora) y te da hasta 5 conexiones con Metro, Cercanías, autobús y tranvía, con transbordos, andar, líneas y horarios.
+- Usa Transitous (https://transitous.org), servicio gratuito y abierto con los horarios oficiales. Ya no depende de OpenStreetMap/Overpass, que daba error.
+- "Añadir a mis rutas" guarda la conexión como ruta, con todos sus tramos, para los avisos de incidencias.
+- Sin comprobar en un móvil real: si falla, el mensaje de error dice el motivo exacto.
+Pendiente: probar el buscador en el móvil; avisar si se usa mucho (Transitous pide no pasar de 720 búsquedas al día).
+
 ## [1.0.1] - 2026-12-10
 Arreglo de la búsqueda de Transporte público (daba error o timeout).
 - La búsqueda de estaciones prueba tres servidores de OpenStreetMap y reintenta si uno está saturado, en vez de fallar con el primero.
