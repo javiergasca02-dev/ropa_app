@@ -24,6 +24,14 @@ Pendiente: traducir el resto de textos.
 - La notificación pasa a ser opcional (desactivada por defecto).
 Pendiente: simplificar el widget y la app.
 
+## [1.0.1] - 2026-12-10
+Arreglo de la búsqueda de Transporte público (daba error o timeout).
+- La búsqueda de estaciones prueba tres servidores de OpenStreetMap y reintenta si uno está saturado, en vez de fallar con el primero.
+- Las dos búsquedas (origen y destino) se hacen a la vez y se guardan mientras la app está abierta.
+- Las líneas ahora salen también de las rutas de OpenStreetMap (Cercanías, Metro, metro ligero), no solo de las etiquetas de cada estación.
+- Si falla, el mensaje dice qué servidor respondió y qué pasó.
+Pendiente: confirmar en el móvil Pinar de Chamartín → Getafe.
+
 ## [1.0.0] - 2026-12-10
 Primera versión completa.
 - Widget por momentos: salir (ropa del sitio y de la vuelta), casa (ropa cómoda, sin abrigo) y dormir (pijama a rayas, gorrito y osito). Cambia justo a su hora (actualización programada) y el pijama se quita con tu hora de despertarte o con tu primera alarma del reloj.
