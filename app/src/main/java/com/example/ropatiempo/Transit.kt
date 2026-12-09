@@ -94,6 +94,11 @@ private fun overpass(query: String): String {
             c.outputStream.use { it.write(("data=" + URLEncoder.encode(query, "UTF-8")).toByteArray()) }
             if (c.responseCode != 200) throw RuntimeException("${URL(url).host} respondió ${c.responseCode}")
             val text = c.inputStream.bufferedReader().use { it.readText() }
+            // Si no es JSON, es una página de error (XML/HTML): se enseña su texto para saber qué pasa
+            if (!text.trimStart().startsWith("{")) {
+                val msg = text.replace(Regex("<[^>]*>"), " ").replace(Regex("\\s+"), " ").trim().take(160)
+                throw RuntimeException("${URL(url).host}: $msg")
+            }
             // Overpass devuelve 200 con un "remark" cuando se queda sin tiempo o memoria
             if (text.contains("\"remark\"") && text.contains("runtime error")) throw RuntimeException("${URL(url).host}: consulta demasiado pesada")
             return text
@@ -110,16 +115,19 @@ private val stationCache = mutableMapOf<String, List<Station>>()
 suspend fun nearbyStations(lat: Double, lon: Double): List<Station> = withContext(Dispatchers.IO) {
     val key = "%.4f,%.4f".format(java.util.Locale.US, lat, lon)
     stationCache[key]?.let { return@withContext it }
-    val q = "[out:json][timeout:30];" +
-        "(node(around:$RADIUS_M,$lat,$lon)[railway~\"^(station|halt|tram_stop)\$\"];" +
-        "node(around:$RADIUS_M,$lat,$lon)[public_transport~\"^(station|stop_position)\$\"][railway];)->.n;" +
-        ".n out body 80;" +
-        "rel(bn.n)[type=route][route~\"^(train|subway|light_rail|tram)\$\"];out tags 200;"
-    val els = JSONObject(overpass(q)).getJSONArray("elements")
+    val around = "node(around:$RADIUS_M,$lat,$lon)[railway~\"^(station|halt|tram_stop)\$\"]"
+    val els = JSONObject(overpass("[out:json][timeout:25];$around;out body 80;")).getJSONArray("elements")
+    // Las líneas de las rutas son un extra: si esa consulta falla, se usan solo las etiquetas de las estaciones
+    val relEls = runCatching {
+        JSONObject(overpass("[out:json][timeout:25];$around->.n;rel(bn.n)[type=route][route~\"^(train|subway|light_rail|tram)\$\"];out tags 200;"))
+            .getJSONArray("elements")
+    }.getOrNull()
     val nodes = mutableListOf<Triple<JSONObject, Double, Double>>()
     val relLines = mutableMapOf<TransportType, MutableSet<String>>()
-    for (i in 0 until els.length()) {
-        val e = els.getJSONObject(i)
+    val all = mutableListOf<JSONObject>()
+    for (i in 0 until els.length()) all += els.getJSONObject(i)
+    if (relEls != null) for (i in 0 until relEls.length()) all += relEls.getJSONObject(i)
+    for (e in all) {
         val tags = e.optJSONObject("tags") ?: continue
         if (e.optString("type") == "relation") {
             val route = tags.optString("route")
