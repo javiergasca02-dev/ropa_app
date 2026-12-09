@@ -9,6 +9,7 @@ Para continuar en un chat nuevo: pega este archivo (o dile a Claude que lo lea d
 - Repo: https://github.com/javiergasca02-dev/ropa_app  (rama main). Carpeta local de Pedro = clon de ese repo.
 - Forma de trabajo (desde 9 dic 2026): Claude escribe los archivos directamente en el repo y hace commit + push. Pedro hace "git pull" en Android Studio y prueba en el móvil. Ya no hay que pegar archivos enteros en el chat.
 - Claude no puede compilar en local (el sandbox no llega a los servidores de Android/Gradle). Verificación: cada push lanza GitHub Actions (.github/workflows/build.yml, ./gradlew assembleDebug). El workflow publica el resultado en la rama "ci-log" (archivos estado.txt, errores.txt, build.log). El script tools/comprobar.sh "mensaje" hace: git add -A, commit, push, espera a la compilación y muestra los errores. Si falla, se corrige y se repite. (El repo es público; el token de gh del sandbox no sirve, pero la API pública de GitHub sí se puede leer.)
+- VERSIONES (desde 0.4.0): al terminar cada tanda de cambios, Claude añade la sección "## [X.Y.Z]" a CHANGELOG.md (cambios + pendientes) y ejecuta tools/publicar.sh X.Y.Z: sube versionName/versionCode, crea la etiqueta vX.Y.Z y el workflow .github/workflows/release.yml crea la Release en GitHub con el APK y las notas. Pedro lo eligió así ("cada vez que termino una tanda de cambios"). Mantener CHANGELOG.md al día.
 - Cuando compila bien, el APK de depuración queda como artefacto del run de Actions ("RopaTiempo-debug"), por si Pedro quiere instalarlo sin Android Studio.
 - Mensajes de commit terminan con las líneas de coautoría que indique el sistema.
 - Android Studio de Pedro: Kotlin, Jetpack Compose Material 3. Paquete com.example.ropatiempo. minSdk 26, compileSdk/targetSdk 35. AGP 8.7.3, Kotlin 2.0.21, Compose BOM 2024.12.01, Glance 1.1.1.
@@ -66,21 +67,22 @@ Pantallas
 - Cercanías: solo líneas indicadas en las rutas; si falla el sentido, se muestran todos los sentidos de la línea.
 - Armario: cada punto de abrigo equivale a 1,5 °C de aislamiento; a sensación >= 21° no hace falta nada más que camiseta. Un abrigo es "adecuado" si total (lo puesto + abrigo) cubre la sensación mínima de las próximas 12 h (margen 2°) sin sobrar más de 3° respecto a la máxima; si no, "se queda corto" o "abriga de más". Con lluvia se prefieren los impermeables y se sugiere paraguas si no hay abrigo impermeable adecuado. Es una primera heurística: ajustar con la experiencia real de Pedro.
 
-5. ARMARIO Y WIDGET (REDISEÑADO EL 9 DIC, NOCHE)
-------------------------------------------------
+5. ARMARIO Y WIDGET (REDISEÑADO EL 9 DIC, NOCHE; v0.4.0)
+-------------------------------------------------------
 Decisiones de Pedro:
-- El armario es por CATEGORÍAS, no prenda a prenda: tipo + grosor (fino/medio/grueso) + varios colores por categoría (p. ej. "jersey fino": rojo, verde, azul), con nombre opcional por prenda (tocar el color).
-- Tipos por hueco (Slot): BASE camiseta (solo manga corta), polo, camisa; CAPA chaleco, jersey, cuello vuelto, forro polar, sudadera; ABRIGO fino/medio/grueso; LEGS pantalón largo (por defecto), chándal, corto; SHOES zapatillas, botas/impermeable, sandalias.
-- Reglas: con camiseta no se ofrece jersey ni cuello vuelto (solo chaleco, forro, sudadera); con camisa solo jersey o forro; con polo todo; en TRABAJO solo polo/camisa, sin sudadera ni chándal ni corto, aunque haga calor.
-- Cortos: solo si el día lo permite (sensación máxima >= 24 recomendado, >= 21 opcional), sin lluvia y fuera del trabajo. Sandalias con >= 24.
-- Tipo de sitio (PlaceKind: TRABAJO, CASUAL, DEPORTE) se define en cada tramo del horario (ScheduleBlock.kind; diálogo del tramo). Manda el más estricto entre los tramos que quedan hoy.
-- La NOTIFICACIÓN queda desactivada por defecto (NotifySettings.enabled=false; interruptor en Configuración > Avisos). Las alarmas siguen funcionando: sin notificación, justo antes de la hora de la alarma refrescan el widget con datos nuevos.
-- El WIDGET sustituye a la notificación: pestañas de pasos (👖 Abajo: pantalón y calzado / 👕 Base / 🧶 Capa / 🧥 Abrigo), muñeco vestido por capas con los colores elegidos, y debajo la información relevante (paraguas, cortos, capas, lluvia en trayectos al aire libre e incidencias DGT/Consorcio/Cercanías, con caché de 20 min; tocar la cabecera refresca todo).
-- Abrigo: tres opciones (fino, medio, grueso) más "sin abrigo", cada una "idóneo / abrigas de más / abrigas de menos". Si estás entre dos, texto "fino si andas o te da el sol; medio si vas a estar parado, a la sombra o con viento" (escenario parado = +3° de necesidad).
-Modelo: Wardrobe.kt (Slot, Thickness, GarmentKind, Garment, insulation, reglas allowed*, DayContext/dayContext, coatAdvice, WearState con el atuendo por Slot en SharedPreferences "ropatiempo_outfit"). WardrobeScreen.kt (gestión por tipo/grosor/colores). WearWidget.kt (Glance). Iconos g_*.xml (siluetas blancas teñidas).
-Calibración (heurística, ajustar con la experiencia): aislamiento camiseta 0, polo 1, camisa 2, chaleco 2, jersey 3/5/7, cuello vuelto 3,5/5,5/7,5, forro 4/6/8, sudadera 3/5/6,5, abrigo 5/9/13; necesidad = 21 - sensación.
-Pendiente de probar en móvil: proporciones del muñeco, pestañas, que el widget se actualiza al tocar, y el cálculo de abrigos.
-Ideas: ajuste de sensibilidad personal (paso frío/calor) y botón "hoy pasé frío/calor", fotos de Pedro para mejores iconos, recomendar capa de arriba, ropa por tipo de sitio en el avatar.
+- Armario por CATEGORÍAS: tipo + grosor. SOLO fino o grueso (el cuello vuelto solo "medio"). El COLOR es OPCIONAL y solo sirve para distinguir prendas (si dice "jersey azul" y solo tiene un grueso, lo identifica); a quien descargue la app no se le piden colores. Si no marca nada, se usan todas las prendas sin color (effectiveWardrobe). Nombre opcional por prenda.
+- Tipos por hueco (Slot): BASE camiseta (solo manga corta), polo, camisa; CAPA chaleco, jersey, cuello vuelto, forro polar, sudadera; ABRIGO fino/grueso; LEGS pantalón largo (por defecto), chándal, corto; SHOES zapatillas, botas, sandalias.
+- Reglas: con camiseta no se ofrece jersey ni cuello vuelto; con camisa solo jersey o forro; con polo todo; en TRABAJO solo polo/camisa, sin sudadera, chándal ni corto aunque haga calor. Cortos solo si el día lo permite (sensación máxima >= 24 recomendado, >= 21 opcional), sin lluvia y fuera del trabajo. Sandalias >= 24.
+- Tipo de sitio (PlaceKind: TRABAJO, CASUAL, DEPORTE) se define en cada tramo del horario (ScheduleBlock.kind). Manda el más estricto entre los tramos que quedan hoy.
+- La NOTIFICACIÓN está desactivada por defecto (NotifySettings.enabled=false; interruptor en Configuración > Avisos). Las alarmas siguen y, justo antes de la hora de la alarma, refrescan el widget.
+- WIDGET (WearWidget.kt, Glance, SizeMode.Exact): el muñeco ocupa todo el alto salvo un 20 % inferior reservado a incidencias y avisos. A la izquierda: tiempo y capas de arriba (tocar para elegir/quitar) y tres mini-botones para cambiar base/pantalón/calzado. A la derecha: abrigo (sin abrigo / fino / grueso, cada uno "idóneo / abrigas de más / de menos") y una nota "💡 jersey grueso + abrigo fino · o: jersey fino + abrigo grueso". Cada día el muñeco se monta solo (WearState.ensureDefaults): pantalón y zapato por defecto; base según el sitio (trabajo: polo o camisa alternando por día; resto: camiseta); la mejor combinación. El abrigo se ajusta solo a lo que lleva salvo que lo elija a mano (coatManual).
+- Combinaciones: prioriza abrigo fino y capas interiores gruesas ("mejor jersey grueso que abrigo grueso"), y ofrece una alternativa.
+- Abrigo: "estar parado/a la sombra" cuenta como 3° menos; con viento >= 25 km/h se avisa en las notas.
+- PANTALLA PRINCIPAL simplificada: Hoy (resumen), El tiempo (plegable por destino), Incidencias (resumen de líneas + "Ver detalle"). Accesos a Próximo trayecto, Destinos y Configuración en el menú ☰.
+Modelo: Wardrobe.kt (Slot, Thickness, GarmentKind.thicknesses(), Garment, insulation, effectiveWardrobe, reglas allowed*, DayContext/dayContext, coatAdvice, bestCoat, comboAdvice, recommendedUpper, WearState en SharedPreferences "ropatiempo_outfit"). WardrobeScreen.kt, WearWidget.kt, iconos g_*.xml (siluetas blancas teñidas).
+Calibración (heurística, ajustar): camiseta 0, polo 1, camisa 2, chaleco 2, jersey 3,5/7, cuello vuelto 5,5, forro 4,5/8, sudadera 3,5/6,5, abrigo 6/12; necesidad = 21 - sensación.
+Pendiente de probar en el móvil: proporciones del widget, toques, cálculo de abrigos.
+Ideas: sensibilidad personal y botón "hoy pasé frío/calor", fotos de Pedro para iconos mejores.
 
 6. HECHO EL 9 DIC (SEGUNDA TANDA) Y PENDIENTES
 ----------------------------------------------

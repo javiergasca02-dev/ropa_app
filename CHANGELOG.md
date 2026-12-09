@@ -25,4 +25,17 @@ Pendiente: traducir el resto de textos.
 Pendiente: simplificar el widget y la app.
 
 ## [0.4.0] - 2026-12-09
-Ver abajo (se completa al publicar).
+Widget rediseñado, armario simplificado y pantalla principal más limpia.
+- Widget: el muñeco ocupa todo el alto (80 %) y el 20 % inferior es para incidencias y avisos. A la izquierda, las capas de arriba (jersey, forro, sudadera, chaleco, cuello vuelto); a la derecha, el abrigo recomendado.
+- El muñeco se monta solo cada día: pantalón y calzado por defecto; base (camiseta, polo o camisa) según el sitio donde vas (trabajo: polo o camisa, alternando; casa o monte: camiseta); y la mejor combinación de capa + abrigo. Todo se puede cambiar con un toque.
+- Combinaciones: recomienda varias capas con el abrigo más fino posible ("jersey grueso + abrigo fino") y una alternativa ("o: jersey fino + abrigo grueso"), con notas cuando estás entre dos opciones.
+- Solo grosores fino y grueso (el cuello vuelto solo en medio).
+- El color de las prendas es opcional y sirve para distinguirlas; si no marcas nada se usan todas sin color.
+- Pantalla principal: solo resumen del día, tiempo por destino plegado e incidencias en un resumen de una línea con detalle desplegable; accesos directos movidos al menú.
+- Versiones publicadas en GitHub con APK y esta lista de cambios (workflow release.yml y tools/publicar.sh).
+Pendiente:
+- Probar en el móvil las proporciones del widget y el cálculo de abrigos (valores estimados).
+- Traducir el resto de textos a inglés y alemán.
+- Quitar campos antiguos del modelo (transports, preferredId, backupId).
+- Resaltar en Cercanías solo el sentido que toca según la ruta.
+- Ajuste de sensibilidad personal (paso frío/calor) y fotos de ropa para mejores iconos.
