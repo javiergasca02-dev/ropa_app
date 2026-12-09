@@ -25,144 +25,108 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import java.net.HttpURLConnection
 import java.net.URL
-import java.net.URLEncoder
+import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.OffsetDateTime
+import java.time.ZoneId
+import java.time.ZoneOffset
+import java.time.format.DateTimeFormatter
 import java.util.UUID
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.async
-import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import org.json.JSONArray
 import org.json.JSONObject
-import kotlin.math.cos
-import kotlin.math.roundToInt
-import kotlin.math.sqrt
 
-// Una estación o parada cercana (datos de OpenStreetMap vía Overpass)
-class Station(
-    val name: String,
-    val type: TransportType,
-    val lines: Set<String>,
-    val meters: Int
-)
+// Buscador de rutas en transporte público (Metro, Cercanías, autobuses, tranvía) con Transitous:
+// servicio gratuito y abierto (MOTIS) con los horarios oficiales. https://transitous.org
 
-// Una opción directa: misma línea en una estación cercana al origen y otra cercana al destino
-class TransitOption(val type: TransportType, val line: String, val up: Station, val down: Station)
+class TransitLeg(
+    val mode: String,           // WALK, BUS, SUBWAY, TRAM, RAIL, SUBURBAN...
+    val line: String,           // línea ("C-4", "L6", "34"), vacío si es a pie
+    val headsign: String,
+    val from: String,
+    val to: String,
+    val start: LocalDateTime,
+    val end: LocalDateTime
+) {
+    val isWalk get() = mode == "WALK" || mode == "BIKE" || mode == "CAR"
+    val minutes get() = java.time.Duration.between(start, end).toMinutes().toInt().coerceAtLeast(0)
 
-private const val RADIUS_M = 1500
-
-private fun distM(lat1: Double, lon1: Double, lat2: Double, lon2: Double): Double {
-    val dy = (lat2 - lat1) * 111_320.0
-    val dx = (lon2 - lon1) * 111_320.0 * cos(Math.toRadians((lat1 + lat2) / 2))
-    return sqrt(dx * dx + dy * dy)
-}
-
-private fun typeOf(tags: JSONObject): TransportType? {
-    val network = (tags.optString("network") + " " + tags.optString("operator")).lowercase()
-    return when {
-        "ligero" in network || tags.optString("railway") == "tram_stop" -> TransportType.TRAM
-        "metro" in network || tags.optString("station") == "subway" -> TransportType.METRO
-        "cercan" in network || "renfe" in network || tags.optString("railway") in listOf("station", "halt") -> TransportType.CERCANIAS
-        else -> null
+    fun type(): TransportType = when {
+        mode == "BUS" || mode == "COACH" -> TransportType.BUS
+        mode == "SUBWAY" || mode == "METRO" -> TransportType.METRO
+        mode == "TRAM" -> TransportType.TRAM
+        else -> TransportType.CERCANIAS
     }
 }
 
-private fun linesOf(tags: JSONObject): Set<String> =
-    listOf("line", "route_ref", "ref")
-        .flatMap { tags.optString(it).split(';', ',') }
-        .map { it.trim() }
-        .filter { it.isNotEmpty() && it.length <= 6 }
-        .toSet()
+class TransitTrip(val start: LocalDateTime, val end: LocalDateTime, val transfers: Int, val legs: List<TransitLeg>) {
+    val minutes get() = java.time.Duration.between(start, end).toMinutes().toInt()
+}
 
-// Servidores públicos de Overpass: si uno está saturado o da timeout, se prueba el siguiente
-private val OVERPASS_URLS = listOf(
-    "https://overpass-api.de/api/interpreter",
-    "https://overpass.kumi.systems/api/interpreter",
-    "https://overpass.private.coffee/api/interpreter"
-)
+private val TRANSITOUS = listOf("v5", "v4", "v3", "v1")
+private const val UA = "RopaTiempo/1.0 (app personal de código abierto; https://github.com/javiergasca02-dev/ropa_app)"
 
-private fun overpass(query: String): String {
-    var last: Exception? = null
-    for (attempt in 0 until 2) for (url in OVERPASS_URLS) {
+private fun parseTime(s: String): LocalDateTime =
+    OffsetDateTime.parse(s).atZoneSameInstant(ZoneId.systemDefault()).toLocalDateTime()
+
+private fun parseLeg(o: JSONObject): TransitLeg {
+    val line = listOf("displayName", "routeShortName", "tripShortName", "routeLongName")
+        .map { o.optString(it) }.firstOrNull { it.isNotBlank() && it != "null" }.orEmpty()
+    return TransitLeg(
+        o.optString("mode"), line, o.optString("headsign").takeIf { it != "null" }.orEmpty(),
+        o.getJSONObject("from").optString("name"), o.getJSONObject("to").optString("name"),
+        parseTime(o.getString("startTime")), parseTime(o.getString("endTime"))
+    )
+}
+
+private fun parseTrips(arr: JSONArray?): List<TransitTrip> {
+    if (arr == null) return emptyList()
+    val out = mutableListOf<TransitTrip>()
+    for (i in 0 until arr.length()) {
+        val o = arr.getJSONObject(i)
+        val legsJson = o.getJSONArray("legs")
+        val legs = (0 until legsJson.length()).map { parseLeg(legsJson.getJSONObject(it)) }
+        out += TransitTrip(parseTime(o.getString("startTime")), parseTime(o.getString("endTime")), o.optInt("transfers", 0), legs)
+    }
+    return out
+}
+
+// Pide las mejores conexiones entre dos puntos para una hora de salida
+suspend fun transitSearch(from: Place, to: Place, departure: LocalDateTime): List<TransitTrip> = withContext(Dispatchers.IO) {
+    val whenUtc = departure.atZone(ZoneId.systemDefault()).withZoneSameInstant(ZoneOffset.UTC)
+        .format(DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss'Z'"))
+    var last = "sin respuesta"
+    for (v in TRANSITOUS) {
+        val url = "https://api.transitous.org/api/$v/plan?fromPlace=${from.lat},${from.lon}&toPlace=${to.lat},${to.lon}" +
+            "&time=$whenUtc&arriveBy=false&numItineraries=5&detailedTransfers=false"
         val c = URL(url).openConnection() as HttpURLConnection
         try {
-            c.requestMethod = "POST"
-            c.doOutput = true
-            c.connectTimeout = 10000
-            c.readTimeout = 40000
-            c.setRequestProperty("User-Agent", "RopaTiempo/1.0 (app personal)")
-            c.setRequestProperty("Content-Type", "application/x-www-form-urlencoded")
-            c.outputStream.use { it.write(("data=" + URLEncoder.encode(query, "UTF-8")).toByteArray()) }
-            if (c.responseCode != 200) throw RuntimeException("${URL(url).host} respondió ${c.responseCode}")
-            val text = c.inputStream.bufferedReader().use { it.readText() }
-            // Si no es JSON, es una página de error (XML/HTML): se enseña su texto para saber qué pasa
-            if (!text.trimStart().startsWith("{")) {
-                val msg = text.replace(Regex("<[^>]*>"), " ").replace(Regex("\\s+"), " ").trim().take(160)
-                throw RuntimeException("${URL(url).host}: $msg")
-            }
-            // Overpass devuelve 200 con un "remark" cuando se queda sin tiempo o memoria
-            if (text.contains("\"remark\"") && text.contains("runtime error")) throw RuntimeException("${URL(url).host}: consulta demasiado pesada")
-            return text
+            c.connectTimeout = 15000; c.readTimeout = 40000
+            c.setRequestProperty("User-Agent", UA)
+            c.setRequestProperty("Accept", "application/json")
+            if (c.responseCode == 404) { last = "versión $v no disponible"; continue }
+            val body = (if (c.responseCode in 200..299) c.inputStream else c.errorStream)?.bufferedReader()?.use { it.readText() }.orEmpty()
+            if (c.responseCode !in 200..299) { last = "HTTP ${c.responseCode}: ${body.take(160)}"; if (c.responseCode in 400..499) break else continue }
+            if (!body.trimStart().startsWith("{")) { last = "respuesta no válida: ${body.take(120)}"; continue }
+            val json = JSONObject(body)
+            val trips = parseTrips(json.optJSONArray("itineraries")) + parseTrips(json.optJSONArray("direct"))
+            return@withContext trips
+                .filter { it.legs.any { l -> !l.isWalk } }       // solo con transporte público
+                .distinctBy { it.start to it.end }
+                .sortedBy { it.end }
+                .take(5)
         } catch (e: Exception) {
-            last = e
+            last = e.message ?: e.javaClass.simpleName
         } finally { c.disconnect() }
     }
-    throw RuntimeException("No se pudo consultar OpenStreetMap (${last?.message ?: "sin respuesta"}). Prueba en unos minutos.")
+    throw RuntimeException(last)
 }
 
-private val stationCache = mutableMapOf<String, List<Station>>()
+private val hhmm = DateTimeFormatter.ofPattern("HH:mm")
 
-// Estaciones cercanas y las líneas de las rutas (relaciones de OpenStreetMap) que pasan por ellas
-suspend fun nearbyStations(lat: Double, lon: Double): List<Station> = withContext(Dispatchers.IO) {
-    val key = "%.4f,%.4f".format(java.util.Locale.US, lat, lon)
-    stationCache[key]?.let { return@withContext it }
-    val around = "node(around:$RADIUS_M,$lat,$lon)[railway~\"^(station|halt|tram_stop)\$\"]"
-    val els = JSONObject(overpass("[out:json][timeout:25];$around;out body 80;")).getJSONArray("elements")
-    // Las líneas de las rutas son un extra: si esa consulta falla, se usan solo las etiquetas de las estaciones
-    val relEls = runCatching {
-        JSONObject(overpass("[out:json][timeout:25];$around->.n;rel(bn.n)[type=route][route~\"^(train|subway|light_rail|tram)\$\"];out tags 200;"))
-            .getJSONArray("elements")
-    }.getOrNull()
-    val nodes = mutableListOf<Triple<JSONObject, Double, Double>>()
-    val relLines = mutableMapOf<TransportType, MutableSet<String>>()
-    val all = mutableListOf<JSONObject>()
-    for (i in 0 until els.length()) all += els.getJSONObject(i)
-    if (relEls != null) for (i in 0 until relEls.length()) all += relEls.getJSONObject(i)
-    for (e in all) {
-        val tags = e.optJSONObject("tags") ?: continue
-        if (e.optString("type") == "relation") {
-            val route = tags.optString("route")
-            val ref = tags.optString("ref").trim()
-            if (ref.isEmpty() || ref.length > 6) continue
-            val net = (tags.optString("network") + " " + tags.optString("operator")).lowercase()
-            val type = when (route) {
-                "subway" -> TransportType.METRO
-                "light_rail", "tram" -> TransportType.TRAM
-                "train" -> if ("cercan" in net || "renfe" in net || Regex("^C-?\\d+[a-z]?\$", RegexOption.IGNORE_CASE).matches(ref)) TransportType.CERCANIAS else null
-                else -> null
-            } ?: continue
-            relLines.getOrPut(type) { mutableSetOf() } += ref
-        } else if (e.has("lat")) nodes += Triple(tags, e.getDouble("lat"), e.getDouble("lon"))
-    }
-    val out = mutableListOf<Station>()
-    for ((tags, la, lo) in nodes) {
-        val type = typeOf(tags) ?: continue
-        val name = tags.optString("name")
-        if (name.isBlank()) continue
-        out += Station(name, type, linesOf(tags) + relLines[type].orEmpty(), distM(lat, lon, la, lo).roundToInt())
-    }
-    val res = out.sortedBy { it.meters }.distinctBy { it.name to it.type }
-    if (res.isNotEmpty()) stationCache[key] = res
-    res
-}
-
-fun transitOptions(from: List<Station>, to: List<Station>): List<TransitOption> {
-    val res = mutableListOf<TransitOption>()
-    for (a in from) for (b in to) {
-        if (a.type != b.type || a.name == b.name) continue
-        for (l in a.lines.intersect(b.lines)) res += TransitOption(a.type, l, a, b)
-    }
-    return res.distinctBy { it.type to it.line }.sortedBy { it.up.meters + it.down.meters }
-}
+private fun emojiOf(l: TransitLeg) = if (l.isWalk) "🚶" else l.type().emoji
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
@@ -170,76 +134,104 @@ fun TransitScreen(data: AppData, update: (AppData) -> Unit, modifier: Modifier =
     var from by remember { mutableStateOf<Place?>(null) }
     var to by remember { mutableStateOf<Place?>(null) }
     var status by remember { mutableStateOf("") }
-    var origin by remember { mutableStateOf<List<Station>>(emptyList()) }
-    var dest by remember { mutableStateOf<List<Station>>(emptyList()) }
-    var options by remember { mutableStateOf<List<TransitOption>>(emptyList()) }
+    var trips by remember { mutableStateOf<List<TransitTrip>>(emptyList()) }
+    var searched by remember { mutableStateOf(false) }
+    var atHour by remember { mutableStateOf<Int?>(null) }     // null = ahora
     var added by remember { mutableStateOf("") }
     val scope = rememberCoroutineScope()
 
     Column(modifier.verticalScroll(rememberScrollState()).padding(16.dp)) {
         Text(
-            "Elige dos de tus destinos y busco las estaciones de Metro, Cercanías y metro ligero cerca de cada uno " +
-                "(radio de 1,5 km) y las líneas que los unen sin transbordo. Los transbordos no se calculan.",
+            tr(
+                "Elige dos de tus destinos y busco las mejores conexiones en Metro, Cercanías, autobús y tranvía, con transbordos y horarios reales (Transitous).",
+                "Choose two of your destinations and I will find the best connections by Metro, Cercanías, bus and tram, with transfers and real timetables (Transitous).",
+                "Wähle zwei deiner Ziele, und ich suche die besten Verbindungen mit U-Bahn, Cercanías, Bus und Straßenbahn, mit Umstiegen und echten Fahrplänen (Transitous)."
+            ),
             style = MaterialTheme.typography.bodyMedium
         )
         Spacer(Modifier.height(8.dp))
-        Text("Desde", style = MaterialTheme.typography.titleMedium)
+        Text(tr("Desde", "From", "Von"), style = MaterialTheme.typography.titleMedium)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             data.places.forEach { p -> FilterChip(selected = from?.id == p.id, onClick = { from = p }, label = { Text(p.name) }) }
         }
-        Text("Hasta", style = MaterialTheme.typography.titleMedium)
+        Text(tr("Hasta", "To", "Nach"), style = MaterialTheme.typography.titleMedium)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             data.places.forEach { p -> FilterChip(selected = to?.id == p.id, onClick = { to = p }, label = { Text(p.name) }) }
+        }
+        Text(tr("Salida", "Departure", "Abfahrt"), style = MaterialTheme.typography.titleMedium)
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            FilterChip(selected = atHour == null, onClick = { atHour = null }, label = { Text(tr("Ahora", "Now", "Jetzt")) })
+            FilterChip(
+                selected = atHour != null,
+                onClick = { if (atHour == null) atHour = (LocalDateTime.now().hour + 1) % 24 },
+                label = { Text(tr("A una hora", "At a time", "Zu einer Zeit")) }
+            )
+        }
+        atHour?.let { h ->
+            NumberSetting(title = tr("Hora de salida (si ya pasó, será mañana)", "Departure time (tomorrow if already past)", "Abfahrtszeit (morgen, falls vorbei)"),
+                value = h, range = 0..23, format = { "$it:00" }) { atHour = it }
         }
         Spacer(Modifier.height(8.dp))
         Button(
             enabled = from != null && to != null && from?.id != to?.id,
             onClick = {
-                status = "Buscando estaciones…"; added = ""
+                status = tr("Buscando conexiones…", "Searching connections…", "Suche Verbindungen…"); added = ""; trips = emptyList(); searched = false
                 scope.launch {
-                    runCatching {
-                        coroutineScope {
-                        val a = async { nearbyStations(from!!.lat, from!!.lon) }
-                        val b = async { nearbyStations(to!!.lat, to!!.lon) }
-                        origin = a.await()
-                        dest = b.await()
-                        options = transitOptions(origin, dest)
-                        }
-                    }.onSuccess { status = "" }.onFailure { status = "Error: ${it.message ?: it.javaClass.simpleName}" }
+                    val now = LocalDateTime.now()
+                    val dep = atHour?.let { h ->
+                        val t = LocalDate.now().atTime(h, 0)
+                        if (t.isBefore(now)) t.plusDays(1) else t
+                    } ?: now
+                    runCatching { transitSearch(from!!, to!!, dep) }
+                        .onSuccess { trips = it; searched = true; status = "" }
+                        .onFailure { status = tr("No se pudo buscar: ", "Search failed: ", "Suche fehlgeschlagen: ") + (it.message ?: it.javaClass.simpleName) }
                 }
             }
-        ) { Text("Buscar") }
+        ) { Text(tr("Buscar ruta", "Find route", "Route suchen")) }
         if (status.isNotEmpty()) Text(status)
 
-        if (options.isNotEmpty()) {
+        if (searched && trips.isEmpty()) {
             Spacer(Modifier.height(12.dp))
-            Text("Opciones sin transbordo", style = MaterialTheme.typography.titleMedium)
-            options.forEach { o ->
-                Text("${o.type.emoji} ${o.type.label} ${o.line}: sube en ${o.up.name} (${o.up.meters} m), baja en ${o.down.name} (${o.down.meters} m)")
-                TextButton(onClick = {
-                    val route = Route(
-                        UUID.randomUUID().toString(), "${from!!.name} → ${to!!.name} (${o.type.label} ${o.line})",
-                        from!!.id, to!!.id, listOf(Transport(UUID.randomUUID().toString(), o.type, o.line))
-                    )
-                    update(data.copy(routes = data.routes + route))
-                    added = "Ruta añadida: ${route.name}"
-                }) { Text("Añadir a mis rutas") }
+            Text(tr("No se han encontrado conexiones en transporte público para esa hora.", "No public transport connections found for that time.", "Keine Verbindungen im öffentlichen Verkehr für diese Zeit gefunden."))
+        }
+        trips.forEachIndexed { i, t ->
+            Spacer(Modifier.height(14.dp))
+            val transfersText = when (t.transfers) {
+                0 -> tr("sin transbordos", "no transfers", "ohne Umstieg")
+                1 -> tr("1 transbordo", "1 transfer", "1 Umstieg")
+                else -> tr("${t.transfers} transbordos", "${t.transfers} transfers", "${t.transfers} Umstiege")
             }
-        } else if (origin.isNotEmpty() || dest.isNotEmpty()) {
-            Spacer(Modifier.height(12.dp))
-            Text("No hay una línea directa entre las estaciones cercanas (o OpenStreetMap no indica sus líneas).")
+            Text(
+                (if (i == 0) "⭐ " else "") + "${t.start.format(hhmm)} → ${t.end.format(hhmm)} · ${t.minutes} min · $transfersText",
+                style = MaterialTheme.typography.titleSmall
+            )
+            t.legs.forEach { l ->
+                if (l.isWalk) {
+                    if (l.minutes > 0) Text("🚶 ${l.minutes} min " + tr("a pie", "on foot", "zu Fuß"), style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(start = 8.dp))
+                } else {
+                    val head = if (l.headsign.isNotBlank()) " → ${l.headsign}" else ""
+                    Text(
+                        "${emojiOf(l)} ${l.line}$head\n   ${l.from} ${l.start.format(hhmm)}  →  ${l.to} ${l.end.format(hhmm)}",
+                        style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(start = 8.dp)
+                    )
+                }
+            }
+            val transit = t.legs.filter { !it.isWalk }
+            TextButton(onClick = {
+                val route = Route(
+                    UUID.randomUUID().toString(),
+                    "${from!!.name} → ${to!!.name} (" + transit.joinToString(" + ") { it.line.ifBlank { it.type().label } } + ")",
+                    from!!.id, to!!.id,
+                    transit.map { Transport(UUID.randomUUID().toString(), it.type(), it.line) }
+                )
+                update(data.copy(routes = data.routes + route))
+                added = tr("Ruta añadida: ", "Route added: ", "Route hinzugefügt: ") + route.name
+            }) { Text(tr("Añadir a mis rutas", "Add to my routes", "Zu meinen Routen hinzufügen")) }
         }
         if (added.isNotEmpty()) Text(added, style = MaterialTheme.typography.bodyMedium)
-
-        if (origin.isNotEmpty()) {
-            Spacer(Modifier.height(12.dp))
-            Text("Cerca de ${from?.name}", style = MaterialTheme.typography.titleMedium)
-            origin.take(8).forEach { Text("${it.type.emoji} ${it.name} · ${it.meters} m" + if (it.lines.isNotEmpty()) " · ${it.lines.joinToString(", ")}" else "", style = MaterialTheme.typography.bodySmall) }
-        }
-        if (dest.isNotEmpty()) {
-            Spacer(Modifier.height(8.dp))
-            Text("Cerca de ${to?.name}", style = MaterialTheme.typography.titleMedium)
-            dest.take(8).forEach { Text("${it.type.emoji} ${it.name} · ${it.meters} m" + if (it.lines.isNotEmpty()) " · ${it.lines.joinToString(", ")}" else "", style = MaterialTheme.typography.bodySmall) }
+        if (trips.isNotEmpty()) {
+            Spacer(Modifier.height(10.dp))
+            Text(tr("Datos: Transitous (horarios oficiales abiertos).", "Data: Transitous (open official timetables).", "Daten: Transitous (offene offizielle Fahrpläne)."), style = MaterialTheme.typography.labelSmall)
         }
     }
 }
