@@ -160,25 +160,25 @@ private fun tintOf(g: Garment?) = g?.let { ColorProvider(Color(it.color)) }
 // El muñeco: pantalón y zapatos siempre, y encima base, capa y abrigo
 @Composable
 private fun Avatar(o: Map<Slot, Garment?>) {
-    Box(GlanceModifier.size(84.dp, 150.dp)) {
-        Box(GlanceModifier.fillMaxSize().padding(bottom = 4.dp), contentAlignment = Alignment.BottomCenter) {
-            o[Slot.SHOES]?.let { Pic(it.kind.iconRes, tintOf(it)!!, 48) }
+    Box(GlanceModifier.size(84.dp, 132.dp)) {
+        Box(GlanceModifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
+            o[Slot.SHOES]?.let { Pic(it.kind.iconRes, tintOf(it)!!, 44) }
         }
-        Box(GlanceModifier.fillMaxSize().padding(bottom = 22.dp), contentAlignment = Alignment.BottomCenter) {
+        Box(GlanceModifier.fillMaxSize().padding(bottom = 16.dp), contentAlignment = Alignment.BottomCenter) {
             val legs = o[Slot.LEGS]
-            if (legs != null) Pic(legs.kind.iconRes, tintOf(legs)!!, 62)
-            else Pic(GarmentKind.PANTALON.iconRes, ColorProvider(Color(0x33FFFFFF)), 62)
+            if (legs != null) Pic(legs.kind.iconRes, tintOf(legs)!!, 58)
+            else Pic(GarmentKind.PANTALON.iconRes, ColorProvider(Color(0x33FFFFFF)), 58)
         }
         Box(GlanceModifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) { Pic(R.drawable.g_head, SKIN, 34) }
-        Box(GlanceModifier.fillMaxSize().padding(top = 28.dp), contentAlignment = Alignment.TopCenter) {
+        Box(GlanceModifier.fillMaxSize().padding(top = 10.dp), contentAlignment = Alignment.TopCenter) {
             val b = o[Slot.BASE]
             if (b != null) Pic(b.kind.iconRes, tintOf(b)!!, 62)
             else Pic(GarmentKind.CAMISETA.iconRes, ColorProvider(Color(0x33FFFFFF)), 62)
         }
-        Box(GlanceModifier.fillMaxSize().padding(top = 26.dp), contentAlignment = Alignment.TopCenter) {
+        Box(GlanceModifier.fillMaxSize().padding(top = 8.dp), contentAlignment = Alignment.TopCenter) {
             o[Slot.UPPER]?.let { Pic(it.kind.iconRes, tintOf(it)!!, 68) }
         }
-        Box(GlanceModifier.fillMaxSize().padding(top = 24.dp), contentAlignment = Alignment.TopCenter) {
+        Box(GlanceModifier.fillMaxSize().padding(top = 6.dp), contentAlignment = Alignment.TopCenter) {
             o[Slot.COAT]?.let { Pic(it.kind.iconRes, tintOf(it)!!, 74) }
         }
     }
