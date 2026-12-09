@@ -1,0 +1,96 @@
+CONTEXTO DEL PROYECTO RopaTiempo  (actualizado 9 dic 2026)
+=========================================================
+Para continuar en un chat nuevo: pega este archivo (o dile a Claude que lo lea del repo) y di por dónde seguir.
+Última actualización: al reconstruir la app desde cero en el repo (primera sesión con acceso a GitHub).
+
+1. QUIÉN Y CÓMO TRABAJAMOS
+--------------------------
+- Pedro, español (idioma de respuesta: español), Madrid, Windows, vive en Pinar de Chamartín y entre semana trabaja/estudia en Getafe.
+- Repo: https://github.com/javiergasca02-dev/ropa_app  (rama main). Carpeta local de Pedro = clon de ese repo.
+- Forma de trabajo (desde 9 dic 2026): Claude escribe los archivos directamente en el repo y hace commit + push. Pedro hace "git pull" en Android Studio y prueba en el móvil. Ya no hay que pegar archivos enteros en el chat.
+- Claude no puede compilar en local (el sandbox no llega a los servidores de Android/Gradle). Verificación: cada push lanza GitHub Actions (.github/workflows/build.yml, ./gradlew assembleDebug). El workflow publica el resultado en la rama "ci-log" (archivos estado.txt, errores.txt, build.log). El script tools/comprobar.sh "mensaje" hace: git add -A, commit, push, espera a la compilación y muestra los errores. Si falla, se corrige y se repite. (El repo es público; el token de gh del sandbox no sirve, pero la API pública de GitHub sí se puede leer.)
+- Cuando compila bien, el APK de depuración queda como artefacto del run de Actions ("RopaTiempo-debug"), por si Pedro quiere instalarlo sin Android Studio.
+- Mensajes de commit terminan con las líneas de coautoría que indique el sistema.
+- Android Studio de Pedro: Kotlin, Jetpack Compose Material 3. Paquete com.example.ropatiempo. minSdk 26, compileSdk/targetSdk 35. AGP 8.7.3, Kotlin 2.0.21, Compose BOM 2024.12.01, Glance 1.1.1.
+- Importante: la rama local de Pedro puede tener los archivos antiguos. Al empezar, que haga "git pull" (si hay conflictos con su carpeta app/, lo más limpio es partir de la versión del repo).
+
+2. QUÉ ES LA APP
+----------------
+App Android gratuita "RopaTiempo": a la hora de la alarma del móvil manda una notificación con qué ropa llevar (sensación térmica, lluvia), avisa de lluvia en trayectos al aire libre y de incidencias en los trayectos (DGT, Consorcio de Transportes de Madrid, Cercanías en tiempo real). Pantalla principal con resumen del día, tiempo por destino e incidencias.
+NOVEDADES pedidas el 9 dic 2026:
+  a) "Mi armario": prendas con nombre, tipo, color y nivel de abrigo (HECHO, ver 5).
+  b) Widget de pantalla de inicio muy visual: marcar lo que llevas puesto y ver abrigos recomendados según temperatura/lluvia, con iconos del color de la prenda (HECHO la primera versión, falta pulirla con fotos reales de Pedro).
+  c) Segunda app: incidencias + tiempo estimado de llegada en coche al próximo destino (PENDIENTE, ver 7).
+
+3. ARCHIVOS (app/src/main/java/com/example/ropatiempo/) Y ESTADO
+-----------------------------------------------------------------
+Todo compila (último commit verificado: "Corrige armario y widget").
+Datos y almacenamiento
+- Models.kt: ScheduleBlock(id,days,fromHour,toHour,placeId,preferredId,backupId,outRouteId,backRouteId), WakeUp, TemporaryChange, WakeSource(CLOCK/FIXED), NotifySettings, AppData(places,defaultPlaceId,blocks,wakeUps,temporaryChanges,clothing,notify,transports,routes,favorites,wardrobe), Route(id,name,fromPlaceId,toPlaceId,legs), ClothingSettings(coatBelow=8,hoodieBelow=16,rainAbove=40,dayEndHour=22,tripMarginMinutes=30), defaultData().
+  (transports y preferredId/backupId son "antiguos": MainActivity los limpia al abrir; mandan las rutas. Pendiente quitarlos del modelo.)
+- Storage.kt: AppStorage (SharedPreferences "ropatiempo", JSON), encodePath/decodePath (trazados "lat,lon;lat,lon").
+- Weather.kt: Place, GETAFE, PINAR_CHAMARTIN, HourForecast, fetchForecast, weatherFor (caché), Open-Meteo.
+- Geocoding.kt: searchCities (Open-Meteo), searchAddresses (Nominatim, calles y plazas, User-Agent "RopaTiempo/1.0 (app personal)", 1 petición/s), searchPlaces (combina).
+- Resolver.kt: placeAt(data,date,hour) = dónde estás (cambio temporal > tramo > lugar por defecto).
+- Upcoming.kt: upcomingStops, hourStart, Stop.label.
+Ropa y plan
+- Recommendation.kt: Layer(CAMISETA,SUDADERA,ABRIGO), Advice, layerFor, adviceFor (usa los umbrales de ClothingSettings sobre la sensación mínima).
+- Plan.kt: planDay, DayPlan, SegmentAdvice, describe, toText, toSummary (resumen con emojis para la pantalla principal).
+- Trips.kt: TripCheck, tripChecks (trayectos al aire libre: moto/bici/a pie; ventana ± tripMarginMinutes; lluvia/nieve/tormenta por código OMM), describeTrip.
+- Wardrobe.kt: Garment(id,name,category,color ARGB,warmth 1-10,waterproof), GarmentCategory(CAMISETA, JERSEY, FORRO, SUDADERA, ABRIGO[outer], PANTALON, CALZADO, PARAGUAS) con iconRes, GARMENT_COLORS, WearState (lo que llevas puesto, SharedPreferences "ropatiempo_wear"), wearAdvice() y Fit.
+- WardrobeScreen.kt: pantalla "Mi armario" (Configuración > Mi armario): marcar lo que llevas, abrigos recomendados ahora, lista por tipos, diálogo añadir/editar (nombre, tipo, color, abrigo 1-10, impermeable), botón para añadir el widget.
+- WearWidget.kt: widget Glance (WearWidget, WearWidgetReceiver, ToggleWearCallback, RefreshCallback). res/xml/wear_widget_info.xml, receiver en el manifest. Iconos: res/drawable/g_*.xml (vectores blancos, se tiñen con el color de la prenda).
+Horario, rutas, transportes
+- Schedule.kt (ScheduleScreen, WakeUpsScreen, bloques y horas de despertar), Temporary.kt (viajes puntuales), Routes.kt (rutas manuales y automáticas, plannedTrips, legacyTransport, MissingRoutesNotice), Transport.kt (TransportType, Transport(id,type,line,path)), Favorites.kt (FavoriteTransportsEditor, FavoritesScreen).
+- AutoRoute.kt: osrmRoute() con OSRM público (router.project-osrm.org): carreteras con nombre (ref), trazado polyline6 simplificado, distancia y duración; AutoRouteDialog; RouteApiCheck.
+Incidencias
+- Roads.kt: DGT DATEX II v3.7 (https://nap.dgt.es/datex2/v3/dgt/SituationPublication/datex2_v37.xml): RoadRecord, parseRoads, km/sentido/antigüedad, RoadLeg, roadLegs, recordNearLeg (PATH_KM=0.6 al trazado, CORRIDOR_KM=5), RoadStatusSection, RoadCheck.
+- Incidents.kt (CRTM https://www.crtm.es/informacion-actualizada, parseo del HTML por secciones, evaluateIncidents, relevantTransports) e IncidentsView.kt (TransportStatusSection, CrtmCheck, botón al enlace del Consorcio).
+- Cercanias.kt: retrasos en tiempo real de Renfe (https://gtfsrt.renfe.com/trip_updates.json y vehicle_positions.json, cada 20 s; datos abiertos CC BY 4.0, atribución obligatoria "Datos: Renfe (CC BY 4.0)"). Tabla de sentidos por línea deducida del horario estático (https://ssl.renfe.com/ftransit/Fichero_CER_FOMENTO/fomento_transit.zip, 16 MB, cabeceras con espacios finales, viajes de Madrid empiezan por "10", línea = sufijo del tripId, variantes C4a/C4b/C8a se funden en la base; el sentido sale de la paridad del número de tren, estable por línea). Umbrales: <=2 min puntual, 3-5 leve (🟡), >=6 notable (⚠), cancelados cuentan. cachedDirections/cercaniasDirections, cercaniasDelays, CercaniasStatusSection, CercaniasCheck, cercaniasNotificationLines, y aquí viven ropaContext y class RopaApp : Application() (el manifest ya tiene android:name=".RopaApp").
+- NotifyIncidents.kt: roadHits, incidentLines (CRTM + DGT + Cercanías; "✅ Sin incidencias en tus trayectos" si no hay ⚠/❔), DayPlan.toNotificationText, retryOnce.
+Alarma y notificación
+- WakeScheduler.kt: AlarmState, WakeScheduler: alarma del reloj (AlarmManager.nextAlarmClock) dentro de una franja (por defecto 5-12 h) o horas fijas; programa PREPARE y SHOW; con permiso de alarma exacta usa setExactAndAllowWhileIdle (prepara 5 min antes); sin permiso usa setAndAllowWhileIdle (prepara 20 min antes, puede retrasarse). Un solo aviso por día (lastNotifiedDate). Revisión periódica cada 60 min.
+- Receivers.kt: AlarmReceiver (PREPARE/SHOW/CHECK) y BootReceiver (reprograma tras reinicio/actualización/cambio de permiso); el texto sale de planDay(...).toNotificationText(...) con tiempo máximo 45 s.
+- Notifier.kt (canal, permiso, showNotification, NotificationTest), ClockAlarm.kt (ClockAlarmInfo), AlarmUi.kt (AutoNotificationSection, AlarmDiagnostics), NotifyControls.kt (NotifySettingsSection).
+Pantallas
+- Navigation.kt: enum Screen (MAIN, MANAGE, PLACE_DETAIL, ADD_DESTINATION, CONFIG, CONFIG_SCHEDULE, CONFIG_CLOTHING, CONFIG_ROUTES, CONFIG_WARDROBE, CONFIG_FAVORITES, CONFIG_ALERTS, CONFIG_ADVANCED, ADVANCED_WAKE), title(), parent(), ScreenHeader, MainHeader, ConfigRow, ConfigHome.
+- MainActivity.kt: navegación con "shortcut": si entras a una pantalla desde un atajo de la principal, "atrás" vuelve a la principal; si entras desde Configuración, vuelve a Configuración.
+- Destinations.kt: TodayScreen (secciones Hoy → El tiempo → Incidencias, con atajos "Horarios ›", "Ropa ›", "Destinos ›", "Rutas ›", "Transportes ›"), tarjetas del tiempo con tira de emojis cada 3 h, ManageDestinationsScreen, PlaceDetailScreen, AddDestinationScreen.
+- Weather.kt/WeatherView.kt (tarjetas por tramos del día), Settings.kt (NumberSetting, ClothingScreen, AlertsScreen, AdvancedScreen con todas las pruebas), Onboarding.kt (asistente de bienvenida de 7 pasos numerados, flag "ropatiempo_onboarding"; se puede repetir desde Ajustes avanzados).
+- ui/theme/Theme.kt: RopaTiempoTheme.
+
+4. DECISIONES DE DISEÑO YA TOMADAS
+---------------------------------
+- Un solo aviso por día; la hora sale de la alarma del reloj (franja 5-12 h) o de horas fijas.
+- Pantalla principal: Hoy (resumen: "De 8 a 15 h en Getafe: 5° a 12° de sensación, sin lluvia → Chaqueta" y "Lleva: …"), El tiempo (resumen por ubicaciones con emojis y temperaturas debajo, pulsar para expandir), Incidencias.
+- Cercanías: solo líneas indicadas en las rutas; si falla el sentido, se muestran todos los sentidos de la línea.
+- Armario: cada punto de abrigo equivale a 1,5 °C de aislamiento; a sensación >= 21° no hace falta nada más que camiseta. Un abrigo es "adecuado" si total (lo puesto + abrigo) cubre la sensación mínima de las próximas 12 h (margen 2°) sin sobrar más de 3° respecto a la máxima; si no, "se queda corto" o "abriga de más". Con lluvia se prefieren los impermeables y se sugiere paraguas si no hay abrigo impermeable adecuado. Es una primera heurística: ajustar con la experiencia real de Pedro.
+
+5. ARMARIO Y WIDGET: DETALLES Y SIGUIENTES PASOS
+------------------------------------------------
+- Pedro puede mandar fotos de su ropa para decidir cómo mejorar iconos (de momento: siluetas teñidas con el color elegido de entre 15 colores; no se copia el dibujo).
+- Ideas pendientes: más siluetas (chaleco, gorro, bufanda, guantes, chubasquero largo), colores personalizados (rueda de color), orden manual de abrigos, recomendar pantalón y calzado por temperatura/lluvia, widget con distintos tamaños, mostrar el widget en la notificación de la mañana ("lleva el forro X con el abrigo Y").
+- Pendiente de comprobar en el móvil real: el widget (primer uso), el diálogo de añadir prenda y que el widget se actualiza al marcar prendas en la app.
+
+6. PENDIENTES DEL PLAN ANTERIOR (en este orden)
+-----------------------------------------------
+ 1. Probar todo en el móvil tras reconstruir (asistente, rutas, notificación con la alarma real). Ninguna parte reconstruida ha sido probada por Pedro todavía; el código se recuperó de lo ya probado, excepto lo marcado como reescrito: Models, Recommendation, Trips (ahora basado en rutas), Favorites, Geocoding (calles), AutoRoute, WakeScheduler/Receivers/AlarmUi (fallback inexacto), armario y widget.
+ 2. Limpieza: quitar botones de prueba (mantener el enlace al Consorcio), quitar campos sin uso del modelo (transports, preferredId, backupId).
+ 3. Punto 5: búsqueda de rutas en transporte público (versión simple por estaciones; mirar datos del Consorcio/Metro).
+ 4. Punto 6: idiomas es/en/de elegidos con banderas al instalar.
+ 5. Punto 7: icono de la app y cambio de nombre.
+ 6. Resaltar en Cercanías solo el sentido que le toca al usuario según origen y destino de la ruta.
+ 7. Prueba real de la alarma con el reloj del móvil.
+
+7. SEGUNDA APP (pendiente de decidir)
+-------------------------------------
+Objetivo: mostrar incidencias y tiempo estimado de llegada en coche al próximo destino, etc. Ya existe en esta app: OSRM (osrmRoute da distancia y duración sin tráfico), DGT, Consorcio, Cercanías. Decisión abierta: dónde vive.
+  Opción A (recomendada): un módulo nuevo ":incidencias" en este mismo repo, con otro applicationId (com.example.ropatiempo.incidencias), compartiendo el código común. Ventaja: un solo repo y una sola compilación en Actions. Inconveniente: cada app guarda sus datos aparte (SharedPreferences por app), así que habría que crear un módulo de librería ":core" con los modelos y la lógica y una forma de compartir configuración (exportar/importar o ContentProvider).
+  Opción B: repo nuevo. Más limpio pero duplica código.
+  Opción C: no hacer una segunda app y sí un widget/pantalla "Trayecto" dentro de RopaTiempo (más simple, comparte datos).
+Pedro aún no ha elegido; preguntarle al empezar esta parte.
+
+8. CÓMO CONTINUAR EN UN CHAT NUEVO
+----------------------------------
+1) Leer este archivo y el repo (git pull). 2) Preguntar a Pedro qué ha probado y qué falla. 3) Corregir con tools/comprobar.sh hasta que compile en Actions. 4) Mantener este archivo actualizado cada 10-15 mensajes y al cerrar cada fase (sección 3 = archivos y estado, sección 6 = pendientes).
+Convenciones: textos de la app en español; Compose Material 3; datos meteorológicos de Open-Meteo; nunca bloquear la interfaz con red (usar corrutinas y tiempos máximos); respetar atribución de Renfe.
