@@ -67,7 +67,7 @@ fun GarmentIcon(g: Garment, size: Dp = 40.dp) {
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 fun WardrobeScreen(data: AppData, update: (AppData) -> Unit, modifier: Modifier = Modifier) {
     val context = LocalContext.current
@@ -221,7 +221,7 @@ fun WardrobeScreen(data: AppData, update: (AppData) -> Unit, modifier: Modifier 
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 private fun GarmentDialog(
     initial: Garment?,
