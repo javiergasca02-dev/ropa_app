@@ -283,7 +283,7 @@ suspend fun tomorrowText(data: AppData, now: LocalDateTime): String? {
     val all = runCatching { weatherFor(place).all }.getOrNull() ?: return null
     val h = all.filter { it.dateTime.toLocalDate() == date && it.hour in from until maxOf(to, from + 1) }
     if (h.isEmpty()) return null
-    return "🌡 ${h.minOf { it.feelsLike }.toInt()}° a ${h.maxOf { it.feelsLike }.toInt()}°  ☂ ${h.maxOf { it.rainProbability }}%  (${place.name})"
+    return "🌡 ${h.minOf { it.feelsLike }.toInt()}°" + tr(" a ", " to ", " bis ") + "${h.maxOf { it.feelsLike }.toInt()}°  ☂ ${h.maxOf { it.rainProbability }}%  (${place.name})"
 }
 
 // Aviso si falta la alarma para despertarse antes de salir (o de la hora de despertarse definida)
@@ -299,8 +299,12 @@ fun wakeReminder(context: Context, data: AppData, now: LocalDateTime): String? {
     val next = context.getSystemService(android.app.AlarmManager::class.java).nextAlarmClock
         ?.let { LocalDateTime.ofInstant(java.time.Instant.ofEpochMilli(it.triggerTime), java.time.ZoneId.systemDefault()) }
     if (next != null && !next.isAfter(deadline)) return null
-    val day = if (date == now.toLocalDate()) "hoy" else "mañana"
-    return "⏰ No tienes alarma para despertarte $day (antes de las $wake:00)"
+    val today = date == now.toLocalDate()
+    return tr(
+        "⏰ No tienes alarma para despertarte ${if (today) "hoy" else "mañana"} (antes de las $wake:00)",
+        "⏰ No alarm set to wake you ${if (today) "today" else "tomorrow"} (before $wake:00)",
+        "⏰ Kein Wecker gestellt für ${if (today) "heute" else "morgen"} (vor $wake:00 Uhr)"
+    )
 }
 
 // ---------- Recomendación de abrigo ----------
@@ -373,9 +377,20 @@ fun bestCoat(adv: CoatAdvice): Thickness? {
 // ---------- Combinaciones capa de arriba + abrigo ----------
 class Combo(val upper: Garment?, val coat: Thickness?, val fit: Fit, val stillShort: Boolean, val score: Double)
 
+// Nombre de una prenda en el idioma elegido ("jersey grueso", "thick jumper", "Pullover (dick)")
+fun garmentName(kind: GarmentKind, th: Thickness?, capital: Boolean = false): String {
+    val t = th?.takeIf { kind != GarmentKind.CUELLO_VUELTO }
+    val name = when (L.current) {
+        Lang.ES -> kind.label.lowercase() + (t?.let { " ${it.label}" } ?: "")
+        Lang.EN -> (t?.let { T(it.label) + " " } ?: "") + T(kind.label).lowercase()
+        Lang.DE -> T(kind.label) + (t?.let { " (${T(it.label)})" } ?: "")
+    }
+    return if (capital) name.replaceFirstChar { it.uppercase() } else name
+}
+
 private fun comboText(c: Combo): String {
-    val u = c.upper?.let { "${it.kind.label.lowercase()}${it.thickness?.let { t -> " ${t.label}" } ?: ""}" } ?: "sin capa"
-    val k = c.coat?.let { "abrigo ${it.label}" } ?: "sin abrigo"
+    val u = c.upper?.let { garmentName(it.kind, it.thickness) } ?: "sin capa"
+    val k = c.coat?.let { garmentName(GarmentKind.ABRIGO, it.thickness) } ?: "sin abrigo"
     return "$u + $k"
 }
 

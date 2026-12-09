@@ -307,10 +307,7 @@ private fun AvatarNight(k: Float) {
     }
 }
 
-private fun short(g: Garment): String = when (g.kind) {
-    GarmentKind.CUELLO_VUELTO -> "Cuello vuelto"
-    else -> g.kind.label
-} + (g.thickness?.takeIf { g.kind != GarmentKind.CUELLO_VUELTO }?.let { " ${it.label.lowercase()}" } ?: "")
+private fun short(g: Garment): String = garmentName(g.kind, g.thickness, capital = true)
 
 // Una prenda del dibujo de hoy; al tocarla pasa a la siguiente opción
 @Composable
@@ -364,7 +361,7 @@ private fun WidgetContent(st: WState) {
                 Column(GlanceModifier.fillMaxWidth().clickable(actionRunCallback<RefreshCallback>())) {
                     Text(st.headline, style = ts(12, true), maxLines = 2)
                     if (mode != WearMode.NIGHT) Text(
-                        if (ctx == null) "Sin datos del tiempo" else "$weatherLabel: 🌡 ${ctx.minFeel.toInt()}° a ${ctx.maxFeel.toInt()}°  ☂ ${ctx.maxRain}%",
+                        if (ctx == null) "Sin datos del tiempo" else "$weatherLabel: 🌡 ${ctx.minFeel.toInt()}°" + tr(" a ", " to ", " bis ") + "${ctx.maxFeel.toInt()}°  ☂ ${ctx.maxRain}%",
                         style = ts(10, c = SOFT), maxLines = 2
                     )
                     if (st.sens != 0.0) Text("🎚 Ajuste personal: ${"%+.0f".format(java.util.Locale.US, -st.sens)}° a la sensación", style = ts(10, true, WARN), maxLines = 2)
