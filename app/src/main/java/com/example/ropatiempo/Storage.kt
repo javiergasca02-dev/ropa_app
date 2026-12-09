@@ -57,6 +57,7 @@ class AppStorage(context: Context) {
             .put("hoodieBelow", d.clothing.hoodieBelow)
             .put("rainAbove", d.clothing.rainAbove)
             .put("dayEnd", d.clothing.dayEndHour)
+            .put("weekdayEnd", d.clothing.weekdayEndHour)
             .put("tripMargin", d.clothing.tripMarginMinutes))
 
         put("notify", JSONObject()
@@ -115,6 +116,7 @@ class AppStorage(context: Context) {
                 it.getDouble("hoodieBelow"),
                 it.getInt("rainAbove"),
                 it.optInt("dayEnd", 22),
+                it.optInt("weekdayEnd", 21),
                 it.optInt("tripMargin", 30)
 
             )

@@ -29,6 +29,8 @@ enum class Screen {
     CONFIG_SCHEDULE,
     CONFIG_CLOTHING,
     CONFIG_ROUTES,
+    TRIP,
+    TRANSIT,
     CONFIG_WARDROBE,
 
     CONFIG_FAVORITES,
@@ -46,6 +48,8 @@ fun Screen.title(): String = when (this) {
     Screen.CONFIG_SCHEDULE -> "Horarios y viajes puntuales"
     Screen.CONFIG_CLOTHING -> "Ropa"
     Screen.CONFIG_ROUTES -> "Mis rutas"
+    Screen.TRIP -> "Próximo trayecto"
+    Screen.TRANSIT -> "Transporte público"
     Screen.CONFIG_WARDROBE -> "Mi armario"
     Screen.CONFIG_FAVORITES -> "Cómo me muevo"
     Screen.CONFIG_ALERTS -> "Avisos"
@@ -56,7 +60,7 @@ fun Screen.title(): String = when (this) {
 // A qué pantalla se vuelve con "atrás" (null en la principal)
 fun Screen.parent(): Screen? = when (this) {
     Screen.MAIN -> null
-    Screen.MANAGE, Screen.CONFIG -> Screen.MAIN
+    Screen.MANAGE, Screen.CONFIG, Screen.TRIP -> Screen.MAIN
     Screen.PLACE_DETAIL, Screen.ADD_DESTINATION -> Screen.MANAGE
     Screen.ADVANCED_WAKE -> Screen.CONFIG_ADVANCED
     else -> Screen.CONFIG
@@ -136,6 +140,9 @@ fun ConfigHome(onOpen: (Screen) -> Unit, modifier: Modifier = Modifier) {
         }
         ConfigRow("Mis rutas", "Cómo vas de un sitio a otro: carreteras y líneas") {
             onOpen(Screen.CONFIG_ROUTES)
+        }
+        ConfigRow("Transporte público", "Buscar líneas de Metro y Cercanías entre dos destinos") {
+            onOpen(Screen.TRANSIT)
         }
         ConfigRow("Mi armario", "Tus prendas, su abrigo y el widget") {
             onOpen(Screen.CONFIG_WARDROBE)

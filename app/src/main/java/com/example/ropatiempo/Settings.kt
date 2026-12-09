@@ -119,7 +119,14 @@ fun ClothingScreen(data: AppData, onChange: (AppData) -> Unit, modifier: Modifie
         ) { update(c.copy(rainAbove = it)) }
 
         NumberSetting(
-            title = "El día cuenta hasta las",
+            title = "Entre semana, recomendar ropa hasta las",
+            value = c.weekdayEndHour,
+            range = 12..24,
+            format = { "$it:00" }
+        ) { update(c.copy(weekdayEndHour = it)) }
+
+        NumberSetting(
+            title = "Fines de semana, recomendar ropa hasta las",
             value = c.dayEndHour,
             range = 12..24,
             format = { "$it:00" }
@@ -203,12 +210,7 @@ fun AdvancedScreen(
         Spacer(Modifier.height(16.dp))
         ClockAlarmInfo()
         Spacer(Modifier.height(16.dp))
-        CrtmCheck()
-        RoadCheck()
-        Spacer(Modifier.height(16.dp))
         AlarmDiagnostics()
-        Spacer(Modifier.height(16.dp))
-        RouteApiCheck()
         Spacer(Modifier.height(24.dp))
         HorizontalDivider()
         Spacer(Modifier.height(16.dp))

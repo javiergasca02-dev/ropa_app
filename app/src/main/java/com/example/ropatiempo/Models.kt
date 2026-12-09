@@ -58,6 +58,9 @@ data class AppData(
     val wardrobe: List<Garment> = emptyList()        // Mi armario
 )
 
+fun ClothingSettings.endHourFor(date: LocalDate): Int =
+    if (date.dayOfWeek == DayOfWeek.SATURDAY || date.dayOfWeek == DayOfWeek.SUNDAY) dayEndHour else weekdayEndHour
+
 // Una ruta de un lugar a otro, formada por uno o varios tramos de transporte
 data class Route(
     val id: String,
@@ -71,7 +74,8 @@ data class ClothingSettings(
     val coatBelow: Double = 8.0,
     val hoodieBelow: Double = 16.0,
     val rainAbove: Int = 40,
-    val dayEndHour: Int = 22,
+    val dayEndHour: Int = 22,          // fin de semana: hasta qué hora se recomienda ropa
+    val weekdayEndHour: Int = 21,      // entre semana (cuando ya estás en casa no hace falta)
     val tripMarginMinutes: Int = 30
 )
 

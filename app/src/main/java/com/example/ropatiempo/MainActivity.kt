@@ -142,6 +142,10 @@ class MainActivity : ComponentActivity() {
                                     AlertsScreen(appData, update, Modifier.weight(1f), resumeTick)
                                 Screen.CONFIG_ROUTES ->
                                     RoutesScreen(appData, update, Modifier.weight(1f))
+                                Screen.TRIP ->
+                                    TripScreen(appData, Modifier.weight(1f))
+                                Screen.TRANSIT ->
+                                    TransitScreen(appData, update, Modifier.weight(1f))
                                 Screen.CONFIG_WARDROBE ->
                                     WardrobeScreen(appData, update, Modifier.weight(1f))
                                 Screen.CONFIG_FAVORITES ->

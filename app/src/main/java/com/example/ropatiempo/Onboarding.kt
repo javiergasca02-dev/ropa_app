@@ -537,6 +537,7 @@ private fun ClothingStep(data: AppData, onChange: (AppData) -> Unit, onDone: () 
                     update(
                         defaults.copy(
                             dayEndHour = c.dayEndHour,
+                            weekdayEndHour = c.weekdayEndHour,
                             tripMarginMinutes = c.tripMarginMinutes
                         )
                     )

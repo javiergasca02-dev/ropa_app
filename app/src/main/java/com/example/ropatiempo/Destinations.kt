@@ -256,6 +256,7 @@ fun TodayScreen(
                 SectionHeader(
                     "Incidencias",
                     listOf(
+                        "Trayecto ›" to { onOpen(Screen.TRIP) },
                         "Rutas ›" to { onOpen(Screen.CONFIG_ROUTES) },
                         "Transportes ›" to { onOpen(Screen.CONFIG_FAVORITES) }
                     )

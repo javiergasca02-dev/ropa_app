@@ -42,7 +42,7 @@ private suspend fun computePlanText(data: AppData, wake: LocalDateTime, test: Bo
     try {
         withTimeout(45_000) {
             val start = if (test) {
-                LocalTime.now().hour.coerceAtMost(data.clothing.dayEndHour - 1)
+                LocalTime.now().hour.coerceAtMost(data.clothing.endHourFor(wake.toLocalDate()) - 1)
             } else {
                 wake.hour
             }

@@ -19,7 +19,7 @@ data class DayPlan(
 )
 
 suspend fun planDay(data: AppData, date: LocalDate, startHourOverride: Int? = null): DayPlan? {
-    val dayEnd = data.clothing.dayEndHour
+    val dayEnd = data.clothing.endHourFor(date)
     val wake = data.wakeUps.firstOrNull { date.dayOfWeek in it.days }
     val startHour = startHourOverride ?: wake?.hour ?: 7
     if (startHour >= dayEnd) return null
