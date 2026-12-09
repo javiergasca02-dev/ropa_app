@@ -32,6 +32,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
 
+        L.load(this)
         val storage = AppStorage(this)
         // Al abrir la app se descartan los cambios temporales que ya han terminado
         val data = storage.load().let { d ->
@@ -49,6 +50,7 @@ class MainActivity : ComponentActivity() {
                 var appData by remember { mutableStateOf(data) }
                 var screen by remember { mutableStateOf(Screen.MAIN) }
                 var detailId by remember { mutableStateOf<String?>(null) }
+                var langChosen by remember { mutableStateOf(L.isChosen(this@MainActivity)) }
                 var onboarding by remember { mutableStateOf(!Onboarding.isDone(this@MainActivity)) }
 
                 // Pantalla abierta desde un atajo de la principal: al volver atrás se regresa a la principal
@@ -75,7 +77,12 @@ class MainActivity : ComponentActivity() {
                 BackHandler(enabled = !onboarding && screen.parent() != null) { goBack() }
 
                 Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
-                    if (onboarding) {
+                    if (!langChosen) {
+                        LanguageChooser(
+                            onChosen = { L.set(this@MainActivity, it); langChosen = true },
+                            modifier = Modifier.padding(innerPadding)
+                        )
+                    } else if (onboarding) {
                         OnboardingScreen(
                             data = appData,
                             onChange = update,

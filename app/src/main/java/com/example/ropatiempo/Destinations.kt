@@ -213,10 +213,10 @@ fun TodayScreen(
         item {
             Column {
                 SectionHeader(
-                    if (planIsTomorrow) "Mañana" else "Hoy",
+                    if (planIsTomorrow) tr("Mañana","Tomorrow","Morgen") else tr("Hoy","Today","Heute"),
                     listOf(
-                        "Horarios ›" to { onOpen(Screen.CONFIG_SCHEDULE) },
-                        "Ropa ›" to { onOpen(Screen.CONFIG_CLOTHING) }
+                        tr("Horarios ›","Schedule ›","Zeiten ›") to { onOpen(Screen.CONFIG_SCHEDULE) },
+                        tr("Ropa ›","Clothing ›","Kleidung ›") to { onOpen(Screen.CONFIG_CLOTHING) }
                     )
                 )
                 Spacer(Modifier.height(4.dp))
@@ -235,7 +235,7 @@ fun TodayScreen(
                     }
                 }
                 Spacer(Modifier.height(16.dp))
-                SectionHeader("El tiempo", listOf("Destinos ›" to { onOpen(Screen.MANAGE) }))
+                SectionHeader(tr("El tiempo","Weather","Wetter"), listOf(tr("Destinos ›","Places ›","Ziele ›") to { onOpen(Screen.MANAGE) }))
             }
         }
         // 2. El tiempo en cada lugar
@@ -254,11 +254,11 @@ fun TodayScreen(
             Column {
                 Spacer(Modifier.height(16.dp))
                 SectionHeader(
-                    "Incidencias",
+                    tr("Incidencias","Incidents","Störungen"),
                     listOf(
-                        "Trayecto ›" to { onOpen(Screen.TRIP) },
-                        "Rutas ›" to { onOpen(Screen.CONFIG_ROUTES) },
-                        "Transportes ›" to { onOpen(Screen.CONFIG_FAVORITES) }
+                        tr("Trayecto ›","Trip ›","Fahrt ›") to { onOpen(Screen.TRIP) },
+                        tr("Rutas ›","Routes ›","Routen ›") to { onOpen(Screen.CONFIG_ROUTES) },
+                        tr("Transportes ›","Transport ›","Verkehrsmittel ›") to { onOpen(Screen.CONFIG_FAVORITES) }
                     )
                 )
                 Spacer(Modifier.height(4.dp))
@@ -270,7 +270,7 @@ fun TodayScreen(
                 OutlinedButton(
                     onClick = { onOpen(Screen.CONFIG) },
                     modifier = Modifier.fillMaxWidth()
-                ) { Text("⚙ Configuración") }
+                ) { Text("⚙ " + tr("Configuración","Settings","Einstellungen")) }
                 Spacer(Modifier.height(24.dp))
             }
         }

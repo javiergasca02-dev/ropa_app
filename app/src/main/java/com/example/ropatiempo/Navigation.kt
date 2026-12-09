@@ -41,20 +41,20 @@ enum class Screen {
 
 fun Screen.title(): String = when (this) {
     Screen.MAIN -> ""
-    Screen.MANAGE -> "Destinos"
+    Screen.MANAGE -> tr("Destinos","Destinations","Reiseziele")
     Screen.PLACE_DETAIL -> ""
-    Screen.ADD_DESTINATION -> "Añadir destino"
-    Screen.CONFIG -> "Configuración"
-    Screen.CONFIG_SCHEDULE -> "Horarios y viajes puntuales"
-    Screen.CONFIG_CLOTHING -> "Ropa"
-    Screen.CONFIG_ROUTES -> "Mis rutas"
-    Screen.TRIP -> "Próximo trayecto"
-    Screen.TRANSIT -> "Transporte público"
-    Screen.CONFIG_WARDROBE -> "Mi armario"
-    Screen.CONFIG_FAVORITES -> "Cómo me muevo"
-    Screen.CONFIG_ALERTS -> "Avisos"
-    Screen.CONFIG_ADVANCED -> "Ajustes avanzados"
-    Screen.ADVANCED_WAKE -> "Horas de despertar"
+    Screen.ADD_DESTINATION -> tr("Añadir destino","Add destination","Ziel hinzufügen")
+    Screen.CONFIG -> tr("Configuración","Settings","Einstellungen")
+    Screen.CONFIG_SCHEDULE -> tr("Horarios y viajes puntuales","Schedule and one-off trips","Zeiten und einmalige Reisen")
+    Screen.CONFIG_CLOTHING -> tr("Ropa","Clothing","Kleidung")
+    Screen.CONFIG_ROUTES -> tr("Mis rutas","My routes","Meine Routen")
+    Screen.TRIP -> tr("Próximo trayecto","Next trip","Nächste Fahrt")
+    Screen.TRANSIT -> tr("Transporte público","Public transport","Öffentlicher Verkehr")
+    Screen.CONFIG_WARDROBE -> tr("Mi armario","My wardrobe","Mein Kleiderschrank")
+    Screen.CONFIG_FAVORITES -> tr("Cómo me muevo","How I travel","Wie ich reise")
+    Screen.CONFIG_ALERTS -> tr("Avisos","Notifications","Benachrichtigungen")
+    Screen.CONFIG_ADVANCED -> tr("Ajustes avanzados","Advanced settings","Erweiterte Einstellungen")
+    Screen.ADVANCED_WAKE -> tr("Horas de despertar","Wake-up times","Weckzeiten")
 }
 
 // A qué pantalla se vuelve con "atrás" (null en la principal)
@@ -132,28 +132,28 @@ fun ConfigRow(title: String, subtitle: String, onClick: () -> Unit) {
 @Composable
 fun ConfigHome(onOpen: (Screen) -> Unit, modifier: Modifier = Modifier) {
     Column(modifier.padding(16.dp)) {
-        ConfigRow("Horarios y viajes puntuales", "Dónde estás cada día y viajes de unos días") {
+        ConfigRow(tr("Horarios y viajes puntuales","Schedule and one-off trips","Zeiten und einmalige Reisen"), tr("Dónde estás cada día y viajes de unos días","Where you are each day and multi-day trips","Wo du jeden Tag bist und mehrtägige Reisen")) {
             onOpen(Screen.CONFIG_SCHEDULE)
         }
-        ConfigRow("Cómo me muevo", "Tus transportes favoritos y tus líneas") {
+        ConfigRow(tr("Cómo me muevo","How I travel","Wie ich reise"), tr("Tus transportes favoritos y tus líneas","Your favourite transport and lines","Deine Verkehrsmittel und Linien")) {
             onOpen(Screen.CONFIG_FAVORITES)
         }
-        ConfigRow("Mis rutas", "Cómo vas de un sitio a otro: carreteras y líneas") {
+        ConfigRow(tr("Mis rutas","My routes","Meine Routen"), tr("Cómo vas de un sitio a otro: carreteras y líneas","How you get from A to B: roads and lines","Wie du von A nach B kommst: Straßen und Linien")) {
             onOpen(Screen.CONFIG_ROUTES)
         }
-        ConfigRow("Transporte público", "Buscar líneas de Metro y Cercanías entre dos destinos") {
+        ConfigRow(tr("Transporte público","Public transport","Öffentlicher Verkehr"), tr("Buscar líneas de Metro y Cercanías entre dos destinos","Find metro and commuter lines between two places","Metro- und S-Bahn-Linien zwischen zwei Zielen finden")) {
             onOpen(Screen.TRANSIT)
         }
-        ConfigRow("Mi armario", "Tus prendas, su abrigo y el widget") {
+        ConfigRow(tr("Mi armario","My wardrobe","Mein Kleiderschrank"), tr("Tus prendas, su abrigo y el widget","Your garments, their warmth and the widget","Deine Kleidung, Wärme und das Widget")) {
             onOpen(Screen.CONFIG_WARDROBE)
         }
-        ConfigRow("Ropa", "A qué temperatura recomienda cada prenda") {
+        ConfigRow(tr("Ropa","Clothing","Kleidung"), tr("A qué temperatura recomienda cada prenda","Temperature for each garment","Ab welcher Temperatur welche Kleidung")) {
             onOpen(Screen.CONFIG_CLOTHING)
         }
-        ConfigRow("Avisos", "Notificación de la mañana y permisos") {
+        ConfigRow(tr("Avisos","Notifications","Benachrichtigungen"), tr("Notificación de la mañana y permisos","Morning notification and permissions","Morgendliche Benachrichtigung und Berechtigungen")) {
             onOpen(Screen.CONFIG_ALERTS)
         }
-        ConfigRow("Ajustes avanzados", "Horas de despertar, margen de lluvia y pruebas") {
+        ConfigRow(tr("Ajustes avanzados","Advanced settings","Erweiterte Einstellungen"), tr("Horas de despertar, margen de lluvia y pruebas","Wake-up times, rain margin and tests","Weckzeiten, Regenspielraum und Tests")) {
             onOpen(Screen.CONFIG_ADVANCED)
         }
     }

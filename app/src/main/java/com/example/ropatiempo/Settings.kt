@@ -211,6 +211,8 @@ fun AdvancedScreen(
         ClockAlarmInfo()
         Spacer(Modifier.height(16.dp))
         AlarmDiagnostics()
+        Spacer(Modifier.height(16.dp))
+        LanguageSwitcher()
         Spacer(Modifier.height(24.dp))
         HorizontalDivider()
         Spacer(Modifier.height(16.dp))
