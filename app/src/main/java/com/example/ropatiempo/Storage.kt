@@ -175,8 +175,11 @@ class AppStorage(context: Context) {
                 val kind = GarmentKind.valueOf(it.getString("kind"))
                 Garment(
                     it.getString("id"), kind,
-                    if (kind.hasThickness) runCatching { Thickness.valueOf(it.optString("thickness")) }
-                        .getOrDefault(Thickness.MEDIO) else null,
+                    if (kind.hasThickness) {
+                        val t = runCatching { Thickness.valueOf(it.optString("thickness")) }.getOrDefault(Thickness.GRUESO)
+                        if (kind == GarmentKind.CUELLO_VUELTO) Thickness.MEDIO
+                        else if (t == Thickness.MEDIO) Thickness.GRUESO else t
+                    } else null,
                     it.getInt("color"), it.optString("name", "")
                 )
             }.getOrNull()

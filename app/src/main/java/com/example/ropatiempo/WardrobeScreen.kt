@@ -78,8 +78,9 @@ fun WardrobeScreen(data: AppData, update: (AppData) -> Unit, modifier: Modifier 
 
     Column(modifier.verticalScroll(rememberScrollState()).padding(16.dp)) {
         Text(
-            "Marca los colores que tienes de cada tipo y grosor. Tocando un color puedes ponerle nombre " +
-                "(por ejemplo «forro del monte») o borrarlo. El widget usa esto para vestir al muñeco.",
+            "Pulsa ＋ en lo que tienes (fino o grueso). El color es opcional: sirve solo para distinguir prendas " +
+                "(si dices «jersey azul» y es el único grueso, lo reconoce). Si no marcas nada, se usan todas sin color. " +
+                "Tocando una prenda puedes ponerle nombre o borrarla.",
             style = MaterialTheme.typography.bodyMedium
         )
 
@@ -87,7 +88,7 @@ fun WardrobeScreen(data: AppData, update: (AppData) -> Unit, modifier: Modifier 
             Spacer(Modifier.height(16.dp))
             Text(slot.label, style = MaterialTheme.typography.titleLarge)
             GarmentKind.values().filter { it.slot == slot }.forEach { kind ->
-                val rows: List<Thickness?> = if (kind.hasThickness) Thickness.values().toList() else listOf(null)
+                val rows: List<Thickness?> = kind.thicknesses()
                 Spacer(Modifier.height(6.dp))
                 Text(kind.label, style = MaterialTheme.typography.titleMedium)
                 rows.forEach { th ->
@@ -131,7 +132,9 @@ fun WardrobeScreen(data: AppData, update: (AppData) -> Unit, modifier: Modifier 
             title = "Añadir ${t.kind.label.lowercase()}" + (t.thickness?.let { " ${it.label}" } ?: ""),
             alreadyOwned = data.wardrobe.filter { it.kind == t.kind && it.thickness == t.thickness }.map { it.color }.toSet(),
             onSave = { colors ->
-                val new = colors.map { Garment(UUID.randomUUID().toString(), t.kind, t.thickness, it) }
+                val new = colors.map { Garment(UUID.randomUUID().toString(), t.kind, t.thickness, it) }.filter { n ->
+                    data.wardrobe.none { it.kind == n.kind && it.thickness == n.thickness && it.color == n.color }
+                }
                 update(data.copy(wardrobe = data.wardrobe + new))
                 refreshWidget()
                 adding = null
@@ -184,7 +187,10 @@ private fun ColorsDialog(
         title = { Text(title) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Marca todos los colores que tienes:", style = MaterialTheme.typography.bodySmall)
+                if (DEFAULT_COLOR !in alreadyOwned) {
+                    Button(onClick = { onSave(listOf(DEFAULT_COLOR)) }) { Text("Añadir sin color") }
+                }
+                Text("O marca los colores que tienes (opcional):", style = MaterialTheme.typography.bodySmall)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     GARMENT_COLORS.filter { it.second !in alreadyOwned }.forEach { (_, c) ->
                         val on = c in chosen

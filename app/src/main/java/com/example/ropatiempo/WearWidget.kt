@@ -25,6 +25,9 @@ import androidx.glance.layout.Box
 import androidx.glance.layout.Column
 import androidx.glance.layout.Row
 import androidx.glance.layout.Spacer
+import androidx.glance.LocalSize
+import androidx.glance.appwidget.SizeMode
+import androidx.glance.layout.fillMaxHeight
 import androidx.glance.layout.fillMaxSize
 import androidx.glance.layout.fillMaxWidth
 import androidx.glance.layout.height
@@ -41,17 +44,15 @@ import kotlinx.coroutines.withTimeoutOrNull
 
 private val SlotKey = ActionParameters.Key<String>("slot")
 private val IdKey = ActionParameters.Key<String>("id")
-private val StepKey = ActionParameters.Key<Int>("step")
-private val NextKey = ActionParameters.Key<Int>("next")
 
 private const val INCIDENTS_TTL_MS = 20 * 60_000L
 
 private class WState(
     val data: AppData,
     val outfit: Map<Slot, Garment?>,
-    val step: Int,
     val ctx: DayContext?,
     val advice: CoatAdvice?,
+    val combo: Pair<String?, String?>,
     val lines: List<String>,
     val time: String
 )
@@ -69,23 +70,30 @@ private fun saveIncidents(context: Context, lines: List<String>) {
 private suspend fun loadState(context: Context, refresh: Boolean): WState {
     val data = AppStorage(context).load()
     val wear = WearState(context)
-    val outfit = wear.outfit(data)
     val now = LocalDateTime.now()
     val ctx = withTimeoutOrNull(12_000) { dayContext(data, now) }
-    val advice = ctx?.let { coatAdvice(outfit[Slot.BASE], outfit[Slot.UPPER], it, data.clothing) }
+    if (ctx != null) wear.ensureDefaults(data, ctx)
+
+    var outfit = wear.outfit(data)
+    val w = effectiveWardrobe(data)
+    var advice = ctx?.let { coatAdvice(outfit[Slot.BASE], outfit[Slot.UPPER], it, data.clothing) }
+    // El abrigo se ajusta solo a lo que llevas, salvo que lo hayas elegido tú
+    if (advice != null && !wear.coatManual) {
+        val t = bestCoat(advice)
+        wear.set(Slot.COAT, t?.let { th -> w.firstOrNull { it.kind == GarmentKind.ABRIGO && it.thickness == th }?.id })
+        outfit = wear.outfit(data)
+    }
+    val coatThicknesses = w.filter { it.kind == GarmentKind.ABRIGO }.mapNotNull { it.thickness }.distinct()
+    val allowed = allowedUpper(outfit[Slot.BASE]?.kind, ctx?.place ?: PlaceKind.CASUAL)
+    val combo = ctx?.let { comboAdvice(outfit[Slot.BASE], w.filter { g -> g.kind in allowed }, coatThicknesses, it) } ?: (null to null)
 
     val lines = mutableListOf<String>()
     if (ctx != null) {
         if (ctx.maxRain >= data.clothing.rainAbove) lines += "☂️ Paraguas: lluvia ${ctx.maxRain}% desde las ${ctx.firstRainTime}"
-        when (shortsAdvice(ctx, data.clothing)) {
-            Shorts.YES -> lines += "🩳 Hoy se puede ir en pantalón corto"
-            Shorts.OPTIONAL -> lines += "🩳 Pantalón corto opcional"
-            Shorts.NO -> {}
-        }
         if (advice?.layers == true) lines += "🧅 Mucha diferencia de temperatura: mejor en capas"
     }
     runCatching { tripChecks(data, now, now.plusHours(24)) }.getOrDefault(emptyList())
-        .filter { it.risky }.take(2).forEach { lines += "🌧 " + it.describeTrip(now.toLocalDate()) }
+        .filter { it.risky }.take(1).forEach { lines += "🌧 " + it.describeTrip(now.toLocalDate()) }
 
     val (t, cached) = cachedIncidents(context)
     val incidents = if (!refresh && System.currentTimeMillis() - t < INCIDENTS_TTL_MS) cached
@@ -97,10 +105,12 @@ private suspend fun loadState(context: Context, refresh: Boolean): WState {
         fresh ?: cached
     }
     lines += incidents
-    return WState(data, outfit, wear.step, ctx, advice, lines, now.format(DateTimeFormatter.ofPattern("HH:mm")))
+    return WState(data, outfit, ctx, advice, combo, lines, now.format(DateTimeFormatter.ofPattern("HH:mm")))
 }
 
 class WearWidget : GlanceAppWidget() {
+    override val sizeMode = SizeMode.Exact
+
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         // Al refrescar por completo (alarma o toque en la cabecera) se vuelven a consultar las incidencias
         val full = WidgetFlags.forceRefresh
@@ -116,19 +126,39 @@ class WearWidgetReceiver : GlanceAppWidgetReceiver() {
     override val glanceAppWidget: GlanceAppWidget = WearWidget()
 }
 
+// Elegir una prenda (capa de arriba o abrigo); id vacío = ninguna
 class SelectCallback : ActionCallback {
     override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) {
         val slot = parameters[SlotKey]?.let { runCatching { Slot.valueOf(it) }.getOrNull() } ?: return
         val wear = WearState(context)
-        wear.set(slot, parameters[IdKey]?.ifEmpty { null })
-        parameters[NextKey]?.let { if (it >= 0) wear.step = it }
+        val id = parameters[IdKey]?.ifEmpty { null }
+        // Tocar la prenda que ya llevas la quita
+        wear.set(slot, if (wear.get(slot) == id) null else id)
+        wear.coatManual = slot == Slot.COAT
         WearWidget().update(context, glanceId)
     }
 }
 
-class StepCallback : ActionCallback {
+// Cambiar la base, el pantalón o el calzado por la siguiente opción disponible
+class CycleCallback : ActionCallback {
     override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) {
-        WearState(context).step = parameters[StepKey] ?: 0
+        val slot = parameters[SlotKey]?.let { runCatching { Slot.valueOf(it) }.getOrNull() } ?: return
+        val data = AppStorage(context).load()
+        val wear = WearState(context)
+        val now = LocalDateTime.now()
+        val place = dayPlaceKind(data, now.toLocalDate(), now.hour)
+        val kinds = when (slot) {
+            Slot.BASE -> allowedBase(place)
+            Slot.LEGS -> if (place == PlaceKind.TRABAJO) listOf(GarmentKind.PANTALON) else listOf(GarmentKind.PANTALON, GarmentKind.CHANDAL, GarmentKind.CORTO)
+            Slot.SHOES -> listOf(GarmentKind.ZAPATILLAS, GarmentKind.BOTAS, GarmentKind.SANDALIAS)
+            else -> emptyList()
+        }
+        val options = effectiveWardrobe(data).filter { it.kind in kinds }
+        if (options.isNotEmpty()) {
+            val cur = options.indexOfFirst { it.id == wear.get(slot) }
+            wear.set(slot, options[(cur + 1) % options.size].id)
+            if (slot == Slot.BASE) wear.coatManual = false
+        }
         WearWidget().update(context, glanceId)
     }
 }
@@ -156,161 +186,142 @@ private fun Pic(res: Int, tint: ColorProvider, size: Int) {
 }
 
 private fun tintOf(g: Garment?) = g?.let { ColorProvider(Color(it.color)) }
+private fun sc(v: Int, k: Float) = (v * k).toInt().coerceAtLeast(1)
 
-// El muñeco: pantalón y zapatos siempre, y encima base, capa y abrigo
+// El muñeco: pantalón y zapatos siempre, y encima base, capa y abrigo. k = escala (1 = 84x132 dp)
 @Composable
-private fun Avatar(o: Map<Slot, Garment?>) {
-    Box(GlanceModifier.size(84.dp, 132.dp)) {
+private fun Avatar(o: Map<Slot, Garment?>, k: Float) {
+    Box(GlanceModifier.size(sc(84, k).dp, sc(132, k).dp)) {
         Box(GlanceModifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
-            o[Slot.SHOES]?.let { Pic(it.kind.iconRes, tintOf(it)!!, 44) }
+            o[Slot.SHOES]?.let { Pic(it.kind.iconRes, tintOf(it)!!, sc(44, k)) }
         }
-        Box(GlanceModifier.fillMaxSize().padding(bottom = 16.dp), contentAlignment = Alignment.BottomCenter) {
+        Box(GlanceModifier.fillMaxSize().padding(bottom = sc(16, k).dp), contentAlignment = Alignment.BottomCenter) {
             val legs = o[Slot.LEGS]
-            if (legs != null) Pic(legs.kind.iconRes, tintOf(legs)!!, 58)
-            else Pic(GarmentKind.PANTALON.iconRes, ColorProvider(Color(0x33FFFFFF)), 58)
+            if (legs != null) Pic(legs.kind.iconRes, tintOf(legs)!!, sc(58, k))
         }
-        Box(GlanceModifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) { Pic(R.drawable.g_head, SKIN, 34) }
-        Box(GlanceModifier.fillMaxSize().padding(top = 10.dp), contentAlignment = Alignment.TopCenter) {
-            val b = o[Slot.BASE]
-            if (b != null) Pic(b.kind.iconRes, tintOf(b)!!, 62)
-            else Pic(GarmentKind.CAMISETA.iconRes, ColorProvider(Color(0x33FFFFFF)), 62)
+        Box(GlanceModifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) { Pic(R.drawable.g_head, SKIN, sc(34, k)) }
+        Box(GlanceModifier.fillMaxSize().padding(top = sc(10, k).dp), contentAlignment = Alignment.TopCenter) {
+            o[Slot.BASE]?.let { Pic(it.kind.iconRes, tintOf(it)!!, sc(62, k)) }
         }
-        Box(GlanceModifier.fillMaxSize().padding(top = 8.dp), contentAlignment = Alignment.TopCenter) {
-            o[Slot.UPPER]?.let { Pic(it.kind.iconRes, tintOf(it)!!, 68) }
+        Box(GlanceModifier.fillMaxSize().padding(top = sc(8, k).dp), contentAlignment = Alignment.TopCenter) {
+            o[Slot.UPPER]?.let { Pic(it.kind.iconRes, tintOf(it)!!, sc(68, k)) }
         }
-        Box(GlanceModifier.fillMaxSize().padding(top = 6.dp), contentAlignment = Alignment.TopCenter) {
-            o[Slot.COAT]?.let { Pic(it.kind.iconRes, tintOf(it)!!, 74) }
+        Box(GlanceModifier.fillMaxSize().padding(top = sc(6, k).dp), contentAlignment = Alignment.TopCenter) {
+            o[Slot.COAT]?.let { Pic(it.kind.iconRes, tintOf(it)!!, sc(74, k)) }
         }
     }
 }
 
 private fun short(g: Garment): String = when (g.kind) {
-    GarmentKind.PANTALON -> "Largo"
-    GarmentKind.CORTO -> "Corto"
-    GarmentKind.CHANDAL -> "Chándal"
-    GarmentKind.ZAPATILLAS -> "Zapat."
-    GarmentKind.BOTAS -> "Botas"
-    GarmentKind.SANDALIAS -> "Sandal."
-    GarmentKind.CUELLO_VUELTO -> "C.vuelto"
+    GarmentKind.CUELLO_VUELTO -> "C. vuelto"
     GarmentKind.FORRO -> "Forro"
     else -> g.kind.label
-} + (g.thickness?.let { " ${it.label.take(3)}." } ?: "")
+} + (g.thickness?.takeIf { g.kind != GarmentKind.CUELLO_VUELTO }?.let { " ${it.label}" } ?: "")
 
 @Composable
-private fun Cell(g: Garment?, selected: Boolean, slot: Slot, next: Int, label: String? = null, icon: Int? = null) {
-    Column(
-        GlanceModifier.padding(2.dp).cornerRadius(10.dp)
+private fun UpperCell(g: Garment, selected: Boolean) {
+    Row(
+        GlanceModifier.fillMaxWidth().padding(2.dp).cornerRadius(10.dp)
             .background(if (selected) Color(0x77FFFFFF) else Color(0x1AFFFFFF))
-            .clickable(actionRunCallback<SelectCallback>(actionParametersOf(SlotKey to slot.name, IdKey to (g?.id ?: ""), NextKey to next))),
-        horizontalAlignment = Alignment.CenterHorizontally
+            .clickable(actionRunCallback<SelectCallback>(actionParametersOf(SlotKey to Slot.UPPER.name, IdKey to g.id))),
+        verticalAlignment = Alignment.CenterVertically
     ) {
-        if (g != null) Pic(g.kind.iconRes, tintOf(g)!!, 30) else Pic(icon ?: R.drawable.g_camiseta, SOFT, 30)
-        Text(label ?: short(g!!), style = ts(8))
+        Pic(g.kind.iconRes, tintOf(g)!!, 24)
+        Spacer(GlanceModifier.width(4.dp))
+        Text(short(g), style = ts(10, selected), maxLines = 1)
     }
-    Spacer(GlanceModifier.width(3.dp))
+    Spacer(GlanceModifier.height(2.dp))
 }
 
 @Composable
-private fun Grid(items: List<Garment>, slot: Slot, selectedId: String?, next: Int, perRow: Int = 4) {
-    items.chunked(perRow).take(3).forEach { row ->
-        Row(GlanceModifier.padding(vertical = 1.dp)) { row.forEach { Cell(it, it.id == selectedId, slot, next) } }
-    }
+private fun MiniButton(g: Garment?, slot: Slot) {
+    Box(
+        GlanceModifier.padding(3.dp).cornerRadius(8.dp).background(Color(0x22FFFFFF))
+            .clickable(actionRunCallback<CycleCallback>(actionParametersOf(SlotKey to slot.name))),
+        contentAlignment = Alignment.Center
+    ) { if (g != null) Pic(g.kind.iconRes, tintOf(g)!!, 22) }
+    Spacer(GlanceModifier.width(4.dp))
 }
-
-private val STEP_NAMES = listOf("👖 Abajo", "👕 Base", "🧶 Capa", "🧥 Abrigo")
 
 @Composable
 private fun WidgetContent(st: WState) {
     val data = st.data
-    val c = data.clothing
+    val size = LocalSize.current
     val ctx = st.ctx ?: DayContext(PlaceKind.CASUAL, 15.0, 15.0, 0, null, 0.0)
-    Column(GlanceModifier.fillMaxSize().background(Color(0xE61E2A32)).cornerRadius(20.dp).padding(10.dp)) {
-        val head = if (st.ctx == null) "Sin datos del tiempo" else
-            "🌡 ${st.ctx.minFeel.toInt()}° a ${st.ctx.maxFeel.toInt()}°  ☂ ${st.ctx.maxRain}%  ${ctx.place.emoji}"
-        Row(GlanceModifier.fillMaxWidth().clickable(actionRunCallback<RefreshCallback>()), verticalAlignment = Alignment.CenterVertically) {
-            Text(head, GlanceModifier.defaultWeight(), style = ts(14, true))
-            Text("↻ ${st.time}", style = ts(10, c = SOFT))
-        }
-        Spacer(GlanceModifier.height(4.dp))
+    val w = effectiveWardrobe(data)
+    // El muñeco ocupa el alto del widget salvo un 20 % para las incidencias
+    val mainH = size.height * 0.80f - 16.dp
+    val k = (mainH.value / 132f).coerceIn(0.6f, 2.2f)
+    val avatarW = (84 * k).coerceAtMost(size.width.value * 0.40f)
 
-        if (data.wardrobe.isEmpty()) {
-            Text("Abre la app > Configuración > Mi armario y marca tus prendas por tipo y color.", style = ts(12, c = SOFT))
-            return@Column
-        }
-
-        // Pestañas de pasos
-        Row(GlanceModifier.fillMaxWidth()) {
-            STEP_NAMES.forEachIndexed { i, n ->
-                Text(
-                    n,
-                    GlanceModifier.defaultWeight().padding(vertical = 3.dp).cornerRadius(8.dp)
-                        .background(if (st.step == i) Color(0x66FFFFFF) else Color(0x14FFFFFF))
-                        .clickable(actionRunCallback<StepCallback>(actionParametersOf(StepKey to i))),
-                    style = ts(10, st.step == i)
-                )
-                Spacer(GlanceModifier.width(3.dp))
-            }
-        }
-        Spacer(GlanceModifier.height(4.dp))
-
-        Row(GlanceModifier.fillMaxWidth()) {
-            Avatar(st.outfit)
-            Spacer(GlanceModifier.width(6.dp))
-            Column(GlanceModifier.defaultWeight()) {
-                when (st.step) {
-                    0 -> {
-                        Text("Pantalón", style = ts(10, c = SOFT))
-                        Grid(data.wardrobe.filter { it.kind in allowedLegs(ctx, c) }, Slot.LEGS, st.outfit[Slot.LEGS]?.id, -1)
-                        Text("Calzado", style = ts(10, c = SOFT))
-                        Grid(data.wardrobe.filter { it.kind in allowedShoes(ctx) }, Slot.SHOES, st.outfit[Slot.SHOES]?.id, -1)
-                        if (data.wardrobe.none { it.slot == Slot.LEGS }) Text("Añade pantalones en Mi armario", style = ts(10, c = WARN))
-                    }
-                    1 -> {
-                        Text(if (ctx.place == PlaceKind.TRABAJO) "Base (trabajo: polo o camisa)" else "Base", style = ts(10, c = SOFT))
-                        Grid(data.wardrobe.filter { it.kind in allowedBase(ctx.place) }, Slot.BASE, st.outfit[Slot.BASE]?.id, 2)
-                    }
-                    2 -> {
-                        Text("Capa de arriba", style = ts(10, c = SOFT))
-                        Row(GlanceModifier.padding(vertical = 1.dp)) {
-                            Cell(null, st.outfit[Slot.UPPER] == null, Slot.UPPER, 3, "Ninguna", R.drawable.g_chaleco)
-                        }
-                        val allowed = allowedUpper(st.outfit[Slot.BASE]?.kind, ctx.place)
-                        Grid(data.wardrobe.filter { it.kind in allowed }.sortedBy { it.kind.ordinal * 10 + (it.thickness?.ordinal ?: 0) },
-                            Slot.UPPER, st.outfit[Slot.UPPER]?.id, 3)
-                    }
-                    else -> CoatStep(st)
+    Column(GlanceModifier.fillMaxSize().background(Color(0xE61E2A32)).cornerRadius(20.dp).padding(8.dp)) {
+        Row(GlanceModifier.fillMaxWidth().height(mainH)) {
+            // Izquierda: tiempo y capas de arriba
+            Column(GlanceModifier.defaultWeight().fillMaxHeight()) {
+                val head = if (st.ctx == null) "Sin datos del tiempo" else "🌡 ${st.ctx.minFeel.toInt()}° a ${st.ctx.maxFeel.toInt()}°  ☂ ${st.ctx.maxRain}%"
+                Text(head, GlanceModifier.fillMaxWidth().clickable(actionRunCallback<RefreshCallback>()), style = ts(12, true), maxLines = 1)
+                Text("↻ ${st.time} ${ctx.place.emoji}", style = ts(9, c = SOFT))
+                Spacer(GlanceModifier.height(4.dp))
+                Text("Capa de arriba", style = ts(9, c = SOFT))
+                val allowed = allowedUpper(st.outfit[Slot.BASE]?.kind, ctx.place)
+                val uppers = w.filter { it.kind in allowed }
+                    .sortedBy { it.kind.ordinal * 10 + (it.thickness?.ordinal ?: 0) }
+                if (uppers.isEmpty()) Text("Añade prendas en Mi armario", style = ts(9, c = WARN))
+                uppers.take(8).forEach { UpperCell(it, it.id == st.outfit[Slot.UPPER]?.id) }
+                Spacer(GlanceModifier.defaultWeight())
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    MiniButton(st.outfit[Slot.BASE], Slot.BASE)
+                    MiniButton(st.outfit[Slot.LEGS], Slot.LEGS)
+                    MiniButton(st.outfit[Slot.SHOES], Slot.SHOES)
                 }
             }
+            Spacer(GlanceModifier.width(4.dp))
+            Avatar(st.outfit, (avatarW / 84f).coerceAtMost(k))
+            Spacer(GlanceModifier.width(4.dp))
+            // Derecha: abrigo recomendado y combinaciones
+            Column(GlanceModifier.defaultWeight().fillMaxHeight()) {
+                Text("Abrigo", style = ts(9, c = SOFT))
+                CoatColumn(st, w)
+            }
         }
-
         Spacer(GlanceModifier.height(4.dp))
-        st.lines.take(6).forEach {
-            Text(it, GlanceModifier.fillMaxWidth(), style = ts(10, c = if (it.startsWith("⚠") || it.startsWith("❔")) WARN else WHITE), maxLines = 2)
+        // Abajo (20 %): incidencias y avisos
+        Column(GlanceModifier.fillMaxWidth().defaultWeight()) {
+            st.lines.take(4).forEach {
+                Text(it, GlanceModifier.fillMaxWidth(), style = ts(9, c = if (it.startsWith("⚠") || it.startsWith("❔")) WARN else WHITE), maxLines = 1)
+            }
+            if (st.lines.isEmpty()) Text("✅ Nada que avisar", style = ts(9, c = GOOD))
         }
-        if (st.lines.isEmpty()) Text("✅ Nada que avisar", style = ts(10, c = GOOD))
     }
 }
 
 @Composable
-private fun CoatStep(st: WState) {
+private fun CoatColumn(st: WState, w: List<Garment>) {
     val adv = st.advice
-    if (adv == null) { Text("Sin tiempo para recomendar", style = ts(11, c = WARN)); return }
-    val coats = st.data.wardrobe.filter { it.kind == GarmentKind.ABRIGO }
+    if (adv == null) { Text("Sin tiempo para recomendar", style = ts(10, c = WARN)); return }
+    val coats = w.filter { it.kind == GarmentKind.ABRIGO }
     adv.options.forEach { opt ->
-        val col = when (opt.fit) { Fit.IDEAL -> GOOD; else -> WARN }
-        Row(GlanceModifier.fillMaxWidth().padding(vertical = 1.dp), verticalAlignment = Alignment.CenterVertically) {
-            Column(GlanceModifier.width(62.dp)) {
-                Text(opt.thickness?.label?.replaceFirstChar { it.uppercase() } ?: "Sin abrigo", style = ts(10, true))
-                Text(opt.fit.text, style = ts(8, c = col), maxLines = 2)
-            }
-            if (opt.thickness == null) {
-                Cell(null, st.outfit[Slot.COAT] == null, Slot.COAT, -1, "Ninguno", R.drawable.g_abrigo)
-            } else {
-                val mine = coats.filter { it.thickness == opt.thickness }
-                if (mine.isEmpty()) Text("—", style = ts(10, c = SOFT))
-                mine.take(3).forEach { Cell(it, it.id == st.outfit[Slot.COAT]?.id, Slot.COAT, -1, "") }
+        val col = if (opt.fit == Fit.IDEAL) GOOD else WARN
+        val mine = if (opt.thickness == null) null else coats.firstOrNull { it.thickness == opt.thickness }
+        val selected = if (opt.thickness == null) st.outfit[Slot.COAT] == null else st.outfit[Slot.COAT]?.thickness == opt.thickness
+        val enabled = opt.thickness == null || mine != null
+        Row(
+            GlanceModifier.fillMaxWidth().padding(2.dp).cornerRadius(10.dp)
+                .background(if (selected) Color(0x77FFFFFF) else Color(0x1AFFFFFF))
+                .clickable(actionRunCallback<SelectCallback>(actionParametersOf(SlotKey to Slot.COAT.name, IdKey to (mine?.id ?: "")))),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            if (mine != null) Pic(mine.kind.iconRes, tintOf(mine)!!, 24) else Spacer(GlanceModifier.width(24.dp))
+            Spacer(GlanceModifier.width(3.dp))
+            Column {
+                Text(if (opt.thickness == null) "Sin abrigo" else "Abrigo ${opt.thickness.label}", style = ts(10, selected), maxLines = 1)
+                Text(if (enabled) opt.fit.text else "no lo tienes", style = ts(8, c = if (enabled) col else SOFT), maxLines = 1)
             }
         }
+        Spacer(GlanceModifier.height(2.dp))
     }
-    adv.between?.let { Text(it, style = ts(9, c = WARN), maxLines = 4) }
+    st.combo.first?.let {
+        Text("💡 $it" + (st.combo.second?.let { a -> "  ·  o: $a" } ?: ""), style = ts(9, c = SOFT), maxLines = 4)
+    }
+    adv.between?.let { Text(it, style = ts(8, c = WARN), maxLines = 3) }
 }

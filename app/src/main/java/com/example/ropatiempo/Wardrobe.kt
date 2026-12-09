@@ -33,19 +33,28 @@ enum class GarmentKind(
     SANDALIAS("Sandalias", Slot.SHOES, R.drawable.g_sandalias, false)
 }
 
-// Una prenda de tu armario: tipo + grosor (si procede) + color, con nombre opcional
+// Grosores disponibles de cada tipo: fino o grueso (el cuello vuelto solo existe en medio)
+fun GarmentKind.thicknesses(): List<Thickness?> = when {
+    this == GarmentKind.CUELLO_VUELTO -> listOf(Thickness.MEDIO)
+    hasThickness -> listOf(Thickness.FINO, Thickness.GRUESO)
+    else -> listOf(null)
+}
+
+const val DEFAULT_COLOR = 0xFFB0BEC5.toInt()   // color neutro: el color es un extra opcional
+
+// Una prenda de tu armario: tipo + grosor (si procede) + color opcional, con nombre opcional
 data class Garment(
     val id: String,
     val kind: GarmentKind,
     val thickness: Thickness?,     // null si el tipo no tiene grosor
-    val color: Int,                // ARGB
+    val color: Int = DEFAULT_COLOR, // ARGB
     val name: String = ""
 ) {
     val slot: Slot get() = kind.slot
     fun title(): String {
         if (name.isNotBlank()) return name
         val th = thickness?.let { " ${it.label}" } ?: ""
-        val col = colorName(color).let { if (it.isBlank()) "" else " " + it.lowercase() }
+        val col = if (color == DEFAULT_COLOR) "" else colorName(color).let { if (it.isBlank()) "" else " " + it.lowercase() }
         return kind.label + th + col
     }
 }
@@ -62,19 +71,31 @@ fun colorName(argb: Int): String = GARMENT_COLORS.firstOrNull { it.second == arg
 
 // Cuánto aísla cada prenda (en grados de sensación que "compensa")
 fun insulation(kind: GarmentKind, t: Thickness?): Double {
-    val i = when (t) { Thickness.FINO -> 0; Thickness.MEDIO -> 1; Thickness.GRUESO -> 2; null -> 1 }
+    val grueso = t == Thickness.GRUESO
     return when (kind) {
         GarmentKind.CAMISETA -> 0.0
         GarmentKind.POLO -> 1.0
         GarmentKind.CAMISA -> 2.0
         GarmentKind.CHALECO -> 2.0
-        GarmentKind.JERSEY -> listOf(3.0, 5.0, 7.0)[i]
-        GarmentKind.CUELLO_VUELTO -> listOf(3.5, 5.5, 7.5)[i]
-        GarmentKind.FORRO -> listOf(4.0, 6.0, 8.0)[i]
-        GarmentKind.SUDADERA -> listOf(3.0, 5.0, 6.5)[i]
-        GarmentKind.ABRIGO -> listOf(5.0, 9.0, 13.0)[i]
+        GarmentKind.JERSEY -> if (grueso) 7.0 else 3.5
+        GarmentKind.CUELLO_VUELTO -> 5.5
+        GarmentKind.FORRO -> if (grueso) 8.0 else 4.5
+        GarmentKind.SUDADERA -> if (grueso) 6.5 else 3.5
+        GarmentKind.ABRIGO -> if (grueso) 12.0 else 6.0
         else -> 0.0
     }
+}
+
+// Si no has marcado nada, se usan todas las prendas sin color; las bases, pantalones y calzado
+// que no hayas marcado también se completan con genéricas para que el muñeco siempre vista
+fun effectiveWardrobe(data: AppData): List<Garment> {
+    fun generic(kind: GarmentKind, th: Thickness?) =
+        Garment("def-${kind.name}-${th?.name ?: "x"}", kind, th)
+    val all = GarmentKind.values().flatMap { k -> k.thicknesses().map { generic(k, it) } }
+    if (data.wardrobe.isEmpty()) return all
+    val owned = data.wardrobe
+    val fill = listOf(Slot.BASE, Slot.LEGS, Slot.SHOES).filter { s -> owned.none { it.slot == s } }
+    return owned + all.filter { it.slot in fill }
 }
 
 // ---------- Reglas de qué se puede combinar ----------
@@ -178,7 +199,7 @@ fun coatAdvice(base: Garment?, upper: Garment?, ctx: DayContext, c: ClothingSett
     val needWarm = needed(ctx.maxFeel)
     val windy = ctx.maxWind >= 25
 
-    val opts = listOf<Thickness?>(null, Thickness.FINO, Thickness.MEDIO, Thickness.GRUESO).map { t ->
+    val opts = listOf<Thickness?>(null, Thickness.FINO, Thickness.GRUESO).map { t ->
         val total = worn + (t?.let { insulation(GarmentKind.ABRIGO, it) } ?: 0.0)
         val fit = when {
             needMove - total > 2.0 -> Fit.TOO_COLD
@@ -213,6 +234,65 @@ fun coatAdvice(base: Garment?, upper: Garment?, ctx: DayContext, c: ClothingSett
     )
 }
 
+// El mejor abrigo para lo que ya llevas: idóneo, que no se quede corto parado y el más fino posible
+fun bestCoat(adv: CoatAdvice): Thickness? {
+    val ideal = adv.options.filter { it.fit == Fit.IDEAL }
+    return (ideal.firstOrNull { it.note == null } ?: ideal.firstOrNull()
+        ?: adv.options.firstOrNull { it.fit == Fit.TOO_WARM } ?: adv.options.last()).thickness
+}
+
+// ---------- Combinaciones capa de arriba + abrigo ----------
+class Combo(val upper: Garment?, val coat: Thickness?, val fit: Fit, val stillShort: Boolean, val score: Double)
+
+private fun comboText(c: Combo): String {
+    val u = c.upper?.let { "${it.kind.label.lowercase()}${it.thickness?.let { t -> " ${t.label}" } ?: ""}" } ?: "sin capa"
+    val k = c.coat?.let { "abrigo ${it.label}" } ?: "sin abrigo"
+    return "$u + $k"
+}
+
+// Varias combinaciones válidas; la de fuera abriga menos que las de dentro (mejor jersey grueso que abrigo grueso)
+fun comboAdvice(base: Garment?, uppers: List<Garment>, coatThicknesses: List<Thickness>, ctx: DayContext): Pair<String?, String?> {
+    val needMove = needed(ctx.minFeel)
+    val needStill = needMove + STILL_EXTRA
+    val needWarm = needed(ctx.maxFeel)
+    val baseIns = base?.let { insulation(it.kind, it.thickness) } ?: 0.0
+    val combos = mutableListOf<Combo>()
+    for (u in listOf<Garment?>(null) + uppers) for (t in listOf<Thickness?>(null) + coatThicknesses) {
+        val total = baseIns + (u?.let { insulation(it.kind, it.thickness) } ?: 0.0) +
+            (t?.let { insulation(GarmentKind.ABRIGO, it) } ?: 0.0)
+        val fit = when {
+            needMove - total > 2.0 -> Fit.TOO_COLD
+            total - needWarm > 3.0 -> Fit.TOO_WARM
+            else -> Fit.IDEAL
+        }
+        val coatIns = t?.let { insulation(GarmentKind.ABRIGO, it) } ?: 0.0
+        val target = (needMove + needWarm) / 2
+        combos += Combo(u, t, fit, needStill - total > 2.0, coatIns * 10 + abs(total - target))
+    }
+    val ok = combos.filter { it.fit == Fit.IDEAL }.sortedWith(compareBy<Combo> { it.stillShort }.thenBy { it.score })
+    if (ok.isEmpty()) return null to null
+    val best = ok.first()
+    val alt = ok.firstOrNull { it.upper?.id != best.upper?.id && it.coat != best.coat }
+    return comboText(best) to alt?.let { comboText(it) }
+}
+
+fun recommendedUpper(base: Garment?, uppers: List<Garment>, coatThicknesses: List<Thickness>, ctx: DayContext): Garment? {
+    val needMove = needed(ctx.minFeel)
+    val needWarm = needed(ctx.maxFeel)
+    val baseIns = base?.let { insulation(it.kind, it.thickness) } ?: 0.0
+    var best: Pair<Garment?, Double>? = null
+    for (u in listOf<Garment?>(null) + uppers) for (t in listOf<Thickness?>(null) + coatThicknesses) {
+        val total = baseIns + (u?.let { insulation(it.kind, it.thickness) } ?: 0.0) +
+            (t?.let { insulation(GarmentKind.ABRIGO, it) } ?: 0.0)
+        val fitOk = needMove - total <= 2.0 && total - needWarm <= 3.0
+        if (!fitOk) continue
+        val coatIns = t?.let { insulation(GarmentKind.ABRIGO, it) } ?: 0.0
+        val sc = coatIns * 10 + abs(total - (needMove + needWarm) / 2)
+        if (best == null || sc < best.second) best = u to sc
+    }
+    return best?.first
+}
+
 // ---------- Lo que llevas puesto ----------
 class WearState(context: Context) {
     private val prefs = context.applicationContext
@@ -221,13 +301,42 @@ class WearState(context: Context) {
     fun get(slot: Slot): String? = prefs.getString("slot_${slot.name}", null)?.ifEmpty { null }
     fun set(slot: Slot, id: String?) { prefs.edit().putString("slot_${slot.name}", id ?: "").apply() }
 
-    var step: Int
-        get() = prefs.getInt("step", 0)
-        set(v) { prefs.edit().putInt("step", v).apply() }
+    var coatManual: Boolean
+        get() = prefs.getBoolean("coatManual", false)
+        set(v) { prefs.edit().putBoolean("coatManual", v).apply() }
 
-    fun outfit(data: AppData): Map<Slot, Garment?> =
-        Slot.values().associateWith { s -> get(s)?.let { id -> data.wardrobe.firstOrNull { it.id == id } } }
+    fun outfit(data: AppData): Map<Slot, Garment?> {
+        val w = effectiveWardrobe(data)
+        return Slot.values().associateWith { s -> get(s)?.let { id -> w.firstOrNull { it.id == id } } }
+    }
 
     // Si se borra una prenda, se quita del atuendo
     fun forget(id: String) { Slot.values().forEach { if (get(it) == id) set(it, null) } }
+
+    // Cada día se monta el muñeco solo: base según el sitio, pantalón y zapatos, y la mejor combinación
+    fun ensureDefaults(data: AppData, ctx: DayContext) {
+        val today = LocalDate.now()
+        if (prefs.getString("day", "") == today.toString()) return
+        val w = effectiveWardrobe(data)
+        fun pick(kinds: List<GarmentKind>) = kinds.firstNotNullOfOrNull { k -> w.firstOrNull { it.kind == k } }
+
+        val baseKinds = allowedBase(ctx.place).filter { k -> w.any { it.kind == k } }
+        val baseKind = if (ctx.place == PlaceKind.TRABAJO && baseKinds.isNotEmpty())
+            baseKinds[today.dayOfYear % baseKinds.size] else GarmentKind.CAMISETA
+        val base = pick(listOf(baseKind) + allowedBase(ctx.place))
+        val legsKind = if (shortsAdvice(ctx, data.clothing) == Shorts.YES) GarmentKind.CORTO else GarmentKind.PANTALON
+        val shoesKind = if (ctx.maxRain >= data.clothing.rainAbove && w.any { it.kind == GarmentKind.BOTAS })
+            GarmentKind.BOTAS else GarmentKind.ZAPATILLAS
+        set(Slot.BASE, base?.id)
+        set(Slot.LEGS, pick(listOf(legsKind, GarmentKind.PANTALON))?.id)
+        set(Slot.SHOES, pick(listOf(shoesKind, GarmentKind.ZAPATILLAS))?.id)
+
+        val allowed = allowedUpper(base?.kind, ctx.place)
+        val uppers = w.filter { it.kind in allowed }
+        val coats = w.filter { it.kind == GarmentKind.ABRIGO }.mapNotNull { it.thickness }.distinct()
+        val upper = recommendedUpper(base, uppers, coats, ctx)
+        set(Slot.UPPER, upper?.id)
+        coatManual = false
+        prefs.edit().putString("day", today.toString()).apply()
+    }
 }
