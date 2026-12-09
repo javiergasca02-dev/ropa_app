@@ -43,7 +43,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 
 // Text de Glance que traduce solo
 @Composable
-private fun Text(text: String, modifier: GlanceModifier = GlanceModifier, style: TextStyle? = null, maxLines: Int = Int.MAX_VALUE) {
+private fun Text(text: String, modifier: GlanceModifier = GlanceModifier, style: TextStyle = TextStyle(), maxLines: Int = Int.MAX_VALUE) {
     androidx.glance.text.Text(T(text), modifier, style, maxLines)
 }
 
