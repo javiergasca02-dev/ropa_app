@@ -37,9 +37,9 @@ Ropa y plan
 - Recommendation.kt: Layer(CAMISETA,SUDADERA,ABRIGO), Advice, layerFor, adviceFor (usa los umbrales de ClothingSettings sobre la sensación mínima).
 - Plan.kt: planDay, DayPlan, SegmentAdvice, describe, toText, toSummary (resumen con emojis para la pantalla principal).
 - Trips.kt: TripCheck, tripChecks (trayectos al aire libre: moto/bici/a pie; ventana ± tripMarginMinutes; lluvia/nieve/tormenta por código OMM), describeTrip.
-- Wardrobe.kt: Garment(id,name,category,color ARGB,warmth 1-10,waterproof), GarmentCategory(CAMISETA, JERSEY, FORRO, SUDADERA, ABRIGO[outer], PANTALON, CALZADO, PARAGUAS) con iconRes, GARMENT_COLORS, WearState (lo que llevas puesto, SharedPreferences "ropatiempo_wear"), wearAdvice() y Fit.
-- WardrobeScreen.kt: pantalla "Mi armario" (Configuración > Mi armario): marcar lo que llevas, abrigos recomendados ahora, lista por tipos, diálogo añadir/editar (nombre, tipo, color, abrigo 1-10, impermeable), botón para añadir el widget.
-- WearWidget.kt: widget Glance (WearWidget, WearWidgetReceiver, ToggleWearCallback, RefreshCallback). res/xml/wear_widget_info.xml, receiver en el manifest. Iconos: res/drawable/g_*.xml (vectores blancos, se tiñen con el color de la prenda).
+- Wardrobe.kt: modelo y reglas del armario por categorías, recomendación de abrigo y estado del atuendo (ver sección 5).
+- WardrobeScreen.kt: Configuración > Mi armario: añadir colores por tipo y grosor, nombre opcional (ver sección 5).
+- WearWidget.kt: widget Glance "vestir al muñeco" con pasos, recomendación e incidencias (ver sección 5). Iconos g_*.xml (siluetas blancas teñidas).
 Horario, rutas, transportes
 - Schedule.kt (ScheduleScreen, WakeUpsScreen, bloques y horas de despertar), Temporary.kt (viajes puntuales), Routes.kt (rutas manuales y automáticas, plannedTrips, legacyTransport, MissingRoutesNotice), Transport.kt (TransportType, Transport(id,type,line,path)), Favorites.kt (FavoriteTransportsEditor, FavoritesScreen).
 - AutoRoute.kt: osrmRoute() con OSRM público (router.project-osrm.org): carreteras con nombre (ref), trazado polyline6 simplificado, distancia y duración; AutoRouteDialog; RouteApiCheck.
