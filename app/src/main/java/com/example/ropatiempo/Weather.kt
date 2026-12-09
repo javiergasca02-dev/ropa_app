@@ -19,7 +19,8 @@ data class HourForecast(
     val temperature: Double,
     val feelsLike: Double,
     val rainProbability: Int,
-    val weatherCode: Int           // código meteorológico estándar (OMM)
+    val weatherCode: Int,          // código meteorológico estándar (OMM)
+    val windKmh: Double = 0.0      // viento a 10 m
 ) {
     val hour: Int get() = dateTime.hour
     val time: String get() = "%02d:%02d".format(dateTime.hour, dateTime.minute)
@@ -30,7 +31,7 @@ private class RawForecast(val hours: List<HourForecast>, val utcOffsetSeconds: I
 private fun baseUrl(place: Place) =
     "https://api.open-meteo.com/v1/forecast" +
             "?latitude=${place.lat}&longitude=${place.lon}" +
-            "&hourly=temperature_2m,apparent_temperature,precipitation_probability,weather_code" +
+            "&hourly=temperature_2m,apparent_temperature,precipitation_probability,weather_code,wind_speed_10m" +
             "&timezone=auto"
 
 private fun download(url: String): String {
@@ -52,13 +53,15 @@ private fun parse(text: String): RawForecast {
     val feels = hourly.getJSONArray("apparent_temperature")
     val rain = hourly.getJSONArray("precipitation_probability")
     val codes = hourly.getJSONArray("weather_code")
+    val winds = hourly.optJSONArray("wind_speed_10m")
     val hours = List(times.length()) { i ->
         HourForecast(
             dateTime = LocalDateTime.parse(times.getString(i)),
             temperature = temps.getDouble(i),
             feelsLike = feels.getDouble(i),
             rainProbability = rain.optInt(i, 0),
-            weatherCode = codes.optInt(i, 0)
+            weatherCode = codes.optInt(i, 0),
+            windKmh = winds?.optDouble(i, 0.0) ?: 0.0
         )
     }
     return RawForecast(hours, root.optInt("utc_offset_seconds", 0))

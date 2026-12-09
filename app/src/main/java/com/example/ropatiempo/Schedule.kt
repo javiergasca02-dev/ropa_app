@@ -84,7 +84,7 @@ fun ScheduleScreen(data: AppData, onChange: (AppData) -> Unit, modifier: Modifie
                     "${daysLabel(b.days)}  ·  ${b.fromHour}:00 – ${b.toHour}:00",
                     style = MaterialTheme.typography.titleMedium
                 )
-                Text(placeName(b.placeId))
+                Text("${placeName(b.placeId)}  ·  ${b.kind.emoji} ${b.kind.label}")
                 Row {
                     TextButton(onClick = { editingBlock = b }) { Text("Editar") }
                     TextButton(onClick = {
@@ -270,6 +270,7 @@ fun BlockDialog(
     var from by remember { mutableStateOf(initial?.fromHour ?: 7) }
     var to by remember { mutableStateOf(initial?.toHour ?: 16) }
     var placeId by remember { mutableStateOf(initial?.placeId ?: places.first().id) }
+    var kind by remember { mutableStateOf(initial?.kind ?: PlaceKind.CASUAL) }
     val valid = days.isNotEmpty() && from < to
 
     AlertDialog(
@@ -297,6 +298,19 @@ fun BlockDialog(
                         )
                     }
                 }
+                Text("Tipo de sitio (decide qué ropa se recomienda)")
+                Row(
+                    Modifier.horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    PlaceKind.values().forEach { k ->
+                        FilterChip(
+                            selected = k == kind,
+                            onClick = { kind = k },
+                            label = { Text("${k.emoji} ${k.label}") }
+                        )
+                    }
+                }
                 if (!valid) {
                     Text(
                         "Elige al menos un día y que «Hasta» sea posterior a «Desde».",
@@ -310,7 +324,8 @@ fun BlockDialog(
                 onSave(
                     ScheduleBlock(
                         initial?.id ?: UUID.randomUUID().toString(),
-                        days, from, to, placeId, null, null
+                        days, from, to, placeId, null, null,
+                        initial?.outRouteId, initial?.backRouteId, kind
                     )
                 )
             }) { Text("Guardar") }

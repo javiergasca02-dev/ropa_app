@@ -337,7 +337,7 @@ private fun ScheduleStep(data: AppData, onChange: (AppData) -> Unit) {
             data.copy(
                 places = places,
                 blocks = data.blocks.filter { it.id != WORK_BLOCK_ID } +
-                        ScheduleBlock(WORK_BLOCK_ID, days, from, to, placeId, null, null)
+                        ScheduleBlock(WORK_BLOCK_ID, days, from, to, placeId, null, null, null, null, PlaceKind.TRABAJO)
             )
         )
     }

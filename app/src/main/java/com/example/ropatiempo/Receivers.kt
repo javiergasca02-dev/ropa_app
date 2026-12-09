@@ -3,6 +3,7 @@ package com.example.ropatiempo
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import androidx.glance.appwidget.updateAll
 import java.time.LocalDateTime
 import java.time.LocalTime
 import kotlinx.coroutines.CoroutineScope
@@ -68,6 +69,12 @@ private suspend fun prepare(context: Context, wakeMillis: Long, test: Boolean) {
         }
     }
 
+    if (!data.notify.enabled && !test) {
+        // Sin notificación: se refresca el widget con datos nuevos justo antes de la hora de la alarma
+        WidgetFlags.forceRefresh = true
+        WearWidget().updateAll(context)
+        return
+    }
     val text = computePlanText(data, wake, test) ?: return
     val state = AlarmState(context)
     state.preparedFor = wakeMillis
@@ -82,6 +89,14 @@ private suspend fun show(context: Context, wakeMillis: Long, test: Boolean) {
     val date = wake.toLocalDate().toString()
 
     if (!test && state.lastNotifiedDate == date) return // ya se avisó ese día
+
+    if (!data.notify.enabled && !test) {
+        WidgetFlags.forceRefresh = true
+        WearWidget().updateAll(context)
+        state.lastNotifiedDate = date
+        WakeScheduler.reconcile(context, data)
+        return
+    }
 
     val text = (if (state.preparedFor == wakeMillis) state.preparedText else null)
         ?: computePlanText(data, wake, test)

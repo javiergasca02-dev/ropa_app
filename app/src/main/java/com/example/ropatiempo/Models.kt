@@ -14,8 +14,16 @@ data class ScheduleBlock(
     val preferredId: String? = null,   // (antiguo) transporte preferido del tramo
     val backupId: String? = null,      // (antiguo) transporte de respaldo
     val outRouteId: String? = null,    // ruta de ida
-    val backRouteId: String? = null    // ruta de vuelta
+    val backRouteId: String? = null,   // ruta de vuelta
+    val kind: PlaceKind = PlaceKind.CASUAL   // tipo de sitio: condiciona la ropa recomendada
 )
+
+// Tipo de sitio al que vas (decide qué ropa es adecuada)
+enum class PlaceKind(val label: String, val emoji: String) {
+    TRABAJO("Trabajo / estudio", "💼"),
+    CASUAL("Ocio / otros", "🙂"),
+    DEPORTE("Monte / deporte", "🥾")
+}
 
 // A qué hora te despiertas según el día
 data class WakeUp(
@@ -40,7 +48,8 @@ data class NotifySettings(
     val source: WakeSource = WakeSource.CLOCK, // de dónde sale la hora de despertar
     val windowStartHour: Int = 5,              // franja en la que se avisa: desde...
     val windowEndHour: Int = 12,               // ...hasta (sin incluir)
-    val leadMinutes: Int = 0                   // minutos de adelanto sobre la alarma
+    val leadMinutes: Int = 0,                  // minutos de adelanto sobre la alarma
+    val enabled: Boolean = false               // notificación activada (de momento manda el widget)
 )
 
 // Todo lo que la app guarda

@@ -42,6 +42,7 @@ class AppStorage(context: Context) {
                 .put("from", b.fromHour).put("to", b.toHour).put("placeId", b.placeId)
                 .put("preferred", b.preferredId).put("backup", b.backupId)
                 .put("outRoute", b.outRouteId ?: "").put("backRoute", b.backRouteId ?: "")
+                .put("kind", b.kind.name)
         }))
         put("wakeUps", JSONArray(d.wakeUps.map { w ->
             JSONObject().put("days", daysToJson(w.days))
@@ -64,7 +65,8 @@ class AppStorage(context: Context) {
             .put("source", d.notify.source.name)
             .put("start", d.notify.windowStartHour)
             .put("end", d.notify.windowEndHour)
-            .put("lead", d.notify.leadMinutes))
+            .put("lead", d.notify.leadMinutes)
+            .put("enabled", d.notify.enabled))
         put("transports", JSONArray(d.transports.map { t ->
             JSONObject().put("id", t.id).put("type", t.type.name).put("line", t.line)
         }))
@@ -80,8 +82,8 @@ class AppStorage(context: Context) {
             JSONObject().put("id", t.id).put("type", t.type.name).put("line", t.line)
         }))
         put("wardrobe", JSONArray(d.wardrobe.map { g ->
-            JSONObject().put("id", g.id).put("name", g.name).put("category", g.category.name)
-                .put("color", g.color).put("warmth", g.warmth).put("waterproof", g.waterproof)
+            JSONObject().put("id", g.id).put("name", g.name).put("kind", g.kind.name)
+                .put("thickness", g.thickness?.name ?: "").put("color", g.color)
         }))
     }
 
@@ -97,7 +99,8 @@ class AppStorage(context: Context) {
                 it.optString("preferred", "").ifEmpty { null },
                 it.optString("backup", "").ifEmpty { null },
                 it.optString("outRoute", "").ifEmpty { null },
-                it.optString("backRoute", "").ifEmpty { null }
+                it.optString("backRoute", "").ifEmpty { null },
+                runCatching { PlaceKind.valueOf(it.optString("kind", "CASUAL")) }.getOrDefault(PlaceKind.CASUAL)
             )
         },
         wakeUps = j.getJSONArray("wakeUps").mapObjects {
@@ -127,7 +130,8 @@ class AppStorage(context: Context) {
                     .getOrDefault(WakeSource.CLOCK),
                 it.optInt("start", 5),
                 it.optInt("end", 12),
-                it.optInt("lead", 0)
+                it.optInt("lead", 0),
+                it.optBoolean("enabled", false)
             )
         } ?: NotifySettings(),
         transports = (j.optJSONArray("transports")?.mapObjects {
@@ -168,10 +172,12 @@ class AppStorage(context: Context) {
         } ?: emptyList()).filterNotNull(),
         wardrobe = (j.optJSONArray("wardrobe")?.mapObjects {
             runCatching {
+                val kind = GarmentKind.valueOf(it.getString("kind"))
                 Garment(
-                    it.getString("id"), it.getString("name"),
-                    GarmentCategory.valueOf(it.getString("category")),
-                    it.getInt("color"), it.optInt("warmth", 3), it.optBoolean("waterproof", false)
+                    it.getString("id"), kind,
+                    if (kind.hasThickness) runCatching { Thickness.valueOf(it.optString("thickness")) }
+                        .getOrDefault(Thickness.MEDIO) else null,
+                    it.getInt("color"), it.optString("name", "")
                 )
             }.getOrNull()
         } ?: emptyList()).filterNotNull()

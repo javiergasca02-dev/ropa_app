@@ -7,7 +7,10 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.foundation.layout.width
+import androidx.compose.ui.Alignment
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -19,6 +22,12 @@ fun NotifySettingsSection(data: AppData, onChange: (AppData) -> Unit) {
     fun update(new: NotifySettings) = onChange(data.copy(notify = new))
 
     Column {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Switch(checked = n.enabled, onCheckedChange = { update(n.copy(enabled = it)) })
+            Spacer(Modifier.width(8.dp))
+            Text("Enviar notificación (de momento el widget la sustituye; las alarmas siguen refrescando el widget)")
+        }
+        Spacer(Modifier.height(8.dp))
         Text("¿De dónde sale tu hora de despertar?")
         Spacer(Modifier.height(4.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
