@@ -414,5 +414,16 @@ val GLOSSARY: List<Array<String>> = listOf(
     arrayOf("ningún aviso menciona tu línea", "no notice mentions your line", "kein Hinweis erwähnt deine Linie"),
     arrayOf("Metro y tranvía", "Metro and tram", "U-Bahn und Straßenbahn"),
     arrayOf("Bus", "Bus", "Bus"),
-    arrayOf("Coche", "Car", "Auto")
+    arrayOf("Coche", "Car", "Auto"),
+    arrayOf("Calculando el próximo trayecto…", "Calculating your next trip…", "Nächste Fahrt wird berechnet…"),
+    arrayOf("¿Cómo vas a ", "How do you get to ", "Wie kommst du nach "),
+    arrayOf("Pon la alarma a las", "Set the alarm for", "Stelle den Wecker auf"),
+    arrayOf("Sal de casa a las", "Leave home at", "Geh um"),
+    arrayOf("Preparación solo ese día:", "Prep time, this day only:", "Vorbereitung nur an diesem Tag:"),
+    arrayOf("Preparación habitual:", "Usual prep time:", "Übliche Vorbereitung:"),
+    arrayOf("Margen de llegada:", "Arrival margin:", "Ankunftspuffer:"),
+    arrayOf("Transporte público", "Public transport", "Öffentlicher Nahverkehr"),
+    arrayOf("Abrir navegación", "Open navigation", "Navigation öffnen"),
+    arrayOf("Sin incidencias en el trayecto.", "No incidents on the route.", "Keine Störungen auf der Strecke."),
+    arrayOf("Tiempo en el destino", "Weather at destination", "Wetter am Ziel")
 )

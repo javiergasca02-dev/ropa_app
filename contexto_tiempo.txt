@@ -133,3 +133,7 @@ Convenciones: textos de la app en español; Compose Material 3; datos meteoroló
 
 12. v1.1.0
 - Transit.kt: buscador con Transitous (api.transitous.org/api/v5/plan, con respaldo a v4/v3/v1; User-Agent con la URL del repo; límite 720 búsquedas/día). Sustituye a la búsqueda con Overpass (daba error). Código escrito con la documentación, SIN probar desde el sandbox (host bloqueado).
+
+13. v1.2.0
+- Commute.kt: planificador (computeCommute, withAutoRoutes, commuteSummary con caché 3 h, alarmAdvice). Modos por destino en AppData.commute (CAR/TRANSIT/OTHER). Prep 30 min, margen 10 min, colchón coche 10 min, ruta más rápida por defecto.
+- TripScreen reescrito; diálogo de modo en AddDestinationScreen; widget y notificación usan commuteSummary. Sin probar con red real.

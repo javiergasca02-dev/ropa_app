@@ -24,6 +24,16 @@ Pendiente: traducir el resto de textos.
 - La notificación pasa a ser opcional (desactivada por defecto).
 Pendiente: simplificar el widget y la app.
 
+## [1.2.0] - 2026-12-10
+Planificador de trayecto: la app decide la ruta, tú solo dices cómo vas.
+- Al añadir un destino, la app pregunta si vas en coche, en transporte público u otro (se puede cambiar en Próximo trayecto).
+- Calcula a qué hora salir de casa para llegar a la hora de tu horario (con margen) y a qué hora poner la alarma (tiempo de preparación, 30 min por defecto, ajustable y con ajuste solo para un día).
+- Coche: ruta y tiempo sin tráfico (OSRM) + 10 min de colchón; incidencias de la DGT. No hay tráfico en directo.
+- Transporte público: metro, bus y Cercanías combinados con Transitous. Si hay rutas parecidas te pide elegir; si no eliges, usa la más rápida.
+- Las rutas para comprobar incidencias y lluvia se crean solas.
+- Widget y mensaje diario: salida, llegada y alarma, y aviso si tu alarma suena más tarde de lo necesario.
+Pendiente: probar en el móvil (Transitous y OSRM no se pueden probar desde el entorno de desarrollo).
+
 ## [1.1.0] - 2026-12-10
 Buscador de rutas en transporte público.
 - Configuración > Transporte público ahora es un buscador de verdad: eliges origen, destino y hora de salida (ahora o a una hora) y te da hasta 5 conexiones con Metro, Cercanías, autobús y tranvía, con transbordos, andar, líneas y horarios.
