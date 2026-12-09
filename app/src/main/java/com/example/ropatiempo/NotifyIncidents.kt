@@ -93,7 +93,7 @@ suspend fun incidentReport(data: AppData, from: LocalDateTime, to: LocalDateTime
     val trainInfo = mutableListOf<String>()
     if (cercaniasLines.isNotEmpty()) {
         runCatching {
-            withTimeout(INCIDENTS_TIMEOUT_MS) { retryOnce { cercaniasNotificationLines(cercaniasLines) } }
+            withTimeout(INCIDENTS_TIMEOUT_MS) { retryOnce { cercaniasNotificationLines(cercaniasLines, ropaContext?.let { cercaniasWanted(it, data, hourStart, to) } ?: emptyMap()) } }
         }.getOrNull()?.let { trainInfo += it }
     }
 

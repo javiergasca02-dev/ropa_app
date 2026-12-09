@@ -176,7 +176,8 @@ fun wearPlan(data: AppData, now: LocalDateTime): WearPlan {
     val block = blocksOn(data, date).firstOrNull { it.toHour > hour }
     if (block != null && hour >= block.fromHour - 2) {
         val from = maxOf(hourStart, date.atTime(block.fromHour, 0))
-        val to = maxOf(date.atTime(minOf(block.toHour, 23), 0), from.plusHours(3))
+        // La ventana llega una hora más allá del final del tramo: es la vuelta a casa
+        val to = maxOf(date.atTime(minOf(block.toHour + 1, 23), 0), from.plusHours(3))
         return WearPlan(WearMode.OUT, placeAt(data, date, block.fromHour), block.kind, from, to, block, "$date|OUT|${block.id}")
     }
     val to = maxOf(date.atTime(minOf(pj, 23), 0), hourStart.plusHours(3))
@@ -189,14 +190,18 @@ class DayContext(
     val maxFeel: Double,
     val maxRain: Int,
     val firstRainTime: String?,
-    val maxWind: Double
+    val maxWind: Double,
+    val firstFeel: Double = 0.0,   // sensación al empezar
+    val lastFeel: Double = 0.0,    // sensación al final (la vuelta)
+    val lastTime: String = ""
 )
 
 fun dayContextOf(h: List<HourForecast>, kind: PlaceKind, rainAbove: Int): DayContext? {
     if (h.isEmpty()) return null
     val rainy = h.filter { it.rainProbability >= rainAbove }
     return DayContext(kind, h.minOf { it.feelsLike }, h.maxOf { it.feelsLike },
-        h.maxOf { it.rainProbability }, rainy.firstOrNull()?.time, h.maxOf { it.windKmh })
+        h.maxOf { it.rainProbability }, rainy.firstOrNull()?.time, h.maxOf { it.windKmh },
+        h.first().feelsLike, h.last().feelsLike, h.last().time)
 }
 
 // Tiempo en el sitio y las horas del plan
@@ -204,7 +209,43 @@ suspend fun planContext(data: AppData, plan: WearPlan): DayContext? {
     val all = runCatching { weatherFor(plan.place).all }.getOrNull() ?: return null
     var h = all.filter { !it.dateTime.isBefore(plan.from) && it.dateTime.isBefore(plan.to) }
     if (h.isEmpty()) h = all.filter { !it.dateTime.isBefore(plan.from) }.take(3)
+    // Tu sensibilidad personal (frío/calor) corrige la sensación térmica
+    val sens = Sensitivity.get(ropaContext)
+    if (sens != 0.0) h = h.map { it.copy(feelsLike = it.feelsLike - sens) }
     return dayContextOf(h, plan.kind, data.clothing.rainAbove)
+}
+
+// "Hoy pasé frío / calor": se guarda cuánto corregir la sensación térmica (entre -6° y +6°)
+object Sensitivity {
+    private fun p(c: Context) = c.applicationContext.getSharedPreferences("ropatiempo_outfit", Context.MODE_PRIVATE)
+    fun get(c: Context?): Double = c?.let { p(it).getFloat("sens", 0f).toDouble() } ?: 0.0
+    fun add(c: Context, d: Double) {
+        p(c).edit().putFloat("sens", (get(c) + d).coerceIn(-6.0, 6.0).toFloat()).apply()
+    }
+    fun reset(c: Context) { p(c).edit().putFloat("sens", 0f).apply() }
+}
+
+fun defaultBaseKind(data: AppData, kind: PlaceKind, date: LocalDate): GarmentKind {
+    val w = effectiveWardrobe(data)
+    val baseKinds = allowedBase(kind).filter { k -> w.any { it.kind == k } }
+    return if (kind == PlaceKind.TRABAJO && baseKinds.isNotEmpty()) baseKinds[date.dayOfYear % baseKinds.size] else GarmentKind.CAMISETA
+}
+
+// La ropa de mañana (para dejarla preparada por la noche), con el tiempo del primer sitio al que vas
+suspend fun tomorrowOutfitText(data: AppData, now: LocalDateTime): String? {
+    val date = now.toLocalDate().plusDays(1)
+    val b = blocksOn(data, date).firstOrNull() ?: return null
+    val place = placeAt(data, date, b.fromHour)
+    val from = date.atTime(b.fromHour, 0)
+    val plan = WearPlan(WearMode.OUT, place, b.kind, from, maxOf(date.atTime(minOf(b.toHour + 1, 23), 0), from.plusHours(3)), b, "")
+    val ctx = planContext(data, plan) ?: return null
+    val w = effectiveWardrobe(data)
+    val baseKind = defaultBaseKind(data, b.kind, date)
+    val base = w.firstOrNull { it.kind == baseKind } ?: w.firstOrNull { it.kind in allowedBase(b.kind) }
+    val coats = w.filter { it.kind == GarmentKind.ABRIGO }.mapNotNull { it.thickness }.distinct()
+    val allowed = allowedUpper(base?.kind, b.kind)
+    val combo = comboAdvice(base, w.filter { it.kind in allowed }, coats, ctx).first ?: return null
+    return (base?.let { it.kind.label.lowercase() + " + " } ?: "") + combo
 }
 
 // Resumen del tiempo de mañana en el primer sitio al que vas (o en casa)
@@ -363,6 +404,9 @@ class WearState(context: Context) {
 
     fun get(slot: Slot): String? = prefs.getString("slot_${slot.name}", null)?.ifEmpty { null }
     fun set(slot: Slot, id: String?) { prefs.edit().putString("slot_${slot.name}", id ?: "").apply() }
+
+    // Para recalcular el atuendo en cuanto cambie algo (p. ej. la sensibilidad)
+    fun resetKey() { prefs.edit().remove("key").apply() }
 
     var coatManual: Boolean
         get() = prefs.getBoolean("coatManual", false)

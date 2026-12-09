@@ -149,6 +149,12 @@ fun ClothingScreen(data: AppData, onChange: (AppData) -> Unit, modifier: Modifie
             format = { "$it:00" }
         ) { update(c.copy(pajamaHour = it)) }
 
+        val sens = Sensitivity.get(androidx.compose.ui.platform.LocalContext.current)
+        val ctxS = androidx.compose.ui.platform.LocalContext.current
+        var sensRefresh by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(0) }
+        Text("Sensibilidad personal: " + (if (sens == 0.0) "ninguna" else "%+.0f° (se corrige la sensación térmica)".format(sens)) + if (sensRefresh < 0) "" else "")
+        TextButton(onClick = { Sensitivity.reset(ctxS); sensRefresh++ }) { Text("Restablecer sensibilidad") }
+
         OptionalHourSetting("Hora de despertarse entre semana", c.wakeWeekdayHour, 6) { update(c.copy(wakeWeekdayHour = it)) }
         OptionalHourSetting("Hora de despertarse en fin de semana", c.wakeWeekendHour, 9) { update(c.copy(wakeWeekendHour = it)) }
         Text(

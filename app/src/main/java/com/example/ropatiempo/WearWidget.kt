@@ -58,6 +58,7 @@ private class WState(
     val headline: String,
     val tomorrowHead: String,
     val tomorrow: String?,
+    val tomorrowOutfit: String?,
     val time: String
 )
 
@@ -104,8 +105,16 @@ private suspend fun loadState(context: Context, refresh: Boolean): WState {
 
     val lines = mutableListOf<String>()
     wakeReminder(context, data, now)?.let { lines += it }
-    if (ctx != null) {
-        if (ctx.maxRain >= data.clothing.rainAbove && !night) lines += "☂️ Paraguas: lluvia ${ctx.maxRain}% desde las ${ctx.firstRainTime}"
+    if (ctx != null && out) {
+        if (ctx.maxRain >= data.clothing.rainAbove) {
+            val rainHour = ctx.firstRainTime?.substringBefore(':')?.toIntOrNull()
+            val back = plan.block?.let { rainHour != null && rainHour >= it.toHour } == true
+            lines += (if (back) "☂️ Paraguas para la vuelta" else "☂️ Paraguas") + ": lluvia ${ctx.maxRain}% desde las ${ctx.firstRainTime}"
+        }
+        if (ctx.lastFeel <= ctx.firstFeel - 4 && ctx.lastFeel < data.clothing.hoodieBelow)
+            lines += "🧥 A la vuelta (${ctx.lastTime}) hará más frío: ${ctx.lastFeel.toInt()}° de sensación, ve con abrigo"
+        else if (ctx.lastFeel >= ctx.firstFeel + 5)
+            lines += "☀️ A la vuelta (${ctx.lastTime}) hará más calor: ${ctx.lastFeel.toInt()}°, ve en capas"
     }
     runCatching { tripChecks(data, now, now.plusHours(24)) }.getOrDefault(emptyList())
         .filter { it.risky }.take(1).forEach { lines += "🌧 " + it.describeTrip(now.toLocalDate()) }
@@ -129,7 +138,8 @@ private suspend fun loadState(context: Context, refresh: Boolean): WState {
     val tomorrowDate = now.toLocalDate().plusDays(1)
     val tomorrowHead = blocksOn(data, tomorrowDate).firstOrNull()?.let { blockHeadline(data, it, tomorrowDate) } ?: "🏠 Mañana en casa"
     val tomorrow = withTimeoutOrNull(12_000) { tomorrowText(data, now) }
-    return WState(data, plan, outfit, ctx, combo, lines, incidents.ok, headline, tomorrowHead, tomorrow,
+    val tomorrowOutfit = if (night) withTimeoutOrNull(12_000) { runCatching { tomorrowOutfitText(data, now) }.getOrNull() } else null
+    return WState(data, plan, outfit, ctx, combo, lines, incidents.ok, headline, tomorrowHead, tomorrow, tomorrowOutfit,
         now.format(DateTimeFormatter.ofPattern("HH:mm")))
 }
 
@@ -178,6 +188,16 @@ class NextCallback : ActionCallback {
     }
 }
 
+// "Hoy pasé frío / calor": corrige la sensación térmica de ahí en adelante
+class FeelCallback : ActionCallback {
+    override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) {
+        val d = parameters[IdKey]?.toDoubleOrNull() ?: return
+        Sensitivity.add(context, d)
+        WearState(context).resetKey()
+        WearWidget().update(context, glanceId)
+    }
+}
+
 class RefreshCallback : ActionCallback {
     override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) {
         WidgetFlags.forceRefresh = true
@@ -212,7 +232,7 @@ private fun sc(v: Int, k: Float) = (v * k).toInt().coerceAtLeast(1)
 
 // El muñeco: pantalón y zapatos siempre, y encima base, capa y abrigo. k = escala (1 = 84x132 dp)
 @Composable
-private fun Avatar(o: Map<Slot, Garment?>, k: Float) {
+private fun Avatar(o: Map<Slot, Garment?>, k: Float, face: Int = R.drawable.g_cara) {
     Box(GlanceModifier.size(sc(84, k).dp, sc(132, k).dp)) {
         Box(GlanceModifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
             o[Slot.SHOES]?.let { Pic(it.kind.iconRes, tintOf(it)!!, sc(44, k)) }
@@ -222,7 +242,7 @@ private fun Avatar(o: Map<Slot, Garment?>, k: Float) {
             if (legs != null) Pic(legs.kind.iconRes, tintOf(legs)!!, sc(58, k))
         }
         Box(GlanceModifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) { Pic(R.drawable.g_head, SKIN, sc(34, k)) }
-        Box(GlanceModifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) { PicRaw(R.drawable.g_cara, sc(34, k)) }
+        Box(GlanceModifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) { PicRaw(face, sc(34, k)) }
         Box(GlanceModifier.fillMaxSize().padding(top = sc(10, k).dp), contentAlignment = Alignment.TopCenter) {
             o[Slot.BASE]?.let { Pic(it.kind.iconRes, tintOf(it)!!, sc(62, k)) }
         }
@@ -283,7 +303,12 @@ private fun WidgetContent(st: WState) {
 
     Column(GlanceModifier.fillMaxSize().background(Color(0xE61E2A32)).cornerRadius(20.dp).padding(8.dp)) {
         Row(GlanceModifier.fillMaxWidth().height(mainH)) {
-            if (mode == WearMode.NIGHT) AvatarNight(k) else Avatar(st.outfit, k)
+            val face = when {
+                ctx != null && ctx.minFeel <= 5 -> R.drawable.g_cara_frio
+                ctx != null && ctx.maxFeel >= 28 -> R.drawable.g_cara_calor
+                else -> R.drawable.g_cara
+            }
+            if (mode == WearMode.NIGHT) AvatarNight(k) else Avatar(st.outfit, k, face)
             Spacer(GlanceModifier.width(8.dp))
             Column(GlanceModifier.defaultWeight().fillMaxHeight()) {
                 Column(GlanceModifier.fillMaxWidth().clickable(actionRunCallback<RefreshCallback>())) {
@@ -305,6 +330,7 @@ private fun WidgetContent(st: WState) {
                     }
                     Spacer(GlanceModifier.height(3.dp))
                     Text("Pijama a rayas, gorrito y osito", style = ts(10, true), maxLines = 2)
+                    st.tomorrowOutfit?.let { Text("👕 Mañana: $it", style = ts(9, c = SOFT), maxLines = 3) }
                 } else {
                     // Ropa de hoy en dibujo
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -326,6 +352,16 @@ private fun WidgetContent(st: WState) {
                         style = ts(10, true), maxLines = 3
                     )
                     st.combo.second?.let { Text("o: $it", style = ts(8, c = SOFT), maxLines = 2) }
+                }
+                if (mode != WearMode.OUT) {
+                    Spacer(GlanceModifier.height(3.dp))
+                    Row {
+                        Text("🥶 Pasé frío", GlanceModifier.padding(2.dp).cornerRadius(8.dp).background(Color(0x22FFFFFF))
+                            .clickable(actionRunCallback<FeelCallback>(actionParametersOf(IdKey to "1"))), style = ts(9))
+                        Spacer(GlanceModifier.width(4.dp))
+                        Text("🥵 Pasé calor", GlanceModifier.padding(2.dp).cornerRadius(8.dp).background(Color(0x22FFFFFF))
+                            .clickable(actionRunCallback<FeelCallback>(actionParametersOf(IdKey to "-1"))), style = ts(9))
+                    }
                 }
                 Spacer(GlanceModifier.defaultWeight())
             }
