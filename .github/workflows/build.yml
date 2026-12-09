@@ -2,6 +2,8 @@ name: Compilar
 on:
   push:
   workflow_dispatch:
+permissions:
+  contents: write
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -20,6 +22,15 @@ jobs:
         if: failure()
         run: |
           grep -E "^e: |error:|FAILED|What went wrong" -A3 build.log | head -80 | sed 's/^/    /' >> "$GITHUB_STEP_SUMMARY" || true
+      - name: Publicar registro en rama ci-log
+        if: always()
+        run: |
+          mkdir /tmp/log && cp build.log /tmp/log/build.log 2>/dev/null || true
+          grep -E "^e: |error:|FAILED|What went wrong" -A3 build.log > /tmp/log/errores.txt 2>/dev/null || true
+          echo "${{ github.sha }} ${{ job.status }}" > /tmp/log/estado.txt
+          cd /tmp/log && git init -q -b ci-log && git add . \
+            && git -c user.name=ci -c user.email=ci@example.com commit -qm "log" \
+            && git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}" ci-log
       - uses: actions/upload-artifact@v4
         if: success()
         with:
