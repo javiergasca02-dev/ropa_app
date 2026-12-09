@@ -1,0 +1,28 @@
+# Historial de versiones de RopaTiempo ("¿Qué me pongo?")
+
+Cada versión indica lo que cambia y lo que queda pendiente en ese momento.
+Las versiones se publican en https://github.com/javiergasca02-dev/ropa_app/releases con el APK adjunto.
+
+## [0.1.0] - 2026-12-09
+Reconstrucción completa de la app en el repositorio.
+- Proyecto Android (Kotlin + Jetpack Compose), compilación automática en GitHub Actions.
+- Tiempo por destino (Open-Meteo), horarios, viajes puntuales, rutas manuales y automáticas (OSRM).
+- Incidencias: DGT, Consorcio de Transportes y retrasos de Cercanías en tiempo real (Renfe).
+- Notificación de la mañana con la alarma del reloj, asistente de bienvenida de 7 pasos.
+Pendiente: probar todo en el móvil.
+
+## [0.2.0] - 2026-12-09
+- Hora final de recomendación por tipo de día (21:00 entre semana, 22:00 fines de semana).
+- Pantalla "Próximo trayecto": llegada estimada en coche, tiempo en destino, lluvia e incidencias.
+- Búsqueda de transporte público por estaciones (Metro, Cercanías, metro ligero) sin transbordos.
+- Idiomas es/en/de con banderas (traducción parcial), icono nuevo y nombre "¿Qué me pongo?".
+Pendiente: traducir el resto de textos.
+
+## [0.3.0] - 2026-12-09
+- "Mi armario" por categorías y grosor, tipo de sitio en los horarios (trabajo, ocio, deporte).
+- Widget con muñeco vestido por pasos, recomendación de abrigo e incidencias.
+- La notificación pasa a ser opcional (desactivada por defecto).
+Pendiente: simplificar el widget y la app.
+
+## [0.4.0] - 2026-12-09
+Ver abajo (se completa al publicar).
