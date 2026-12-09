@@ -143,12 +143,20 @@ private fun PlaceWeatherCard(
     }
 }
 
+// Título de sección con atajos a los ajustes relacionados
+@Composable
+private fun SectionHeader(title: String, actions: List<Pair<String, () -> Unit>>) {
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Text(title, style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
+        actions.forEach { (label, go) -> TextButton(onClick = go) { Text(label) } }
+    }
+}
+
 // Pantalla principal: resumen de hoy, el tiempo y, abajo, las incidencias
 @Composable
 fun TodayScreen(
     data: AppData,
-    onManage: () -> Unit,
-    onConfig: () -> Unit,
+    onOpen: (Screen) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val start = remember { hourStart() }
@@ -204,8 +212,14 @@ fun TodayScreen(
         // 1. Resumen de hoy (y trayectos con lluvia)
         item {
             Column {
-                Text(if (planIsTomorrow) "Mañana" else "Hoy", style = MaterialTheme.typography.titleLarge)
-                Spacer(Modifier.height(8.dp))
+                SectionHeader(
+                    if (planIsTomorrow) "Mañana" else "Hoy",
+                    listOf(
+                        "Horarios ›" to { onOpen(Screen.CONFIG_SCHEDULE) },
+                        "Ropa ›" to { onOpen(Screen.CONFIG_CLOTHING) }
+                    )
+                )
+                Spacer(Modifier.height(4.dp))
                 Text(
                     plan?.toSummary() ?: planMessage,
                     style = MaterialTheme.typography.titleMedium
@@ -220,9 +234,8 @@ fun TodayScreen(
                         )
                     }
                 }
-                Spacer(Modifier.height(24.dp))
-                Text("El tiempo", style = MaterialTheme.typography.titleLarge)
-                Spacer(Modifier.height(4.dp))
+                Spacer(Modifier.height(16.dp))
+                SectionHeader("El tiempo", listOf("Destinos ›" to { onOpen(Screen.MANAGE) }))
             }
         }
         // 2. El tiempo en cada lugar
@@ -239,21 +252,24 @@ fun TodayScreen(
         // 3. Resumen de incidencias, abajo
         item {
             Column {
-                Spacer(Modifier.height(24.dp))
-                Text("Incidencias", style = MaterialTheme.typography.titleLarge)
-                Spacer(Modifier.height(8.dp))
+                Spacer(Modifier.height(16.dp))
+                SectionHeader(
+                    "Incidencias",
+                    listOf(
+                        "Rutas ›" to { onOpen(Screen.CONFIG_ROUTES) },
+                        "Transportes ›" to { onOpen(Screen.CONFIG_FAVORITES) }
+                    )
+                )
+                Spacer(Modifier.height(4.dp))
                 TransportStatusSection(data, start)
+                CercaniasStatusSection(data, start)
                 RoadStatusSection(data)
                 MissingRoutesNotice(data, start)
                 Spacer(Modifier.height(16.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedButton(onClick = onManage, modifier = Modifier.weight(1f)) {
-                        Text("Destinos")
-                    }
-                    OutlinedButton(onClick = onConfig, modifier = Modifier.weight(1f)) {
-                        Text("⚙ Configuración")
-                    }
-                }
+                OutlinedButton(
+                    onClick = { onOpen(Screen.CONFIG) },
+                    modifier = Modifier.fillMaxWidth()
+                ) { Text("⚙ Configuración") }
                 Spacer(Modifier.height(24.dp))
             }
         }

@@ -40,7 +40,8 @@ object WakeScheduler {
     private const val CODE_TEST_PREPARE = 201
     private const val CODE_TEST_SHOW = 202
 
-    private const val PREPARE_MINUTES = 5L  // cuánto antes se prepara el texto
+    private const val PREPARE_MINUTES = 5L          // con alarma exacta: cuánto antes se prepara el texto
+    private const val PREPARE_MINUTES_INEXACT = 20L // sin permiso de alarma exacta: más margen, Android puede retrasar
     private const val CHECK_MINUTES = 60L   // cada cuánto se revisa si ha cambiado la alarma
 
     fun toMillis(t: LocalDateTime): Long =
@@ -120,21 +121,24 @@ object WakeScheduler {
         )
 
         val wake = findTarget(context, data) ?: return
-        if (!canScheduleExact(context)) return
+        val exact = canScheduleExact(context)
 
         val wakeMillis = toMillis(wake)
         // Si el aviso ya "debería" haber salido, se manda lo antes posible
         val showAt = maxOf(wakeMillis - data.notify.leadMinutes * 60_000L, now + 10_000)
-        val prepareAt = maxOf(showAt - PREPARE_MINUTES * 60_000, now + 3_000)
+        val prepMin = if (exact) PREPARE_MINUTES else PREPARE_MINUTES_INEXACT
+        val prepareAt = maxOf(showAt - prepMin * 60_000, now + 3_000)
 
-        am.setExactAndAllowWhileIdle(
-            AlarmManager.RTC_WAKEUP, prepareAt,
-            pending(context, CODE_PREPARE, ACTION_PREPARE, wakeMillis, false)
-        )
-        am.setExactAndAllowWhileIdle(
-            AlarmManager.RTC_WAKEUP, showAt,
-            pending(context, CODE_SHOW, ACTION_SHOW, wakeMillis, false)
-        )
+        val prepare = pending(context, CODE_PREPARE, ACTION_PREPARE, wakeMillis, false)
+        val show = pending(context, CODE_SHOW, ACTION_SHOW, wakeMillis, false)
+        if (exact) {
+            am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, prepareAt, prepare)
+            am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, showAt, show)
+        } else {
+            // Sin permiso exacto: avisos aproximados (pueden llegar con algunos minutos de retraso)
+            am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, prepareAt, prepare)
+            am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, showAt, show)
+        }
     }
 
     // Prueba: prepara en 5 segundos y muestra la notificación al cabo de 1 minuto

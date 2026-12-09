@@ -77,3 +77,17 @@ fun DayPlan.toText(includeTrips: Boolean = true): String {
     if (suggestLayers) last += " (mejor en capas, hay mucha diferencia de temperatura)"
     return (lines + last).joinToString("\n")
 }
+
+// Resumen para la pantalla principal: dónde estás a cada hora, temperatura, lluvia y qué llevar
+fun DayPlan.toSummary(): String {
+    val lines = segments.map { s ->
+        val a = s.advice
+        val rain = if (a.needsUmbrella) "🌧 ${a.maxRain}% desde las ${a.firstRainTime}" else "sin lluvia"
+        "📍 De ${s.fromHour} a ${s.toHour} h en ${s.place.name}: " +
+                "${a.minFeel.roundToInt()}° a ${a.maxFeel.roundToInt()}° de sensación, $rain → ${a.layer.label}"
+    }
+    var last = "👕 Lleva: ${layer.label}"
+    if (umbrella) last += " + paraguas ☂️"
+    if (suggestLayers) last += " (mejor en capas, hay mucha diferencia de temperatura)"
+    return (lines + last).joinToString("\n")
+}

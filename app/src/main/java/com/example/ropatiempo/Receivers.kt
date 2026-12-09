@@ -40,13 +40,14 @@ class BootReceiver : BroadcastReceiver() {
 
 private suspend fun computePlanText(data: AppData, wake: LocalDateTime, test: Boolean): String? =
     try {
-        withTimeout(8_000) {
+        withTimeout(45_000) {
             val start = if (test) {
                 LocalTime.now().hour.coerceAtMost(data.clothing.dayEndHour - 1)
             } else {
                 wake.hour
             }
-            planDay(data, wake.toLocalDate(), start)?.toText()
+            val from = if (test) LocalDateTime.now() else wake
+            planDay(data, wake.toLocalDate(), start)?.toNotificationText(data, from)
                 ?: "No hay datos del tiempo para este día."
         }
     } catch (e: Exception) {

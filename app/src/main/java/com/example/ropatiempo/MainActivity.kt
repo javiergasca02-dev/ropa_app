@@ -51,6 +51,9 @@ class MainActivity : ComponentActivity() {
                 var detailId by remember { mutableStateOf<String?>(null) }
                 var onboarding by remember { mutableStateOf(!Onboarding.isDone(this@MainActivity)) }
 
+                // Pantalla abierta desde un atajo de la principal: al volver atrás se regresa a la principal
+                var shortcut by remember { mutableStateOf<Screen?>(null) }
+
                 // Cada cambio se guarda en el móvil, actualiza la pantalla y reprograma los avisos
                 val update: (AppData) -> Unit = {
                     appData = it
@@ -58,7 +61,14 @@ class MainActivity : ComponentActivity() {
                     WakeScheduler.reconcile(this@MainActivity, it)
                 }
 
-                val goBack: () -> Unit = { screen.parent()?.let { screen = it } }
+                val goBack: () -> Unit = {
+                    if (screen == shortcut) {
+                        shortcut = null
+                        screen = Screen.MAIN
+                    } else {
+                        screen.parent()?.let { screen = it }
+                    }
+                }
                 val detailPlace = appData.places.firstOrNull { it.id == detailId }
 
                 // El botón Atrás del móvil sube un nivel
@@ -100,7 +110,10 @@ class MainActivity : ComponentActivity() {
                             when (screen) {
                                 Screen.MAIN -> TodayScreen(
                                     data = appData,
-                                    onOpen = { screen = it },
+                                    onOpen = {
+                                        shortcut = it
+                                        screen = it
+                                    },
                                     modifier = Modifier.weight(1f)
                                 )
                                 Screen.MANAGE -> ManageDestinationsScreen(

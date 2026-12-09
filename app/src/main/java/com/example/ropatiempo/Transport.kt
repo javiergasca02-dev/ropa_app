@@ -48,7 +48,8 @@ enum class TransportType(
 data class Transport(
     val id: String,
     val type: TransportType,
-    val line: String   // vacío si no se indica
+    val line: String,   // vacío si no se indica
+    val path: List<Pair<Double, Double>> = emptyList()   // trazado (lat, lon) si se calculó por direcciones
 )
 
 fun Transport.displayName(): String =
