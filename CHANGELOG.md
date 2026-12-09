@@ -24,6 +24,16 @@ Pendiente: traducir el resto de textos.
 - La notificación pasa a ser opcional (desactivada por defecto).
 Pendiente: simplificar el widget y la app.
 
+## [0.4.1] - 2026-12-09
+Widget rehecho según lo pedido.
+- El muñeco ocupa todo el alto (menos la franja de avisos) y tiene carita sonriente; se ve vestido con lo de hoy, jersey fino o grueso incluido.
+- A la derecha, resumen del día ("Trabajo Getafe, de 7 a 15 h", sensación térmica y lluvia) y debajo el dibujo de la ropa de hoy (p. ej. polo + jersey grueso + abrigo fino) con una nota pequeña con la otra opción.
+- Tocar una prenda del dibujo pasa a la siguiente opción (ninguna, fino, grueso...). Tocar el resumen refresca.
+- Abajo: "Nada que avisar" en grande y en pequeño lo comprobado (Cercanías sin incidencias, sin atascos ni accidentes previstos). Si algo no se pudo comprobar o hay incidencia, se detalla medio de transporte, qué pasa y dónde.
+- Quitada la lista de prendas por colores del widget. El chaleco solo se propone de junio a septiembre.
+- Decidido: no habrá fotos de ropa.
+Pendiente: probar el widget en el móvil (proporciones); traducir el resto de textos a en/de; limpiar campos antiguos del modelo; Cercanías solo en tu sentido; ajuste de sensibilidad personal ("hoy pasé frío").
+
 ## [0.4.0] - 2026-12-09
 Widget rediseñado, armario simplificado y pantalla principal más limpia.
 - Widget: el muñeco ocupa todo el alto (80 %) y el 20 % inferior es para incidencias y avisos. A la izquierda, las capas de arriba (jersey, forro, sudadera, chaleco, cuello vuelto); a la derecha, el abrigo recomendado.
