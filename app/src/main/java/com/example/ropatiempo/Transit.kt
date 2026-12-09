@@ -88,7 +88,8 @@ suspend fun nearbyStations(lat: Double, lon: Double): List<Station> = withContex
         val e = els.getJSONObject(i)
         val tags = e.optJSONObject("tags") ?: continue
         val type = typeOf(tags) ?: continue
-        val name = tags.optString("name").ifBlank { continue }
+        val name = tags.optString("name")
+        if (name.isBlank()) continue
         out += Station(name, type, linesOf(tags), distM(lat, lon, e.getDouble("lat"), e.getDouble("lon")).roundToInt())
     }
     out.sortedBy { it.meters }
