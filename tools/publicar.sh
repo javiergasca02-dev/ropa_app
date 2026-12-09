@@ -1,6 +1,6 @@
 #!/bin/bash
-# Publica una versión: actualiza versionName/versionCode, hace commit, crea la etiqueta y la sube.
-# GitHub Actions compila y crea la Release con el APK y las notas de CHANGELOG.md.
+# Publica una versión: actualiza versionName/versionCode, hace commit y lo sube.
+# GitHub Actions (release.yml, al cambiar versionName) compila y crea la etiqueta y la Release con el APK y las notas de CHANGELOG.md.
 # Uso: tools/publicar.sh 0.5.0   (antes hay que añadir la sección "## [0.5.0]" a CHANGELOG.md)
 set -e
 cd "$(dirname "$0")/.."
@@ -13,6 +13,5 @@ git commit -qm "Versión $VER
 
 Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_015JUZEbRrrJjf7JPB2FPPQb"
-git tag "v$VER"
-git push -q origin main "v$VER"
-echo "Etiqueta v$VER subida. Release: https://github.com/javiergasca02-dev/ropa_app/releases/tag/v$VER"
+git push -q origin main
+echo "Versión $VER subida. GitHub Actions crea la etiqueta v$VER y la Release con el APK: https://github.com/javiergasca02-dev/ropa_app/releases/tag/v$VER"

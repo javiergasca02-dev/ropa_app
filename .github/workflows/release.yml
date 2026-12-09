@@ -1,7 +1,11 @@
 name: Publicar versión
+# Crea la Release (etiqueta + APK + notas del CHANGELOG) de la versión indicada en app/build.gradle.kts.
+# Se lanza al cambiar versionName (lo hace tools/publicar.sh). Si la Release ya existe, no hace nada.
 on:
   push:
-    tags: ['v*']
+    branches: [main]
+    paths: ['app/build.gradle.kts', '.github/workflows/release.yml']
+  workflow_dispatch:
 permissions:
   contents: write
 jobs:
@@ -9,16 +13,28 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Leer versión y comprobar si ya existe
+        id: v
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VER=$(grep -o 'versionName = "[^"]*"' app/build.gradle.kts | cut -d'"' -f2)
+          echo "ver=$VER" >> "$GITHUB_OUTPUT"
+          if gh release view "v$VER" >/dev/null 2>&1; then echo "exists=true" >> "$GITHUB_OUTPUT"; else echo "exists=false" >> "$GITHUB_OUTPUT"; fi
       - uses: actions/setup-java@v4
+        if: steps.v.outputs.exists == 'false'
         with:
           distribution: temurin
           java-version: 17
       - uses: gradle/actions/setup-gradle@v4
+        if: steps.v.outputs.exists == 'false'
       - name: Compilar APK
+        if: steps.v.outputs.exists == 'false'
         run: ./gradlew assembleDebug
-      - name: Preparar notas de la versión
+      - name: Preparar notas y APK
+        if: steps.v.outputs.exists == 'false'
         run: |
-          VER="${GITHUB_REF_NAME#v}"
+          VER="${{ steps.v.outputs.ver }}"
           awk -v v="$VER" '
             $0 ~ "^## \\[" v "\\]" {on=1; next}
             on && /^## \[/ {exit}
@@ -27,7 +43,10 @@ jobs:
           if [ ! -s notas.md ]; then echo "Versión $VER" > notas.md; fi
           cp app/build/outputs/apk/debug/app-debug.apk "RopaTiempo-$VER.apk"
       - uses: softprops/action-gh-release@v2
+        if: steps.v.outputs.exists == 'false'
         with:
-          name: "RopaTiempo ${{ github.ref_name }}"
+          tag_name: v${{ steps.v.outputs.ver }}
+          target_commitish: ${{ github.sha }}
+          name: RopaTiempo v${{ steps.v.outputs.ver }}
           body_path: notas.md
           files: RopaTiempo-*.apk
