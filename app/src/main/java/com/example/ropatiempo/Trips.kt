@@ -5,9 +5,6 @@ import java.time.LocalDateTime
 import java.time.format.TextStyle
 import java.util.Locale
 
-// Margen alrededor de la ida y de la vuelta en el que se mira la lluvia
-const val TRIP_MARGIN_MINUTES = 30L
-
 // Un trayecto (ida o vuelta) en un transporte al aire libre y lo que dice el tiempo
 data class TripCheck(
     val place: Place,
@@ -42,54 +39,46 @@ fun TripCheck.describeTrip(today: LocalDate? = null): String {
 // Comprueba los trayectos al aire libre cuya hora cae entre from (incluida) y to (excluida)
 suspend fun tripChecks(data: AppData, from: LocalDateTime, to: LocalDateTime): List<TripCheck> {
     val defaultPlace = data.places.firstOrNull { it.id == data.defaultPlaceId }
+    val margin = data.clothing.tripMarginMinutes.toLong()
     val result = mutableListOf<TripCheck>()
-
-    var date = from.toLocalDate()
-    val lastDate = to.toLocalDate()
-    while (!date.isAfter(lastDate)) {
-        for (block in data.blocks) {
-            if (date.dayOfWeek !in block.days) continue
-            val transport = data.transports.firstOrNull { it.id == block.preferredId } ?: continue
-            if (!transport.type.outdoor) continue
-            val place = data.places.firstOrNull { it.id == block.placeId } ?: continue
-            val backup = data.transports.firstOrNull { it.id == block.backupId }
-
-            val midnight = date.atStartOfDay()
-            val trips = listOf(
-                Triple(false, midnight.plusHours(block.fromHour.toLong()), block.fromHour),
-                Triple(true, midnight.plusHours(block.toHour.toLong()), block.toHour - 1)
-            )
-            for ((isReturn, t, hourAtPlace) in trips) {
-                if (t.isBefore(from) || !t.isBefore(to)) continue
-                // Si un cambio temporal sustituye este tramo, no aplica
-                if (placeAt(data, date, hourAtPlace).id != block.placeId) continue
-
-                val windowFrom = t.minusMinutes(TRIP_MARGIN_MINUTES)
-                val windowTo = t.plusMinutes(TRIP_MARGIN_MINUTES)
-
-                // Horas del pronóstico que tocan la ventana, en el destino y en el destino por defecto
-                val hours = listOfNotNull(place, defaultPlace)
-                    .distinctBy { it.id }
-                    .flatMap { p -> runCatching { weatherFor(p).next24h }.getOrDefault(emptyList()) }
-                    .filter { it.dateTime.isBefore(windowTo) && it.dateTime.plusHours(1).isAfter(windowFrom) }
-
-                if (hours.isEmpty()) {
-                    result += TripCheck(place, isReturn, t, transport, backup, windowFrom, windowTo, null, null, false)
-                } else {
-                    val maxRain = hours.maxOf { it.rainProbability }
-                    val codes = hours.map { it.weatherCode }
-                    val kind = when {
-                        codes.any { it in 95..99 } -> "tormenta"
-                        codes.any { it in 71..77 || it in 85..86 } -> "nieve"
-                        codes.any { it in 51..57 || it in 61..67 || it in 80..82 } -> "lluvia"
-                        else -> null
-                    }
-                    val risky = kind != null || maxRain >= data.clothing.rainAbove
-                    result += TripCheck(place, isReturn, t, transport, backup, windowFrom, windowTo, maxRain, kind, risky)
-                }
-            }
+    for (trip in plannedTrips(data, from, to)) {
+        val route = trip.route
+        val transport: Transport
+        val backup: Transport?
+        if (route != null) {
+            transport = route.legs.firstOrNull { it.type.outdoor } ?: continue
+            backup = null
+        } else {
+            val legacy = legacyTransport(data, trip) ?: continue
+            if (!legacy.first.type.outdoor) continue
+            transport = legacy.first
+            backup = legacy.second
         }
-        date = date.plusDays(1)
+        val isReturn = trip.to.id == data.defaultPlaceId
+        val place = if (isReturn) trip.from else trip.to
+        val t = trip.time
+        val windowFrom = t.minusMinutes(margin)
+        val windowTo = t.plusMinutes(margin)
+
+        val hours = listOfNotNull(place, defaultPlace)
+            .distinctBy { it.id }
+            .flatMap { p -> runCatching { weatherFor(p).next24h }.getOrDefault(emptyList()) }
+            .filter { it.dateTime.isBefore(windowTo) && it.dateTime.plusHours(1).isAfter(windowFrom) }
+
+        if (hours.isEmpty()) {
+            result += TripCheck(place, isReturn, t, transport, backup, windowFrom, windowTo, null, null, false)
+        } else {
+            val maxRain = hours.maxOf { it.rainProbability }
+            val codes = hours.map { it.weatherCode }
+            val kind = when {
+                codes.any { it in 95..99 } -> "tormenta"
+                codes.any { it in 71..77 || it in 85..86 } -> "nieve"
+                codes.any { it in 51..57 || it in 61..67 || it in 80..82 } -> "lluvia"
+                else -> null
+            }
+            val risky = kind != null || maxRain >= data.clothing.rainAbove
+            result += TripCheck(place, isReturn, t, transport, backup, windowFrom, windowTo, maxRain, kind, risky)
+        }
     }
-    return result.sortedBy { it.time.toString() }
+    return result.sortedBy { it.time }
 }

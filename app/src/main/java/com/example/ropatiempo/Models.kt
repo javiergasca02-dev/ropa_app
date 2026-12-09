@@ -10,7 +10,11 @@ data class ScheduleBlock(
     val days: Set<DayOfWeek>,
     val fromHour: Int,
     val toHour: Int,
-    val placeId: String
+    val placeId: String,
+    val preferredId: String? = null,   // (antiguo) transporte preferido del tramo
+    val backupId: String? = null,      // (antiguo) transporte de respaldo
+    val outRouteId: String? = null,    // ruta de ida
+    val backRouteId: String? = null    // ruta de vuelta
 )
 
 // A qué hora te despiertas según el día
@@ -47,7 +51,27 @@ data class AppData(
     val wakeUps: List<WakeUp>,
     val temporaryChanges: List<TemporaryChange>,
     val clothing: ClothingSettings,
-    val notify: NotifySettings = NotifySettings()
+    val notify: NotifySettings = NotifySettings(),
+    val transports: List<Transport> = emptyList(),   // (antiguo) transportes sueltos
+    val routes: List<Route> = emptyList(),
+    val favorites: List<Transport> = emptyList()     // transportes y líneas que sueles usar
+)
+
+// Una ruta de un lugar a otro, formada por uno o varios tramos de transporte
+data class Route(
+    val id: String,
+    val name: String,
+    val fromPlaceId: String,
+    val toPlaceId: String,
+    val legs: List<Transport>
+)
+
+data class ClothingSettings(
+    val coatBelow: Double = 8.0,
+    val hoodieBelow: Double = 16.0,
+    val rainAbove: Int = 40,
+    val dayEndHour: Int = 22,
+    val tripMarginMinutes: Int = 30
 )
 
 // Valores iniciales la primera vez que se abre la app

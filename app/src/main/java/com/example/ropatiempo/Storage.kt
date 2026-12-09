@@ -56,8 +56,8 @@ class AppStorage(context: Context) {
             .put("coatBelow", d.clothing.coatBelow)
             .put("hoodieBelow", d.clothing.hoodieBelow)
             .put("rainAbove", d.clothing.rainAbove)
-            .put("dayEnd", d.clothing.dayEndHour))
-            .put("tripMargin", d.clothing.tripMarginMinutes)
+            .put("dayEnd", d.clothing.dayEndHour)
+            .put("tripMargin", d.clothing.tripMarginMinutes))
 
         put("notify", JSONObject()
             .put("source", d.notify.source.name)
@@ -151,9 +151,15 @@ class AppStorage(context: Context) {
                 )
             }.getOrNull()
         } ?: emptyList()).filterNotNull(),
-        put("favorites", JSONArray(d.favorites.map { t ->
-            JSONObject().put("id", t.id).put("type", t.type.name).put("line", t.line)
-        }))
+        favorites = (j.optJSONArray("favorites")?.mapObjects {
+            runCatching {
+                Transport(
+                    it.getString("id"),
+                    TransportType.valueOf(it.getString("type")),
+                    it.optString("line", "")
+                )
+            }.getOrNull()
+        } ?: emptyList()).filterNotNull()
     )
 }
 
