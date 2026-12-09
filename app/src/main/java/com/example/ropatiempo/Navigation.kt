@@ -87,16 +87,23 @@ fun ScreenHeader(
 
 // Cabecera de la pantalla principal, con el menú desplegable arriba a la derecha
 @Composable
-fun MainHeader(onManage: () -> Unit, onConfig: () -> Unit) {
+fun MainHeader(onManage: () -> Unit, onConfig: () -> Unit, onTrip: () -> Unit = {}) {
     var open by remember { mutableStateOf(false) }
     Row(
         Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Text("RopaTiempo", style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
+        Text(tr("¿Qué me pongo?","What to wear?","Was anziehen?"), style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
         Box {
             TextButton(onClick = { open = true }) { Text("☰", style = MaterialTheme.typography.titleLarge) }
             DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+                DropdownMenuItem(
+                    text = { Text("🚗 " + tr("Próximo trayecto","Next trip","Nächste Fahrt")) },
+                    onClick = {
+                        open = false
+                        onTrip()
+                    }
+                )
                 DropdownMenuItem(
                     text = { Text("Gestionar destinos") },
                     onClick = {

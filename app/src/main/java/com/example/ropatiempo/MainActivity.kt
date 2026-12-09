@@ -100,7 +100,8 @@ class MainActivity : ComponentActivity() {
                             when (screen) {
                                 Screen.MAIN -> MainHeader(
                                     onManage = { screen = Screen.MANAGE },
-                                    onConfig = { screen = Screen.CONFIG }
+                                    onConfig = { screen = Screen.CONFIG },
+                                    onTrip = { screen = Screen.TRIP }
                                 )
                                 Screen.MANAGE -> ScreenHeader(
                                     title = "Destinos",

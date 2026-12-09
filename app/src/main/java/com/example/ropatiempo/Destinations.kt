@@ -170,6 +170,14 @@ fun TodayScreen(
     var trips by remember { mutableStateOf<List<TripCheck>>(emptyList()) }
     var weather by remember { mutableStateOf<Map<String, Result<PlaceWeather>>>(emptyMap()) }
     var expandedId by remember(groups) { mutableStateOf("") }
+    var incidents by remember { mutableStateOf<List<String>?>(null) }
+    var showDetail by remember { mutableStateOf(false) }
+
+    // Resumen de incidencias de las próximas 24 horas (DGT, Consorcio y Cercanías)
+    LaunchedEffect(data) {
+        incidents = null
+        incidents = runCatching { incidentLines(data, start, start.plusHours(24)) }.getOrDefault(emptyList())
+    }
 
     // Resumen: lo que queda de hoy y, si el día ya terminó, el de mañana
     LaunchedEffect(data) {
@@ -212,21 +220,15 @@ fun TodayScreen(
         // 1. Resumen de hoy (y trayectos con lluvia)
         item {
             Column {
-                SectionHeader(
-                    if (planIsTomorrow) tr("Mañana","Tomorrow","Morgen") else tr("Hoy","Today","Heute"),
-                    listOf(
-                        tr("Horarios ›","Schedule ›","Zeiten ›") to { onOpen(Screen.CONFIG_SCHEDULE) },
-                        tr("Ropa ›","Clothing ›","Kleidung ›") to { onOpen(Screen.CONFIG_CLOTHING) }
-                    )
-                )
+                SectionHeader(if (planIsTomorrow) tr("Mañana","Tomorrow","Morgen") else tr("Hoy","Today","Heute"), emptyList())
                 Spacer(Modifier.height(4.dp))
                 Text(
                     plan?.toSummary() ?: planMessage,
                     style = MaterialTheme.typography.titleMedium
                 )
-                if (trips.isNotEmpty()) {
+                if (trips.any { it.risky }) {
                     Spacer(Modifier.height(16.dp))
-                    trips.forEach { c ->
+                    trips.filter { it.risky }.forEach { c ->
                         Text(
                             c.describeTrip(start.toLocalDate()),
                             color = if (c.risky) MaterialTheme.colorScheme.error else Color.Unspecified,
@@ -235,7 +237,7 @@ fun TodayScreen(
                     }
                 }
                 Spacer(Modifier.height(16.dp))
-                SectionHeader(tr("El tiempo","Weather","Wetter"), listOf(tr("Destinos ›","Places ›","Ziele ›") to { onOpen(Screen.MANAGE) }))
+                SectionHeader(tr("El tiempo","Weather","Wetter"), emptyList())
             }
         }
         // 2. El tiempo en cada lugar
@@ -249,28 +251,33 @@ fun TodayScreen(
                 onToggle = { expandedId = if (expandedId == place.id) "" else place.id }
             )
         }
-        // 3. Resumen de incidencias, abajo
+        // 3. Incidencias: una línea de resumen y, si quieres, el detalle
         item {
             Column {
                 Spacer(Modifier.height(16.dp))
-                SectionHeader(
-                    tr("Incidencias","Incidents","Störungen"),
-                    listOf(
-                        tr("Trayecto ›","Trip ›","Fahrt ›") to { onOpen(Screen.TRIP) },
-                        tr("Rutas ›","Routes ›","Routen ›") to { onOpen(Screen.CONFIG_ROUTES) },
-                        tr("Transportes ›","Transport ›","Verkehrsmittel ›") to { onOpen(Screen.CONFIG_FAVORITES) }
-                    )
-                )
+                SectionHeader(tr("Incidencias","Incidents","Störungen"), emptyList())
                 Spacer(Modifier.height(4.dp))
-                TransportStatusSection(data, start)
-                CercaniasStatusSection(data, start)
-                RoadStatusSection(data)
-                MissingRoutesNotice(data, start)
-                Spacer(Modifier.height(16.dp))
-                OutlinedButton(
-                    onClick = { onOpen(Screen.CONFIG) },
-                    modifier = Modifier.fillMaxWidth()
-                ) { Text("⚙ " + tr("Configuración","Settings","Einstellungen")) }
+                if (incidents == null) Text(tr("Comprobando…","Checking…","Prüfe…"))
+                else if (incidents!!.isEmpty()) Text(tr("Sin trayectos que comprobar. Añade rutas en Configuración.","No trips to check. Add routes in Settings.","Keine Strecken zu prüfen."))
+                else {
+                    incidents!!.take(4).forEach {
+                        Text(
+                            it,
+                            color = if (it.startsWith("⚠") || it.startsWith("❔")) MaterialTheme.colorScheme.error else Color.Unspecified,
+                            modifier = Modifier.padding(bottom = 2.dp)
+                        )
+                    }
+                    if (incidents!!.size > 4) Text("+ ${incidents!!.size - 4} más", style = MaterialTheme.typography.bodySmall)
+                }
+                TextButton(onClick = { showDetail = !showDetail }) {
+                    Text(if (showDetail) tr("Ocultar detalle ▴","Hide details ▴","Details ausblenden ▴") else tr("Ver detalle ▾","Show details ▾","Details anzeigen ▾"))
+                }
+                if (showDetail) {
+                    TransportStatusSection(data, start)
+                    CercaniasStatusSection(data, start)
+                    RoadStatusSection(data)
+                    MissingRoutesNotice(data, start)
+                }
                 Spacer(Modifier.height(24.dp))
             }
         }
