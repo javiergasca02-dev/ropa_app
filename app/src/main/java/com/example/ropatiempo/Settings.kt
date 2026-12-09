@@ -83,6 +83,16 @@ fun NumberSetting(
     }
 }
 
+// Una hora que se puede dejar sin definir
+@Composable
+fun OptionalHourSetting(title: String, value: Int?, default: Int, onChange: (Int?) -> Unit) {
+    Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(title + if (value == null) ": sin definir" else "", Modifier.weight(1f))
+        androidx.compose.material3.Switch(checked = value != null, onCheckedChange = { onChange(if (it) default else null) })
+    }
+    if (value != null) NumberSetting(title = "   Hora", value = value, range = 3..12, format = { "$it:00" }) { onChange(it) }
+}
+
 @Composable
 fun ClothingScreen(data: AppData, onChange: (AppData) -> Unit, modifier: Modifier = Modifier) {
     val c = data.clothing
@@ -131,6 +141,21 @@ fun ClothingScreen(data: AppData, onChange: (AppData) -> Unit, modifier: Modifie
             range = 12..24,
             format = { "$it:00" }
         ) { update(c.copy(dayEndHour = it)) }
+
+        NumberSetting(
+            title = "El muñeco se pone el pijama a partir de las",
+            value = c.pajamaHour,
+            range = 17..24,
+            format = { "$it:00" }
+        ) { update(c.copy(pajamaHour = it)) }
+
+        OptionalHourSetting("Hora de despertarse entre semana", c.wakeWeekdayHour, 6) { update(c.copy(wakeWeekdayHour = it)) }
+        OptionalHourSetting("Hora de despertarse en fin de semana", c.wakeWeekendHour, 9) { update(c.copy(wakeWeekendHour = it)) }
+        Text(
+            "Si no hay alarma antes de esa hora (o antes de salir al primer sitio del horario), el widget te avisa. " +
+                "Sin definir, el fin de semana no avisa.",
+            style = MaterialTheme.typography.bodySmall
+        )
 
         Spacer(Modifier.height(16.dp))
         Text(

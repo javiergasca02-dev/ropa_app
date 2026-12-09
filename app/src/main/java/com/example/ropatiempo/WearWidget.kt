@@ -49,23 +49,22 @@ private const val INCIDENTS_TTL_MS = 20 * 60_000L
 
 private class WState(
     val data: AppData,
+    val plan: WearPlan,
     val outfit: Map<Slot, Garment?>,
     val ctx: DayContext?,
-    val advice: CoatAdvice?,
     val combo: Pair<String?, String?>,
     val lines: List<String>,
     val ok: List<String>,
-    val summary: String,
+    val headline: String,
+    val tomorrowHead: String,
+    val tomorrow: String?,
     val time: String
 )
 
-private fun dayHeadline(data: AppData, now: LocalDateTime, ctx: DayContext?): String {
-    val today = data.blocks.filter { now.dayOfWeek in it.days && it.toHour > now.hour }
-        .sortedWith(compareBy({ it.kind != (ctx?.place ?: PlaceKind.CASUAL) }, { it.fromHour }))
-    val b = today.firstOrNull() ?: return "🏠 En casa"
-    val place = data.places.firstOrNull { it.id == b.placeId }?.name ?: placeAt(data, now.toLocalDate(), b.fromHour).name
-    val kind = when (b.kind) { PlaceKind.TRABAJO -> "Trabajo"; PlaceKind.DEPORTE -> "Monte"; else -> "Ocio" }
-    return "${b.kind.emoji} $kind $place, de ${b.fromHour} a ${b.toHour} h"
+private fun blockHeadline(data: AppData, block: ScheduleBlock, date: java.time.LocalDate): String {
+    val place = placeAt(data, date, block.fromHour).name
+    val kind = when (block.kind) { PlaceKind.TRABAJO -> "Trabajo"; PlaceKind.DEPORTE -> "Monte"; else -> "Ocio" }
+    return "${block.kind.emoji} $kind $place, de ${block.fromHour} a ${block.toHour} h"
 }
 
 private fun cachedIncidents(context: Context): Pair<Long, IncidentReport> {
@@ -84,12 +83,15 @@ private suspend fun loadState(context: Context, refresh: Boolean): WState {
     val data = AppStorage(context).load()
     val wear = WearState(context)
     val now = LocalDateTime.now()
-    val ctx = withTimeoutOrNull(12_000) { dayContext(data, now) }
-    if (ctx != null) wear.ensureDefaults(data, ctx)
+    val plan = wearPlan(data, now)
+    val night = plan.mode == WearMode.NIGHT
+    val out = plan.mode == WearMode.OUT
+    val ctx = if (night) null else withTimeoutOrNull(12_000) { planContext(data, plan) }
+    if (ctx != null) wear.ensureDefaults(data, ctx, plan)
 
     var outfit = wear.outfit(data)
     val w = effectiveWardrobe(data)
-    var advice = ctx?.let { coatAdvice(outfit[Slot.BASE], outfit[Slot.UPPER], it, data.clothing) }
+    var advice = if (out) ctx?.let { coatAdvice(outfit[Slot.BASE], outfit[Slot.UPPER], it, data.clothing) } else null
     // El abrigo se ajusta solo a lo que llevas, salvo que lo hayas elegido tú
     if (advice != null && !wear.coatManual) {
         val t = bestCoat(advice)
@@ -97,12 +99,13 @@ private suspend fun loadState(context: Context, refresh: Boolean): WState {
         outfit = wear.outfit(data)
     }
     val coatThicknesses = w.filter { it.kind == GarmentKind.ABRIGO }.mapNotNull { it.thickness }.distinct()
-    val allowed = allowedUpper(outfit[Slot.BASE]?.kind, ctx?.place ?: PlaceKind.CASUAL)
-    val combo = ctx?.let { comboAdvice(outfit[Slot.BASE], w.filter { g -> g.kind in allowed }, coatThicknesses, it) } ?: (null to null)
+    val allowed = allowedUpper(outfit[Slot.BASE]?.kind, plan.kind)
+    val combo = if (out && ctx != null) comboAdvice(outfit[Slot.BASE], w.filter { g -> g.kind in allowed }, coatThicknesses, ctx) else (null to null)
 
     val lines = mutableListOf<String>()
+    wakeReminder(context, data, now)?.let { lines += it }
     if (ctx != null) {
-        if (ctx.maxRain >= data.clothing.rainAbove) lines += "☂️ Paraguas: lluvia ${ctx.maxRain}% desde las ${ctx.firstRainTime}"
+        if (ctx.maxRain >= data.clothing.rainAbove && !night) lines += "☂️ Paraguas: lluvia ${ctx.maxRain}% desde las ${ctx.firstRainTime}"
     }
     runCatching { tripChecks(data, now, now.plusHours(24)) }.getOrDefault(emptyList())
         .filter { it.risky }.take(1).forEach { lines += "🌧 " + it.describeTrip(now.toLocalDate()) }
@@ -117,7 +120,17 @@ private suspend fun loadState(context: Context, refresh: Boolean): WState {
         fresh ?: cached
     }
     lines += incidents.lines
-    return WState(data, outfit, ctx, advice, combo, lines, incidents.ok, dayHeadline(data, now, ctx), now.format(DateTimeFormatter.ofPattern("HH:mm")))
+
+    val headline = when (plan.mode) {
+        WearMode.OUT -> plan.block?.let { blockHeadline(data, it, now.toLocalDate()) } ?: "💼 Hoy"
+        WearMode.HOME -> "🏠 En casa"
+        WearMode.NIGHT -> "😴 A dormir"
+    }
+    val tomorrowDate = now.toLocalDate().plusDays(1)
+    val tomorrowHead = blocksOn(data, tomorrowDate).firstOrNull()?.let { blockHeadline(data, it, tomorrowDate) } ?: "🏠 Mañana en casa"
+    val tomorrow = withTimeoutOrNull(12_000) { tomorrowText(data, now) }
+    return WState(data, plan, outfit, ctx, combo, lines, incidents.ok, headline, tomorrowHead, tomorrow,
+        now.format(DateTimeFormatter.ofPattern("HH:mm")))
 }
 
 class WearWidget : GlanceAppWidget() {
@@ -138,57 +151,22 @@ class WearWidgetReceiver : GlanceAppWidgetReceiver() {
     override val glanceAppWidget: GlanceAppWidget = WearWidget()
 }
 
-// Elegir una prenda (capa de arriba o abrigo); id vacío = ninguna
-class SelectCallback : ActionCallback {
-    override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) {
-        val slot = parameters[SlotKey]?.let { runCatching { Slot.valueOf(it) }.getOrNull() } ?: return
-        val wear = WearState(context)
-        val id = parameters[IdKey]?.ifEmpty { null }
-        // Tocar la prenda que ya llevas la quita
-        wear.set(slot, if (wear.get(slot) == id) null else id)
-        wear.coatManual = slot == Slot.COAT
-        WearWidget().update(context, glanceId)
-    }
-}
-
-// Cambiar la base, el pantalón o el calzado por la siguiente opción disponible
-class CycleCallback : ActionCallback {
-    override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) {
-        val slot = parameters[SlotKey]?.let { runCatching { Slot.valueOf(it) }.getOrNull() } ?: return
-        val data = AppStorage(context).load()
-        val wear = WearState(context)
-        val now = LocalDateTime.now()
-        val place = dayPlaceKind(data, now.toLocalDate(), now.hour)
-        val kinds = when (slot) {
-            Slot.BASE -> allowedBase(place)
-            Slot.LEGS -> if (place == PlaceKind.TRABAJO) listOf(GarmentKind.PANTALON) else listOf(GarmentKind.PANTALON, GarmentKind.CHANDAL, GarmentKind.CORTO)
-            Slot.SHOES -> listOf(GarmentKind.ZAPATILLAS, GarmentKind.BOTAS, GarmentKind.SANDALIAS)
-            else -> emptyList()
-        }
-        val options = effectiveWardrobe(data).filter { it.kind in kinds }
-        if (options.isNotEmpty()) {
-            val cur = options.indexOfFirst { it.id == wear.get(slot) }
-            wear.set(slot, options[(cur + 1) % options.size].id)
-            if (slot == Slot.BASE) wear.coatManual = false
-        }
-        WearWidget().update(context, glanceId)
-    }
-}
-
-// Pasar a la siguiente opción de la capa de arriba o del abrigo (ninguna → fino → grueso …)
+// Pasar a la siguiente opción de la capa de arriba, la base o el abrigo (ninguna → fino → grueso …)
 class NextCallback : ActionCallback {
     override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) {
         val slot = parameters[SlotKey]?.let { runCatching { Slot.valueOf(it) }.getOrNull() } ?: return
         val data = AppStorage(context).load()
         val wear = WearState(context)
         val w = effectiveWardrobe(data)
-        val now = LocalDateTime.now()
+        val plan = wearPlan(data, LocalDateTime.now())
+        val outfit = wear.outfit(data)
         val options: List<Garment?> = when (slot) {
             Slot.UPPER -> {
-                val allowed = allowedUpper(wear.outfit(data)[Slot.BASE]?.kind, dayPlaceKind(data, now.toLocalDate(), now.hour))
+                val allowed = allowedUpper(outfit[Slot.BASE]?.kind, plan.kind)
                 listOf<Garment?>(null) + w.filter { it.kind in allowed }.sortedBy { it.kind.ordinal * 10 + (it.thickness?.ordinal ?: 0) }
             }
             Slot.COAT -> listOf<Garment?>(null) + w.filter { it.kind == GarmentKind.ABRIGO }.sortedBy { it.thickness?.ordinal ?: 0 }
+            Slot.BASE -> w.filter { it.kind in allowedBase(plan.kind) }.sortedBy { it.kind.ordinal }
             else -> emptyList()
         }
         if (options.isNotEmpty()) {
@@ -223,6 +201,12 @@ private fun Pic(res: Int, tint: ColorProvider, size: Int) {
     Image(ImageProvider(res), null, GlanceModifier.size(size.dp), colorFilter = ColorFilter.tint(tint))
 }
 
+// Dibujo con sus propios colores (pijama, gorro, osito)
+@Composable
+private fun PicRaw(res: Int, size: Int) {
+    Image(ImageProvider(res), null, GlanceModifier.size(size.dp))
+}
+
 private fun tintOf(g: Garment?) = g?.let { ColorProvider(Color(it.color)) }
 private fun sc(v: Int, k: Float) = (v * k).toInt().coerceAtLeast(1)
 
@@ -251,6 +235,19 @@ private fun Avatar(o: Map<Slot, Garment?>, k: Float) {
     }
 }
 
+// El muñeco en pijama a rayas, con gorrito y un osito de peluche
+@Composable
+private fun AvatarNight(k: Float) {
+    Box(GlanceModifier.size(sc(84, k).dp, sc(132, k).dp)) {
+        Box(GlanceModifier.fillMaxSize().padding(bottom = sc(8, k).dp), contentAlignment = Alignment.BottomCenter) { PicRaw(R.drawable.g_pijama_legs, sc(66, k)) }
+        Box(GlanceModifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) { Pic(R.drawable.g_head, SKIN, sc(34, k)) }
+        Box(GlanceModifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) { PicRaw(R.drawable.g_gorro, sc(34, k)) }
+        Box(GlanceModifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) { Pic(R.drawable.g_cara, DARK, sc(34, k)) }
+        Box(GlanceModifier.fillMaxSize().padding(top = sc(10, k).dp), contentAlignment = Alignment.TopCenter) { PicRaw(R.drawable.g_pijama_top, sc(66, k)) }
+        Box(GlanceModifier.fillMaxSize().padding(top = sc(58, k).dp), contentAlignment = Alignment.TopEnd) { PicRaw(R.drawable.g_osito, sc(30, k)) }
+    }
+}
+
 private fun short(g: Garment): String = when (g.kind) {
     GarmentKind.CUELLO_VUELTO -> "Cuello vuelto"
     else -> g.kind.label
@@ -271,6 +268,7 @@ private fun OutfitIcon(g: Garment?, slot: Slot, size: Int) {
 private fun WidgetContent(st: WState) {
     val size = LocalSize.current
     val ctx = st.ctx
+    val mode = st.plan.mode
     // El muñeco ocupa el alto del widget salvo la franja de avisos (20 %)
     val mainH = size.height * 0.78f - 16.dp
     val k = minOf(mainH.value / 132f, size.width.value * 0.50f / 84f).coerceIn(0.6f, 2.4f)
@@ -281,32 +279,54 @@ private fun WidgetContent(st: WState) {
     val upper = st.outfit[Slot.UPPER]
     val coat = st.outfit[Slot.COAT]
     val worn = listOfNotNull(base, upper, coat).joinToString(" + ") { short(it) }
+    val weatherLabel = if (mode == WearMode.OUT) "Hoy" else "Resto de hoy"
 
     Column(GlanceModifier.fillMaxSize().background(Color(0xE61E2A32)).cornerRadius(20.dp).padding(8.dp)) {
         Row(GlanceModifier.fillMaxWidth().height(mainH)) {
-            Avatar(st.outfit, k)
+            if (mode == WearMode.NIGHT) AvatarNight(k) else Avatar(st.outfit, k)
             Spacer(GlanceModifier.width(8.dp))
             Column(GlanceModifier.defaultWeight().fillMaxHeight()) {
                 Column(GlanceModifier.fillMaxWidth().clickable(actionRunCallback<RefreshCallback>())) {
-                    Text(st.summary, style = ts(12, true), maxLines = 2)
-                    Text(
-                        if (ctx == null) "Sin datos del tiempo" else "🌡 Sensación ${ctx.minFeel.toInt()}° a ${ctx.maxFeel.toInt()}°  ☂ ${ctx.maxRain}%",
-                        style = ts(10, c = SOFT), maxLines = 1
+                    Text(st.headline, style = ts(12, true), maxLines = 2)
+                    if (mode != WearMode.NIGHT) Text(
+                        if (ctx == null) "Sin datos del tiempo" else "$weatherLabel: 🌡 ${ctx.minFeel.toInt()}° a ${ctx.maxFeel.toInt()}°  ☂ ${ctx.maxRain}%",
+                        style = ts(10, c = SOFT), maxLines = 2
                     )
+                    Text("Mañana: " + (if (mode == WearMode.NIGHT) st.tomorrowHead else ""), style = ts(10, true, c = SOFT), maxLines = 2)
+                    st.tomorrow?.let { Text(it, style = ts(10, c = SOFT), maxLines = 2) }
                     Text("↻ ${st.time}", style = ts(8, c = SOFT))
                 }
                 Spacer(GlanceModifier.defaultWeight())
-                // Ropa de hoy en dibujo
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    OutfitIcon(base, Slot.BASE, icon)
-                    Text(" + ", style = ts(12, true))
-                    OutfitIcon(upper, Slot.UPPER, icon)
-                    Text(" + ", style = ts(12, true))
-                    OutfitIcon(coat, Slot.COAT, icon)
+                if (mode == WearMode.NIGHT) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        PicRaw(R.drawable.g_pijama_top, icon); Text(" ", style = ts(12))
+                        PicRaw(R.drawable.g_gorro, icon); Text(" ", style = ts(12))
+                        PicRaw(R.drawable.g_osito, icon)
+                    }
+                    Spacer(GlanceModifier.height(3.dp))
+                    Text("Pijama a rayas, gorrito y osito", style = ts(10, true), maxLines = 2)
+                } else {
+                    // Ropa de hoy en dibujo
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        OutfitIcon(base, Slot.BASE, icon)
+                        Text(" + ", style = ts(12, true))
+                        OutfitIcon(upper, Slot.UPPER, icon)
+                        if (mode == WearMode.OUT) {
+                            Text(" + ", style = ts(12, true))
+                            OutfitIcon(coat, Slot.COAT, icon)
+                        }
+                    }
+                    Spacer(GlanceModifier.height(3.dp))
+                    Text(
+                        when {
+                            worn.isEmpty() -> "Añade prendas en Mi armario"
+                            mode == WearMode.HOME -> "En casa, cómodo: $worn"
+                            else -> worn
+                        },
+                        style = ts(10, true), maxLines = 3
+                    )
+                    st.combo.second?.let { Text("o: $it", style = ts(8, c = SOFT), maxLines = 2) }
                 }
-                Spacer(GlanceModifier.height(3.dp))
-                Text(if (worn.isEmpty()) "Añade prendas en Mi armario" else worn, style = ts(10, true), maxLines = 3)
-                st.combo.second?.let { Text("o: $it", style = ts(8, c = SOFT), maxLines = 2) }
                 Spacer(GlanceModifier.defaultWeight())
             }
         }
@@ -321,7 +341,7 @@ private fun WidgetContent(st: WState) {
                 )
             } else {
                 st.lines.take(3).forEach {
-                    Text(it, GlanceModifier.fillMaxWidth(), style = ts(9, c = if (it.startsWith("⚠") || it.startsWith("❔")) WARN else WHITE), maxLines = 2)
+                    Text(it, GlanceModifier.fillMaxWidth(), style = ts(9, c = if (it.startsWith("⚠") || it.startsWith("❔") || it.startsWith("⏰")) WARN else WHITE), maxLines = 2)
                 }
             }
         }

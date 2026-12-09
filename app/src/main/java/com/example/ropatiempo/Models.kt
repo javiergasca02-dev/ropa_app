@@ -85,7 +85,10 @@ data class ClothingSettings(
     val rainAbove: Int = 40,
     val dayEndHour: Int = 22,          // fin de semana: hasta qué hora se recomienda ropa
     val weekdayEndHour: Int = 21,      // entre semana (cuando ya estás en casa no hace falta)
-    val tripMarginMinutes: Int = 30
+    val tripMarginMinutes: Int = 30,
+    val wakeWeekdayHour: Int? = null,  // hora de despertarse entre semana (sin definir por defecto)
+    val wakeWeekendHour: Int? = null,  // hora de despertarse en fin de semana (sin definir por defecto)
+    val pajamaHour: Int = 20           // a partir de esta hora el muñeco se pone el pijama
 )
 
 // Valores iniciales la primera vez que se abre la app

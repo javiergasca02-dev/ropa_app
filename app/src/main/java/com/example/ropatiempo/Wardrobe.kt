@@ -1,6 +1,7 @@
 package com.example.ropatiempo
 
 import android.content.Context
+import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.LocalDateTime
 import kotlin.math.abs
@@ -19,7 +20,6 @@ enum class GarmentKind(
     CAMISETA("Camiseta", Slot.BASE, R.drawable.g_camiseta, false),
     POLO("Polo", Slot.BASE, R.drawable.g_polo, false),
     CAMISA("Camisa", Slot.BASE, R.drawable.g_camisa, false),
-    CHALECO("Chaleco", Slot.UPPER, R.drawable.g_chaleco, false),
     JERSEY("Jersey", Slot.UPPER, R.drawable.g_jersey, true),
     CUELLO_VUELTO("Cuello vuelto", Slot.UPPER, R.drawable.g_cuello, true),
     FORRO("Forro polar", Slot.UPPER, R.drawable.g_forro, true),
@@ -76,7 +76,6 @@ fun insulation(kind: GarmentKind, t: Thickness?): Double {
         GarmentKind.CAMISETA -> 0.0
         GarmentKind.POLO -> 1.0
         GarmentKind.CAMISA -> 2.0
-        GarmentKind.CHALECO -> 2.0
         GarmentKind.JERSEY -> if (grueso) 7.0 else 3.5
         GarmentKind.CUELLO_VUELTO -> 5.5
         GarmentKind.FORRO -> if (grueso) 8.0 else 4.5
@@ -105,15 +104,12 @@ fun allowedBase(place: PlaceKind): List<GarmentKind> =
 
 fun allowedUpper(base: GarmentKind?, place: PlaceKind): List<GarmentKind> {
     val all = when (base) {
-        GarmentKind.CAMISETA -> listOf(GarmentKind.CHALECO, GarmentKind.FORRO, GarmentKind.SUDADERA)
-        GarmentKind.POLO -> listOf(GarmentKind.CHALECO, GarmentKind.JERSEY, GarmentKind.CUELLO_VUELTO, GarmentKind.FORRO, GarmentKind.SUDADERA)
+        GarmentKind.CAMISETA -> listOf(GarmentKind.FORRO, GarmentKind.SUDADERA)
+        GarmentKind.POLO -> listOf(GarmentKind.JERSEY, GarmentKind.CUELLO_VUELTO, GarmentKind.FORRO, GarmentKind.SUDADERA)
         GarmentKind.CAMISA -> listOf(GarmentKind.JERSEY, GarmentKind.FORRO)
-        else -> listOf(GarmentKind.CHALECO, GarmentKind.JERSEY, GarmentKind.CUELLO_VUELTO, GarmentKind.FORRO, GarmentKind.SUDADERA)
+        else -> listOf(GarmentKind.JERSEY, GarmentKind.CUELLO_VUELTO, GarmentKind.FORRO, GarmentKind.SUDADERA)
     }
-    // El chaleco solo se propone en verano (junio a septiembre)
-    val summer = LocalDate.now().monthValue in 6..9
-    val noVest = if (summer) all else all.filter { it != GarmentKind.CHALECO }
-    return if (place == PlaceKind.TRABAJO) noVest.filter { it != GarmentKind.SUDADERA } else noVest
+    return if (place == PlaceKind.TRABAJO) all.filter { it != GarmentKind.SUDADERA } else all
 }
 
 enum class Shorts { NO, OPTIONAL, YES }
@@ -140,6 +136,53 @@ fun allowedShoes(ctx: DayContext): List<GarmentKind> {
 }
 
 // ---------- Contexto del día ----------
+// ---------- Qué toca ahora: salir, estar en casa o dormir ----------
+enum class WearMode { OUT, HOME, NIGHT }
+
+// block: el tramo del horario al que vas (solo en OUT)
+class WearPlan(
+    val mode: WearMode,
+    val place: Place,
+    val kind: PlaceKind,
+    val from: LocalDateTime,
+    val to: LocalDateTime,
+    val block: ScheduleBlock?,
+    val key: String
+)
+
+fun ClothingSettings.wakeHourFor(date: LocalDate): Int? =
+    if (date.dayOfWeek == DayOfWeek.SATURDAY || date.dayOfWeek == DayOfWeek.SUNDAY) wakeWeekendHour else wakeWeekdayHour
+
+fun blocksOn(data: AppData, date: LocalDate): List<ScheduleBlock> =
+    data.blocks.filter { date.dayOfWeek in it.days }.sortedBy { it.fromHour }
+
+fun homePlace(data: AppData): Place =
+    data.places.firstOrNull { it.id == data.defaultPlaceId } ?: data.places.first()
+
+// Hasta qué hora se muestra el pijama por la mañana: la hora de despertarse si se ha definido;
+// si no, dos horas antes de salir; sin horario, las 8.
+fun pajamaEndHour(data: AppData, date: LocalDate): Int =
+    data.clothing.wakeHourFor(date) ?: blocksOn(data, date).firstOrNull()?.let { (it.fromHour - 2).coerceAtLeast(0) } ?: 8
+
+fun wearPlan(data: AppData, now: LocalDateTime): WearPlan {
+    val date = now.toLocalDate()
+    val hour = now.hour
+    val hourStart = now.withMinute(0).withSecond(0).withNano(0)
+    val home = homePlace(data)
+    val pj = data.clothing.pajamaHour
+    if (hour >= pj || hour < pajamaEndHour(data, date))
+        return WearPlan(WearMode.NIGHT, home, PlaceKind.CASUAL, hourStart, hourStart.plusHours(1), null, "$date|NIGHT")
+    // Se sale dos horas antes del primer tramo que queda; hasta entonces y entre tramos, en casa
+    val block = blocksOn(data, date).firstOrNull { it.toHour > hour }
+    if (block != null && hour >= block.fromHour - 2) {
+        val from = maxOf(hourStart, date.atTime(block.fromHour, 0))
+        val to = maxOf(date.atTime(minOf(block.toHour, 23), 0), from.plusHours(3))
+        return WearPlan(WearMode.OUT, placeAt(data, date, block.fromHour), block.kind, from, to, block, "$date|OUT|${block.id}")
+    }
+    val to = maxOf(date.atTime(minOf(pj, 23), 0), hourStart.plusHours(3))
+    return WearPlan(WearMode.HOME, home, PlaceKind.CASUAL, hourStart, to, null, "$date|HOME")
+}
+
 class DayContext(
     val place: PlaceKind,
     val minFeel: Double,
@@ -149,32 +192,49 @@ class DayContext(
     val maxWind: Double
 )
 
-// Tipo de sitio que manda hoy (trabajo > ocio > deporte) entre las horas que quedan
-fun dayPlaceKind(data: AppData, date: LocalDate, fromHour: Int): PlaceKind {
-    val kinds = data.blocks.filter { date.dayOfWeek in it.days && it.toHour > fromHour }.map { it.kind }.toSet()
-    return when {
-        PlaceKind.TRABAJO in kinds -> PlaceKind.TRABAJO
-        PlaceKind.CASUAL in kinds -> PlaceKind.CASUAL
-        PlaceKind.DEPORTE in kinds -> PlaceKind.DEPORTE
-        else -> PlaceKind.CASUAL
-    }
+fun dayContextOf(h: List<HourForecast>, kind: PlaceKind, rainAbove: Int): DayContext? {
+    if (h.isEmpty()) return null
+    val rainy = h.filter { it.rainProbability >= rainAbove }
+    return DayContext(kind, h.minOf { it.feelsLike }, h.maxOf { it.feelsLike },
+        h.maxOf { it.rainProbability }, rainy.firstOrNull()?.time, h.maxOf { it.windKmh })
 }
 
-// Tiempo desde ahora hasta la hora final del día (mínimo 6 h), en el sitio donde estés
-suspend fun dayContext(data: AppData, now: LocalDateTime = LocalDateTime.now()): DayContext? {
-    val place = placeAt(data, now.toLocalDate(), now.hour)
-    val all = runCatching { weatherFor(place).next24h }.getOrNull() ?: return null
-    val end = data.clothing.endHourFor(now.toLocalDate())
-    val from = now.withMinute(0).withSecond(0).withNano(0)
-    val to = maxOf(now.toLocalDate().atTime(minOf(end, 23), 0), from.plusHours(6))
-    val h = all.filter { !it.dateTime.isBefore(from) && it.dateTime.isBefore(to) }
+// Tiempo en el sitio y las horas del plan
+suspend fun planContext(data: AppData, plan: WearPlan): DayContext? {
+    val all = runCatching { weatherFor(plan.place).all }.getOrNull() ?: return null
+    var h = all.filter { !it.dateTime.isBefore(plan.from) && it.dateTime.isBefore(plan.to) }
+    if (h.isEmpty()) h = all.filter { !it.dateTime.isBefore(plan.from) }.take(3)
+    return dayContextOf(h, plan.kind, data.clothing.rainAbove)
+}
+
+// Resumen del tiempo de mañana en el primer sitio al que vas (o en casa)
+suspend fun tomorrowText(data: AppData, now: LocalDateTime): String? {
+    val date = now.toLocalDate().plusDays(1)
+    val bs = blocksOn(data, date)
+    val place = if (bs.isEmpty()) homePlace(data) else placeAt(data, date, bs.first().fromHour)
+    val from = bs.firstOrNull()?.fromHour ?: 9
+    val to = bs.maxOfOrNull { it.toHour } ?: 21
+    val all = runCatching { weatherFor(place).all }.getOrNull() ?: return null
+    val h = all.filter { it.dateTime.toLocalDate() == date && it.hour in from until maxOf(to, from + 1) }
     if (h.isEmpty()) return null
-    val rainy = h.filter { it.rainProbability >= data.clothing.rainAbove }
-    return DayContext(
-        dayPlaceKind(data, now.toLocalDate(), now.hour),
-        h.minOf { it.feelsLike }, h.maxOf { it.feelsLike },
-        h.maxOf { it.rainProbability }, rainy.firstOrNull()?.time, h.maxOf { it.windKmh }
-    )
+    return "🌡 ${h.minOf { it.feelsLike }.toInt()}° a ${h.maxOf { it.feelsLike }.toInt()}°  ☂ ${h.maxOf { it.rainProbability }}%  (${place.name})"
+}
+
+// Aviso si falta la alarma para despertarse antes de salir (o de la hora de despertarse definida)
+fun wakeReminder(context: Context, data: AppData, now: LocalDateTime): String? {
+    val date = when {
+        now.hour <= 4 -> now.toLocalDate()
+        now.hour >= 12 -> now.toLocalDate().plusDays(1)
+        else -> return null
+    }
+    val wake = data.clothing.wakeHourFor(date) ?: blocksOn(data, date).firstOrNull()?.fromHour ?: return null
+    val deadline = date.atTime(wake, 0)
+    if (!deadline.isAfter(now) || deadline.isAfter(now.plusHours(20))) return null
+    val next = context.getSystemService(android.app.AlarmManager::class.java).nextAlarmClock
+        ?.let { LocalDateTime.ofInstant(java.time.Instant.ofEpochMilli(it.triggerTime), java.time.ZoneId.systemDefault()) }
+    if (next != null && !next.isAfter(deadline)) return null
+    val day = if (date == now.toLocalDate()) "hoy" else "mañana"
+    return "⏰ No tienes alarma para despertarte $day (antes de las $wake:00)"
 }
 
 // ---------- Recomendación de abrigo ----------
@@ -317,11 +377,25 @@ class WearState(context: Context) {
     fun forget(id: String) { Slot.values().forEach { if (get(it) == id) set(it, null) } }
 
     // Cada día se monta el muñeco solo: base según el sitio, pantalón y zapatos, y la mejor combinación
-    fun ensureDefaults(data: AppData, ctx: DayContext) {
+    // Se monta solo cada vez que cambia el plan (otro día, otro tramo, de salir a casa...)
+    fun ensureDefaults(data: AppData, ctx: DayContext, plan: WearPlan) {
+        if (prefs.getString("key", "") == plan.key) return
         val today = LocalDate.now()
-        if (prefs.getString("day", "") == today.toString()) return
         val w = effectiveWardrobe(data)
         fun pick(kinds: List<GarmentKind>) = kinds.firstNotNullOfOrNull { k -> w.firstOrNull { it.kind == k } }
+        val coats = w.filter { it.kind == GarmentKind.ABRIGO }.mapNotNull { it.thickness }.distinct()
+
+        if (plan.mode == WearMode.HOME) {
+            // En casa: ropa cómoda y nada de abrigo
+            val base = pick(listOf(GarmentKind.CAMISETA))
+            val legs = pick(listOf(if (ctx.maxFeel >= 24) GarmentKind.CORTO else GarmentKind.CHANDAL, GarmentKind.PANTALON))
+            val uppers = w.filter { it.kind in allowedUpper(GarmentKind.CAMISETA, PlaceKind.CASUAL) }
+            set(Slot.BASE, base?.id); set(Slot.LEGS, legs?.id); set(Slot.SHOES, null); set(Slot.COAT, null)
+            set(Slot.UPPER, recommendedUpper(base, uppers, emptyList(), ctx)?.id)
+            coatManual = false
+            prefs.edit().putString("key", plan.key).apply()
+            return
+        }
 
         val baseKinds = allowedBase(ctx.place).filter { k -> w.any { it.kind == k } }
         val baseKind = if (ctx.place == PlaceKind.TRABAJO && baseKinds.isNotEmpty())
@@ -336,10 +410,8 @@ class WearState(context: Context) {
 
         val allowed = allowedUpper(base?.kind, ctx.place)
         val uppers = w.filter { it.kind in allowed }
-        val coats = w.filter { it.kind == GarmentKind.ABRIGO }.mapNotNull { it.thickness }.distinct()
-        val upper = recommendedUpper(base, uppers, coats, ctx)
-        set(Slot.UPPER, upper?.id)
+        set(Slot.UPPER, recommendedUpper(base, uppers, coats, ctx)?.id)
         coatManual = false
-        prefs.edit().putString("day", today.toString()).apply()
+        prefs.edit().putString("key", plan.key).apply()
     }
 }

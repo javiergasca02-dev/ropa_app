@@ -88,7 +88,7 @@ class DayNow(
     val rainLeft: Int            // mayor probabilidad de lluvia de lo que queda de hoy
 )
 
-class PlaceWeather(val next24h: List<HourForecast>, val now: DayNow)
+class PlaceWeather(val next24h: List<HourForecast>, val now: DayNow, val all: List<HourForecast> = emptyList())
 
 private suspend fun fetchPlaceWeather(place: Place): PlaceWeather = withContext(Dispatchers.IO) {
     val raw = parse(download(baseUrl(place) + "&forecast_days=2"))
@@ -105,7 +105,8 @@ private suspend fun fetchPlaceWeather(place: Place): PlaceWeather = withContext(
             dayMin = todayHours.minOf { it.temperature },
             dayMax = todayHours.maxOf { it.temperature },
             rainLeft = leftToday.maxOfOrNull { it.rainProbability } ?: 0
-        )
+        ),
+        all = raw.hours
     )
 }
 
