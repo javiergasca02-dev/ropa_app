@@ -110,7 +110,10 @@ fun allowedUpper(base: GarmentKind?, place: PlaceKind): List<GarmentKind> {
         GarmentKind.CAMISA -> listOf(GarmentKind.JERSEY, GarmentKind.FORRO)
         else -> listOf(GarmentKind.CHALECO, GarmentKind.JERSEY, GarmentKind.CUELLO_VUELTO, GarmentKind.FORRO, GarmentKind.SUDADERA)
     }
-    return if (place == PlaceKind.TRABAJO) all.filter { it != GarmentKind.SUDADERA } else all
+    // El chaleco solo se propone en verano (junio a septiembre)
+    val summer = LocalDate.now().monthValue in 6..9
+    val noVest = if (summer) all else all.filter { it != GarmentKind.CHALECO }
+    return if (place == PlaceKind.TRABAJO) noVest.filter { it != GarmentKind.SUDADERA } else noVest
 }
 
 enum class Shorts { NO, OPTIONAL, YES }

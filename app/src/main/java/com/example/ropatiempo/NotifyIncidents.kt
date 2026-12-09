@@ -20,11 +20,22 @@ fun roadHits(snap: RoadSnapshot, leg: RoadLeg, road: String): List<RoadRecord>? 
 
 // Líneas de incidencias para la notificación. Vacío si no hay trayectos que comprobar.
 suspend fun incidentLines(data: AppData, from: LocalDateTime, to: LocalDateTime): List<String> {
+    val r = incidentReport(data, from, to)
+    if (r.lines.isEmpty() && r.ok.isEmpty()) return emptyList()
+    val hasProblem = r.lines.any { it.startsWith("⚠") || it.startsWith("❔") }
+    return if (hasProblem) r.lines else listOf("✅ Sin incidencias en tus trayectos") + r.lines
+}
+
+// Resultado para el widget: avisos (⚠ ❔ 🟡) y lo que se ha comprobado y está bien ("Cercanías sin incidencias")
+class IncidentReport(val lines: List<String>, val ok: List<String>)
+
+suspend fun incidentReport(data: AppData, from: LocalDateTime, to: LocalDateTime): IncidentReport {
+    val okParts = mutableListOf<String>()
     val hourStart = from.withMinute(0).withSecond(0).withNano(0)
     val transports = relevantTransports(data, hourStart, to)
         .filter { it.type.serviceModes().isNotEmpty() }
     val legs = roadLegs(data, hourStart).filter { it.time.isBefore(to) }
-    if (transports.isEmpty() && legs.isEmpty()) return emptyList()
+    if (transports.isEmpty() && legs.isEmpty()) return IncidentReport(emptyList(), emptyList())
 
     val (crtm, roads) = coroutineScope {
         val c = async {
@@ -49,6 +60,7 @@ suspend fun incidentLines(data: AppData, from: LocalDateTime, to: LocalDateTime)
                 val more = if (r.relevant.size > 1) " (+${r.relevant.size - 1} más)" else ""
                 lines += "⚠ ${t.displayName()}: ${r.relevant.first().title.take(110)}$more"
             }
+            else -> okParts += "${t.type.label} sin incidencias"
         }
     }
 
@@ -68,6 +80,10 @@ suspend fun incidentLines(data: AppData, from: LocalDateTime, to: LocalDateTime)
             }
         }
     }
+    if (legs.isNotEmpty() && roadSnap != null &&
+        legs.none { leg -> leg.roads.any { !roadHits(roadSnap, leg, it).isNullOrEmpty() } }) {
+        okParts += "sin atascos ni accidentes previstos"
+    }
 
     // Retrasos de Cercanías en tiempo real (si falla, simplemente no se añade nada)
     val cercaniasLines = transports
@@ -81,10 +97,8 @@ suspend fun incidentLines(data: AppData, from: LocalDateTime, to: LocalDateTime)
         }.getOrNull()?.let { trainInfo += it }
     }
 
-    val distinct = (lines + trainInfo).distinct()
-    // Si no hay nada grave se dice una vez que no hay incidencias, y debajo la información de trenes
-    val hasProblem = distinct.any { it.startsWith("⚠") || it.startsWith("❔") }
-    return if (hasProblem) distinct else listOf("✅ Sin incidencias en tus trayectos") + distinct
+    val trainProblems = trainInfo.filter { !it.startsWith("🚆") }
+    return IncidentReport((lines + trainProblems).distinct(), okParts.distinct())
 }
 
 // Texto de la notificación: el del plan, con las incidencias antes de la línea final "Lleva: …"
