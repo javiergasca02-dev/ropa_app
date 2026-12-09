@@ -153,7 +153,7 @@ class MainActivity : ComponentActivity() {
                                     RoutesScreen(appData, update, Modifier.weight(1f))
                                 Screen.GUIDE -> GuideScreen(Modifier.weight(1f))
                                 Screen.TRIP ->
-                                    TripScreen(appData, Modifier.weight(1f))
+                                    TripScreen(appData, update, Modifier.weight(1f))
                                 Screen.TRANSIT ->
                                     TransitScreen(appData, update, Modifier.weight(1f))
                                 Screen.CONFIG_WARDROBE ->
