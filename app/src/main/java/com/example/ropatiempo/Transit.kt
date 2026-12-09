@@ -28,6 +28,8 @@ import java.net.URL
 import java.net.URLEncoder
 import java.util.UUID
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
@@ -71,28 +73,78 @@ private fun linesOf(tags: JSONObject): Set<String> =
         .filter { it.isNotEmpty() && it.length <= 6 }
         .toSet()
 
+// Servidores públicos de Overpass: si uno está saturado o da timeout, se prueba el siguiente
+private val OVERPASS_URLS = listOf(
+    "https://overpass-api.de/api/interpreter",
+    "https://overpass.kumi.systems/api/interpreter",
+    "https://overpass.private.coffee/api/interpreter"
+)
+
+private fun overpass(query: String): String {
+    var last: Exception? = null
+    for (attempt in 0 until 2) for (url in OVERPASS_URLS) {
+        val c = URL(url).openConnection() as HttpURLConnection
+        try {
+            c.requestMethod = "POST"
+            c.doOutput = true
+            c.connectTimeout = 10000
+            c.readTimeout = 40000
+            c.setRequestProperty("User-Agent", "RopaTiempo/1.0 (app personal)")
+            c.setRequestProperty("Content-Type", "application/x-www-form-urlencoded")
+            c.outputStream.use { it.write(("data=" + URLEncoder.encode(query, "UTF-8")).toByteArray()) }
+            if (c.responseCode != 200) throw RuntimeException("${URL(url).host} respondió ${c.responseCode}")
+            val text = c.inputStream.bufferedReader().use { it.readText() }
+            // Overpass devuelve 200 con un "remark" cuando se queda sin tiempo o memoria
+            if (text.contains("\"remark\"") && text.contains("runtime error")) throw RuntimeException("${URL(url).host}: consulta demasiado pesada")
+            return text
+        } catch (e: Exception) {
+            last = e
+        } finally { c.disconnect() }
+    }
+    throw RuntimeException("No se pudo consultar OpenStreetMap (${last?.message ?: "sin respuesta"}). Prueba en unos minutos.")
+}
+
+private val stationCache = mutableMapOf<String, List<Station>>()
+
+// Estaciones cercanas y las líneas de las rutas (relaciones de OpenStreetMap) que pasan por ellas
 suspend fun nearbyStations(lat: Double, lon: Double): List<Station> = withContext(Dispatchers.IO) {
-    val q = "[out:json][timeout:20];(" +
-        "node(around:$RADIUS_M,$lat,$lon)[railway~\"^(station|halt|tram_stop)\$\"];" +
-        ");out tags center 60;"
-    val c = URL("https://overpass-api.de/api/interpreter?data=" + URLEncoder.encode(q, "UTF-8"))
-        .openConnection() as HttpURLConnection
-    val text = try {
-        c.connectTimeout = 15000; c.readTimeout = 25000
-        c.setRequestProperty("User-Agent", "RopaTiempo/1.0 (app personal)")
-        c.inputStream.bufferedReader().use { it.readText() }
-    } finally { c.disconnect() }
-    val els = JSONObject(text).getJSONArray("elements")
-    val out = mutableListOf<Station>()
+    val key = "%.4f,%.4f".format(java.util.Locale.US, lat, lon)
+    stationCache[key]?.let { return@withContext it }
+    val q = "[out:json][timeout:30];" +
+        "(node(around:$RADIUS_M,$lat,$lon)[railway~\"^(station|halt|tram_stop)\$\"];" +
+        "node(around:$RADIUS_M,$lat,$lon)[public_transport~\"^(station|stop_position)\$\"][railway];)->.n;" +
+        ".n out body 80;" +
+        "rel(bn.n)[type=route][route~\"^(train|subway|light_rail|tram)\$\"];out tags 200;"
+    val els = JSONObject(overpass(q)).getJSONArray("elements")
+    val nodes = mutableListOf<Triple<JSONObject, Double, Double>>()
+    val relLines = mutableMapOf<TransportType, MutableSet<String>>()
     for (i in 0 until els.length()) {
         val e = els.getJSONObject(i)
         val tags = e.optJSONObject("tags") ?: continue
+        if (e.optString("type") == "relation") {
+            val route = tags.optString("route")
+            val ref = tags.optString("ref").trim()
+            if (ref.isEmpty() || ref.length > 6) continue
+            val net = (tags.optString("network") + " " + tags.optString("operator")).lowercase()
+            val type = when (route) {
+                "subway" -> TransportType.METRO
+                "light_rail", "tram" -> TransportType.TRAM
+                "train" -> if ("cercan" in net || "renfe" in net || Regex("^C-?\\d+[a-z]?\$", RegexOption.IGNORE_CASE).matches(ref)) TransportType.CERCANIAS else null
+                else -> null
+            } ?: continue
+            relLines.getOrPut(type) { mutableSetOf() } += ref
+        } else if (e.has("lat")) nodes += Triple(tags, e.getDouble("lat"), e.getDouble("lon"))
+    }
+    val out = mutableListOf<Station>()
+    for ((tags, la, lo) in nodes) {
         val type = typeOf(tags) ?: continue
         val name = tags.optString("name")
         if (name.isBlank()) continue
-        out += Station(name, type, linesOf(tags), distM(lat, lon, e.getDouble("lat"), e.getDouble("lon")).roundToInt())
+        out += Station(name, type, linesOf(tags) + relLines[type].orEmpty(), distM(lat, lon, la, lo).roundToInt())
     }
-    out.sortedBy { it.meters }
+    val res = out.sortedBy { it.meters }.distinctBy { it.name to it.type }
+    if (res.isNotEmpty()) stationCache[key] = res
+    res
 }
 
 fun transitOptions(from: List<Station>, to: List<Station>): List<TransitOption> {
@@ -138,10 +190,14 @@ fun TransitScreen(data: AppData, update: (AppData) -> Unit, modifier: Modifier =
                 status = "Buscando estaciones…"; added = ""
                 scope.launch {
                     runCatching {
-                        origin = nearbyStations(from!!.lat, from!!.lon)
-                        dest = nearbyStations(to!!.lat, to!!.lon)
+                        coroutineScope {
+                        val a = async { nearbyStations(from!!.lat, from!!.lon) }
+                        val b = async { nearbyStations(to!!.lat, to!!.lon) }
+                        origin = a.await()
+                        dest = b.await()
                         options = transitOptions(origin, dest)
-                    }.onSuccess { status = "" }.onFailure { status = "Error: ${it.message}" }
+                        }
+                    }.onSuccess { status = "" }.onFailure { status = "Error: ${it.message ?: it.javaClass.simpleName}" }
                 }
             }
         ) { Text("Buscar") }
