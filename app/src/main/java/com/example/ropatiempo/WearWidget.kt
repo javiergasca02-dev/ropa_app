@@ -291,12 +291,23 @@ private fun OutfitIcon(g: Garment?, slot: Slot, size: Int) {
 }
 
 @Composable
+private fun FeelButton(label: String, delta: String, modifier: GlanceModifier) {
+    Box(
+        modifier.fillMaxHeight().cornerRadius(16.dp).background(Color(0x33FFFFFF))
+            .clickable(actionRunCallback<FeelCallback>(actionParametersOf(IdKey to delta))),
+        contentAlignment = Alignment.Center
+    ) { Text(label, style = ts(15, true), maxLines = 1) }
+}
+
+@Composable
 private fun WidgetContent(st: WState) {
     val size = LocalSize.current
     val ctx = st.ctx
     val mode = st.plan.mode
     // El muñeco ocupa el alto del widget salvo la franja de avisos (20 %)
-    val mainH = size.height * 0.78f - 16.dp
+    val feelBar = mode != WearMode.OUT
+    val barH = size.height * 0.20f
+    val mainH = size.height * 0.78f - 16.dp - (if (feelBar) barH else 0.dp)
     val k = minOf(mainH.value / 132f, size.width.value * 0.50f / 84f).coerceIn(0.6f, 2.4f)
     val rightW = size.width.value - 16f - 84f * k - 8f
     val icon = ((rightW - 20f) / 3f).toInt().coerceIn(26, 46)
@@ -359,17 +370,15 @@ private fun WidgetContent(st: WState) {
                     )
                     st.combo.second?.let { Text("o: $it", style = ts(8, c = SOFT), maxLines = 2) }
                 }
-                if (mode != WearMode.OUT) {
-                    Spacer(GlanceModifier.height(3.dp))
-                    Row {
-                        Text("🥶 Pasé frío", GlanceModifier.padding(2.dp).cornerRadius(8.dp).background(Color(0x22FFFFFF))
-                            .clickable(actionRunCallback<FeelCallback>(actionParametersOf(IdKey to "1"))), style = ts(9))
-                        Spacer(GlanceModifier.width(4.dp))
-                        Text("🥵 Pasé calor", GlanceModifier.padding(2.dp).cornerRadius(8.dp).background(Color(0x22FFFFFF))
-                            .clickable(actionRunCallback<FeelCallback>(actionParametersOf(IdKey to "-1"))), style = ts(9))
-                    }
-                }
                 Spacer(GlanceModifier.defaultWeight())
+            }
+        }
+        if (feelBar) {
+            // Botones grandes (20 % del alto, todo el ancho entre los dos) justo encima de los avisos
+            Row(GlanceModifier.fillMaxWidth().height(barH)) {
+                FeelButton("🥶 Pasé frío", "1", GlanceModifier.defaultWeight())
+                Spacer(GlanceModifier.width(6.dp))
+                FeelButton("🥵 Pasé calor", "-1", GlanceModifier.defaultWeight())
             }
         }
         Spacer(GlanceModifier.height(4.dp))
