@@ -73,6 +73,11 @@ class AppStorage(context: Context) {
         put("transports", JSONArray(d.transports.map { t ->
             JSONObject().put("id", t.id).put("type", t.type.name).put("line", t.line)
         }))
+        put("commute", JSONObject()
+            .put("modes", JSONObject(d.commute.modes))
+            .put("choices", JSONObject(d.commute.choices))
+            .put("prep", d.commute.prepMinutes)
+            .put("margin", d.commute.marginMinutes))
         put("routes", JSONArray(d.routes.map { r ->
             JSONObject().put("id", r.id).put("name", r.name)
                 .put("from", r.fromPlaceId).put("to", r.toPlaceId)
@@ -148,6 +153,12 @@ class AppStorage(context: Context) {
                 )
             }.getOrNull()
         } ?: emptyList()).filterNotNull(),
+        commute = j.optJSONObject("commute")?.let { c ->
+            fun map(k: String): Map<String, String> = c.optJSONObject(k)?.let { o ->
+                o.keys().asSequence().associateWith { key -> o.optString(key) }
+            } ?: emptyMap()
+            CommuteSettings(map("modes"), map("choices"), c.optInt("prep", 30), c.optInt("margin", 10))
+        } ?: CommuteSettings(),
         routes = (j.optJSONArray("routes")?.mapObjects { r ->
             runCatching {
                 Route(

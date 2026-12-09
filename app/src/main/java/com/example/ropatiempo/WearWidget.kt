@@ -67,6 +67,7 @@ private class WState(
     val tomorrow: String?,
     val tomorrowOutfit: String?,
     val sens: Double,
+    val commute: String?,
     val time: String
 )
 
@@ -89,9 +90,11 @@ private fun saveIncidents(context: Context, r: IncidentReport) {
 }
 
 private suspend fun loadState(context: Context, refresh: Boolean): WState {
+    val now = LocalDateTime.now()
+    // Cómo llegar y cuándo poner la alarma (deja guardadas las rutas automáticas, por eso se carga el resto después)
+    val commute = withTimeoutOrNull(25_000) { runCatching { commuteSummary(context, AppStorage(context).load(), now, refresh) }.getOrNull() }
     val data = AppStorage(context).load()
     val wear = WearState(context)
-    val now = LocalDateTime.now()
     val plan = wearPlan(data, now)
     val night = plan.mode == WearMode.NIGHT
     val out = plan.mode == WearMode.OUT
@@ -112,7 +115,10 @@ private suspend fun loadState(context: Context, refresh: Boolean): WState {
     val combo = if (out && ctx != null) comboAdvice(outfit[Slot.BASE], w.filter { g -> g.kind in allowed }, coatThicknesses, ctx) else (null to null)
 
     val lines = mutableListOf<String>()
-    wakeReminder(context, data, now)?.let { lines += it }
+    if (commute != null) {
+        alarmAdvice(context, commute, now)?.let { lines += it }
+        if (commute.needsChoice) lines += "🔀 " + tr("Hay rutas parecidas: elige una en ☰ > Próximo trayecto", "Similar routes: choose one in ☰ > Next trip", "Ähnliche Routen: wähle eine unter ☰ > Nächste Fahrt")
+    } else wakeReminder(context, data, now)?.let { lines += it }
     if (ctx != null && out) {
         if (ctx.maxRain >= data.clothing.rainAbove) {
             val rainHour = ctx.firstRainTime?.substringBefore(':')?.toIntOrNull()
@@ -147,7 +153,7 @@ private suspend fun loadState(context: Context, refresh: Boolean): WState {
     val tomorrowHead = blocksOn(data, tomorrowDate).firstOrNull()?.let { blockHeadline(data, it, tomorrowDate) } ?: "🏠 Mañana en casa"
     val tomorrow = withTimeoutOrNull(12_000) { tomorrowText(data, now) }
     val tomorrowOutfit = if (night) withTimeoutOrNull(12_000) { runCatching { tomorrowOutfitText(data, now) }.getOrNull() } else null
-    return WState(data, plan, outfit, ctx, combo, lines, incidents.ok, headline, tomorrowHead, tomorrow, tomorrowOutfit, Sensitivity.get(context),
+    return WState(data, plan, outfit, ctx, combo, lines, incidents.ok, headline, tomorrowHead, tomorrow, tomorrowOutfit, Sensitivity.get(context), commute?.short,
         now.format(DateTimeFormatter.ofPattern("HH:mm")))
 }
 
@@ -415,6 +421,7 @@ private fun WidgetContent(st: WState) {
         Spacer(GlanceModifier.height(4.dp))
         // Abajo: avisos
         Column(GlanceModifier.fillMaxWidth().defaultWeight()) {
+            st.commute?.let { Text(it, style = ts(10, true), maxLines = 1) }
             if (st.lines.isEmpty()) {
                 Text("✅ Nada que avisar", style = ts(14, true, GOOD), maxLines = 1)
                 Text(
@@ -422,7 +429,7 @@ private fun WidgetContent(st: WState) {
                     style = ts(9, c = SOFT), maxLines = 2
                 )
             } else {
-                st.lines.take(3).forEach {
+                st.lines.take(if (st.commute != null) 2 else 3).forEach {
                     Text(it, GlanceModifier.fillMaxWidth(), style = ts(9, c = if (it.startsWith("⚠") || it.startsWith("❔") || it.startsWith("⏰")) WARN else WHITE), maxLines = 2)
                 }
             }

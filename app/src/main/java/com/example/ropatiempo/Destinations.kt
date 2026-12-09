@@ -171,8 +171,18 @@ fun TodayScreen(
     var weather by remember { mutableStateOf<Map<String, Result<PlaceWeather>>>(emptyMap()) }
     var expandedId by remember(groups) { mutableStateOf("") }
     var incidents by remember { mutableStateOf<List<String>?>(null) }
+    var commuteLine by remember { mutableStateOf<String?>(null) }
     var sections by remember { mutableStateOf<List<IncidentSection>>(emptyList()) }
     var showDetail by remember { mutableStateOf(false) }
+
+    val appContext = androidx.compose.ui.platform.LocalContext.current
+    LaunchedEffect(data) {
+        commuteLine = runCatching {
+            commuteSummary(appContext, data, LocalDateTime.now())?.let { c ->
+                listOfNotNull(c.headline, alarmAdvice(appContext, c, LocalDateTime.now())).joinToString("\n")
+            }
+        }.getOrNull()
+    }
 
     // Resumen de incidencias de las próximas 24 horas (DGT, Consorcio y Cercanías)
     LaunchedEffect(data) {
@@ -254,6 +264,7 @@ fun TodayScreen(
                 onToggle = { expandedId = if (expandedId == place.id) "" else place.id }
             )
         }
+        commuteLine?.let { line -> item { Column { Spacer(Modifier.height(12.dp)); Text(line, style = MaterialTheme.typography.bodyMedium) } } }
         // 3. Incidencias: una línea de resumen y, si quieres, el detalle
         item {
             Column {
@@ -398,7 +409,30 @@ fun AddDestinationScreen(
     var query by remember { mutableStateOf("") }
     var results by remember { mutableStateOf<List<PlaceResult>>(emptyList()) }
     var searchMessage by remember { mutableStateOf<String?>(null) }
+    var pending by remember { mutableStateOf<Place?>(null) }
     val scope = rememberCoroutineScope()
+
+    // Al añadir un destino se pregunta cómo vas
+    pending?.let { place ->
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { },
+            title = { Text(tr("¿Cómo vas a ${place.name}?", "How do you get to ${place.name}?", "Wie kommst du nach ${place.name}?")) },
+            text = {
+                Column {
+                    Text(tr("Con esto calculo a qué hora salir y cuándo poner la alarma.", "With this I work out when to leave and when to set the alarm.", "Damit berechne ich, wann du losgehen und den Wecker stellen sollst."))
+                    TravelMode.values().forEach { m ->
+                        TextButton(onClick = {
+                            val d = if (data.places.any { it.id == place.id }) data else data.copy(places = data.places + place)
+                            onChange(d.copy(commute = d.commute.copy(modes = d.commute.modes + (place.id to m.name))))
+                            pending = null
+                            onPicked(place)
+                        }) { Text("${m.emoji} ${m.label}") }
+                    }
+                }
+            },
+            confirmButton = { }
+        )
+    }
 
     Column(modifier.padding(16.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -434,12 +468,11 @@ fun AddDestinationScreen(
                 val existing = data.places.firstOrNull {
                     it.name == r.place.name && abs(it.lat - r.place.lat) < 0.05
                 }
-                if (existing == null) {
-                    onChange(data.copy(places = data.places + r.place))
-                }
                 results = emptyList()
                 query = ""
-                onPicked(existing ?: r.place)
+                val place = existing ?: r.place
+                if (existing != null && data.commute.modes.containsKey(existing.id)) onPicked(existing)
+                else pending = place
             }) { Text(r.description) }
         }
     }

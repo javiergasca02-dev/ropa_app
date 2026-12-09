@@ -133,7 +133,8 @@ suspend fun DayPlan.toNotificationText(data: AppData, from: LocalDateTime): Stri
     val lines = toText().lines()
     val last = lines.last()
     val to = from.toLocalDate().plusDays(1).atStartOfDay()
-    val extra = runCatching { incidentLines(data, from, to) }.getOrDefault(emptyList())
+    val commute = ropaContext?.let { c -> runCatching { commuteSummary(c, data, from)?.let { listOf(it.headline) + listOfNotNull(alarmAdvice(c, it, from)) } }.getOrNull() }.orEmpty()
+    val extra = commute + runCatching { incidentLines(data, from, to) }.getOrDefault(emptyList())
     val lastLine = if (extra.any { it.startsWith("⚠") }) "$last · ⚠ hay incidencias" else last
     return (lines.dropLast(1) + extra + lastLine).joinToString("\n")
 }

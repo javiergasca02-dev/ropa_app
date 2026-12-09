@@ -94,13 +94,13 @@ private fun parseTrips(arr: JSONArray?): List<TransitTrip> {
 }
 
 // Pide las mejores conexiones entre dos puntos para una hora de salida
-suspend fun transitSearch(from: Place, to: Place, departure: LocalDateTime): List<TransitTrip> = withContext(Dispatchers.IO) {
+suspend fun transitSearch(from: Place, to: Place, departure: LocalDateTime, arriveBy: Boolean = false, max: Int = 5): List<TransitTrip> = withContext(Dispatchers.IO) {
     val whenUtc = departure.atZone(ZoneId.systemDefault()).withZoneSameInstant(ZoneOffset.UTC)
         .format(DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss'Z'"))
     var last = "sin respuesta"
     for (v in TRANSITOUS) {
         val url = "https://api.transitous.org/api/$v/plan?fromPlace=${from.lat},${from.lon}&toPlace=${to.lat},${to.lon}" +
-            "&time=$whenUtc&arriveBy=false&numItineraries=5&detailedTransfers=false"
+            "&time=$whenUtc&arriveBy=$arriveBy&numItineraries=${if (arriveBy) 10 else 5}&detailedTransfers=false"
         val c = URL(url).openConnection() as HttpURLConnection
         try {
             c.connectTimeout = 15000; c.readTimeout = 40000
@@ -115,8 +115,8 @@ suspend fun transitSearch(from: Place, to: Place, departure: LocalDateTime): Lis
             return@withContext trips
                 .filter { it.legs.any { l -> !l.isWalk } }       // solo con transporte público
                 .distinctBy { it.start to it.end }
-                .sortedBy { it.end }
-                .take(5)
+                .let { l -> if (arriveBy) l.sortedByDescending { it.end } else l.sortedBy { it.end } }
+                .take(max)
         } catch (e: Exception) {
             last = e.message ?: e.javaClass.simpleName
         } finally { c.disconnect() }

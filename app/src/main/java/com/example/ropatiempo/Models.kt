@@ -64,7 +64,20 @@ data class AppData(
     val transports: List<Transport> = emptyList(),   // (antiguo) transportes sueltos
     val routes: List<Route> = emptyList(),
     val favorites: List<Transport> = emptyList(),    // transportes y líneas que sueles usar
-    val wardrobe: List<Garment> = emptyList()        // Mi armario
+    val wardrobe: List<Garment> = emptyList(),       // Mi armario
+    val commute: CommuteSettings = CommuteSettings()
+)
+
+// Cómo vas a cada destino y cuánto tiempo necesitas para prepararte
+enum class TravelMode(val emoji: String, val label: String) {
+    CAR("🚗", "Coche"), TRANSIT("🚇", "Transporte público"), OTHER("🚶", "A pie / bici / moto")
+}
+
+data class CommuteSettings(
+    val modes: Map<String, String> = emptyMap(),      // destino → TravelMode
+    val choices: Map<String, String> = emptyMap(),    // destino → ruta de transporte público elegida
+    val prepMinutes: Int = 30,                        // desde que suena la alarma hasta que sales de casa
+    val marginMinutes: Int = 10                       // llegar con este margen antes de la hora
 )
 
 fun ClothingSettings.endHourFor(date: LocalDate): Int =
