@@ -24,6 +24,18 @@ Pendiente: traducir el resto de textos.
 - La notificación pasa a ser opcional (desactivada por defecto).
 Pendiente: simplificar el widget y la app.
 
+## [1.0.0] - 2026-12-10
+Primera versión completa.
+- Widget por momentos: salir (ropa del sitio y de la vuelta), casa (ropa cómoda, sin abrigo) y dormir (pijama a rayas, gorrito y osito). Cambia justo a su hora (actualización programada) y el pijama se quita con tu hora de despertarte o con tu primera alarma del reloj.
+- Botones grandes "Pasé frío / Pasé calor" (20 % del alto) encima de los avisos, y contador en el widget con el ajuste personal ("Ajuste personal: -3° a la sensación"). Se restablece en Configuración > Ropa.
+- Ropa de mañana por la noche, avisos de frío/calor y paraguas a la vuelta, caras con frío y calor.
+- Incidencias: bajo el resumen, tres secciones (🚆 Cercanías, 🚌 Bus, 🚗 Coche; 🚇 solo si tienes metro o tranvía en tus rutas) con lo comprobado de verdad: avisos, "no se pudo comprobar" o sin incidencias. Cercanías solo en tu sentido.
+- Aviso "no tienes alarma para despertarte" cuando falta, con hora de despertarse opcional entre semana y fin de semana.
+- Mini guía en la app (menú ☰ > Guía rápida) en tres idiomas.
+- Español, inglés y alemán en toda la app, el widget y la notificación.
+- Sin chaleco, sin fotos de ropa, colores opcionales.
+Pendiente: traducir con detalle algunas frases dinámicas; limpiar campos antiguos del modelo; probar a fondo en más móviles.
+
 ## [0.6.0] - 2026-12-09
 Más inteligencia en el widget e idiomas.
 - Idiomas: toda la interfaz, el widget y la notificación se pueden ver en español, inglés y alemán (traducción por frases, ver Glossary.kt). Las fechas y los días salen en el idioma elegido.

@@ -123,3 +123,10 @@ Convenciones: textos de la app en español; Compose Material 3; datos meteoroló
 - OUT incluye la hora de la vuelta (to = fin del tramo + 1 h) y avisa de más frío/calor a la vuelta y paraguas para la vuelta.
 - tomorrowOutfitText: ropa de mañana por la noche. Caras g_cara_frio / g_cara_calor.
 - Cercanías por sentido: cercaniasWanted / wantedHeadsigns usan las paradas del horario de Renfe (prefs "seqs").
+
+11. v1.0.0
+- IncidentReport.sections (NotifyIncidents.kt): 🚆 Cercanías, 🚌 Bus, 🚗 Coche (+ 🚇 si hay); se muestran bajo el resumen de Incidencias en Destinations.kt.
+- WidgetTick (WearWidget.kt) programa la actualización en nextTransition(); el pijama se quita con wakeHour definida, o con la primera alarma del reloj (alarmTimeOn), o 2 h antes de salir.
+- Guide.kt: mini guía (menú ☰ > Guía rápida). garmentName(): nombres de prenda por idioma.
+- Contador de sensibilidad en el widget (WState.sens). Botones FeelButton grandes.
+- Versiones: tools/publicar.sh X.Y.Z (añadir antes la sección al CHANGELOG); release.yml crea la Release.
