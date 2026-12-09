@@ -3,7 +3,7 @@ package com.example.ropatiempo
 import android.app.AlarmManager
 import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.Button
-import androidx.compose.material3.Text
+import com.example.ropatiempo.LText as Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -15,8 +15,8 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
-private val clockFormat =
-    DateTimeFormatter.ofPattern("EEEE d MMM, HH:mm", Locale.forLanguageTag("es-ES"))
+private val clockFormat get() =
+    DateTimeFormatter.ofPattern("EEEE d MMM, HH:mm", L.locale())
 
 @Composable
 fun ClockAlarmInfo() {

@@ -35,12 +35,17 @@ import androidx.glance.layout.padding
 import androidx.glance.layout.size
 import androidx.glance.layout.width
 import androidx.glance.text.FontWeight
-import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
 import androidx.glance.unit.ColorProvider
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 import kotlinx.coroutines.withTimeoutOrNull
+
+// Text de Glance que traduce solo
+@Composable
+private fun Text(text: String, modifier: GlanceModifier = GlanceModifier, style: TextStyle? = null, maxLines: Int = Int.MAX_VALUE) {
+    androidx.glance.text.Text(T(text), modifier, style, maxLines)
+}
 
 private val SlotKey = ActionParameters.Key<String>("slot")
 private val IdKey = ActionParameters.Key<String>("id")
@@ -65,7 +70,7 @@ private class WState(
 private fun blockHeadline(data: AppData, block: ScheduleBlock, date: java.time.LocalDate): String {
     val place = placeAt(data, date, block.fromHour).name
     val kind = when (block.kind) { PlaceKind.TRABAJO -> "Trabajo"; PlaceKind.DEPORTE -> "Monte"; else -> "Ocio" }
-    return "${block.kind.emoji} $kind $place, de ${block.fromHour} a ${block.toHour} h"
+    return "${block.kind.emoji} ${T(kind)} $place, " + tr("de ${block.fromHour} a ${block.toHour} h", "${block.fromHour} to ${block.toHour}", "von ${block.fromHour} bis ${block.toHour} Uhr")
 }
 
 private fun cachedIncidents(context: Context): Pair<Long, IncidentReport> {
@@ -148,6 +153,7 @@ class WearWidget : GlanceAppWidget() {
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         // Al refrescar por completo (alarma o toque en la cabecera) se vuelven a consultar las incidencias
+        L.load(context)
         val full = WidgetFlags.forceRefresh
         WidgetFlags.forceRefresh = false
         val st = loadState(context, full)

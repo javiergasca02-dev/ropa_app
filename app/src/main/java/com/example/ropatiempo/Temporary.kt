@@ -12,7 +12,7 @@ import androidx.compose.material3.DateRangePicker
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
+import com.example.ropatiempo.LText as Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberDateRangePickerState
 import androidx.compose.runtime.Composable
@@ -29,7 +29,7 @@ import java.time.format.DateTimeFormatter
 import java.util.Locale
 import java.util.UUID
 
-private val dateFormat = DateTimeFormatter.ofPattern("d MMM yyyy", Locale.forLanguageTag("es-ES"))
+private val dateFormat get() = DateTimeFormatter.ofPattern("d MMM yyyy", L.locale())
 
 fun formatRange(start: LocalDate, end: LocalDate): String =
     if (start == end) start.format(dateFormat)

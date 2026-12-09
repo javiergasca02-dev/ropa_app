@@ -7,7 +7,7 @@ import android.provider.Settings
 import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
+import com.example.ropatiempo.LText as Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -17,7 +17,7 @@ import androidx.compose.ui.platform.LocalContext
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
-private val fmt = DateTimeFormatter.ofPattern("EEEE d MMM, HH:mm", Locale.forLanguageTag("es-ES"))
+private val fmt get() = DateTimeFormatter.ofPattern("EEEE d MMM, HH:mm", L.locale())
 
 // Estado del aviso automático y permiso de alarmas exactas
 @Composable

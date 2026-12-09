@@ -8,7 +8,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
+import com.example.ropatiempo.LText as Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -122,7 +122,7 @@ private fun rangeText(min: Double, max: Double): String {
 fun SegmentCard(seg: Segment) {
     var expanded by remember { mutableStateOf(false) }
     val dayMark = if (seg.isTomorrow) {
-        " (" + seg.date.dayOfWeek.getDisplayName(TextStyle.SHORT, Locale.forLanguageTag("es-ES")) + ")"
+        " (" + seg.date.dayOfWeek.getDisplayName(TextStyle.SHORT, L.locale()) + ")"
     } else ""
 
     Column(

@@ -23,7 +23,7 @@ private fun hm(t: LocalDateTime) = "${t.hour}:${t.minute.toString().padStart(2, 
 
 fun TripCheck.describeTrip(today: LocalDate? = null): String {
     val day = if (today != null && time.toLocalDate() != today) {
-        " (" + time.dayOfWeek.getDisplayName(TextStyle.SHORT, Locale.forLanguageTag("es-ES")) + ")"
+        " (" + time.dayOfWeek.getDisplayName(TextStyle.SHORT, L.locale()) + ")"
     } else ""
     val what = if (isReturn) "Vuelta de ${place.name}" else "Ida a ${place.name}"
     val head = "$what ${hm(time)}$day en ${transport.displayName()}"

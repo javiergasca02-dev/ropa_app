@@ -10,7 +10,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
+import com.example.ropatiempo.LText as Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -74,7 +74,7 @@ fun TripScreen(data: AppData, modifier: Modifier = Modifier) {
             else -> {
                 val t = i.trip
                 val day = if (t.time.toLocalDate() == LocalDateTime.now().toLocalDate()) "hoy"
-                else t.time.dayOfWeek.getDisplayName(TextStyle.FULL, Locale.forLanguageTag("es-ES"))
+                else t.time.dayOfWeek.getDisplayName(TextStyle.FULL, L.locale())
                 Text("${t.from.name} → ${t.to.name}", style = MaterialTheme.typography.titleLarge)
                 Text("Salida prevista: $day a las ${t.time.format(hhmm)}")
                 Spacer(Modifier.height(12.dp))

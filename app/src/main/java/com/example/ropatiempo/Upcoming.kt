@@ -31,7 +31,7 @@ private fun hourLabel(dt: LocalDateTime, today: LocalDate): String {
     if (dt.hour == 0 && dt.toLocalDate() == today.plusDays(1)) return "24:00"
     val base = "${dt.hour}:00"
     return if (dt.toLocalDate() == today) base
-    else "$base (${dt.dayOfWeek.getDisplayName(TextStyle.SHORT, Locale.forLanguageTag("es-ES"))})"
+    else "$base (${dt.dayOfWeek.getDisplayName(TextStyle.SHORT, L.locale())})"
 }
 
 // Texto del periodo: "ahora–16:00", "7:00–24:00"...
