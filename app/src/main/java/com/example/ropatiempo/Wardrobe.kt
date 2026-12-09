@@ -390,7 +390,7 @@ fun garmentName(kind: GarmentKind, th: Thickness?, capital: Boolean = false): St
 
 private fun comboText(c: Combo): String {
     val u = c.upper?.let { garmentName(it.kind, it.thickness) } ?: "sin capa"
-    val k = c.coat?.let { garmentName(GarmentKind.ABRIGO, it.thickness) } ?: "sin abrigo"
+    val k = c.coat?.let { garmentName(GarmentKind.ABRIGO, it) } ?: "sin abrigo"
     return "$u + $k"
 }
 
