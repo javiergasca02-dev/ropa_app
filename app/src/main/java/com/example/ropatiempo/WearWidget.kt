@@ -222,7 +222,7 @@ private fun Avatar(o: Map<Slot, Garment?>, k: Float) {
             if (legs != null) Pic(legs.kind.iconRes, tintOf(legs)!!, sc(58, k))
         }
         Box(GlanceModifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) { Pic(R.drawable.g_head, SKIN, sc(34, k)) }
-        Box(GlanceModifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) { Pic(R.drawable.g_cara, DARK, sc(34, k)) }
+        Box(GlanceModifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) { PicRaw(R.drawable.g_cara, sc(34, k)) }
         Box(GlanceModifier.fillMaxSize().padding(top = sc(10, k).dp), contentAlignment = Alignment.TopCenter) {
             o[Slot.BASE]?.let { Pic(it.kind.iconRes, tintOf(it)!!, sc(62, k)) }
         }
@@ -242,7 +242,7 @@ private fun AvatarNight(k: Float) {
         Box(GlanceModifier.fillMaxSize().padding(bottom = sc(8, k).dp), contentAlignment = Alignment.BottomCenter) { PicRaw(R.drawable.g_pijama_legs, sc(66, k)) }
         Box(GlanceModifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) { Pic(R.drawable.g_head, SKIN, sc(34, k)) }
         Box(GlanceModifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) { PicRaw(R.drawable.g_gorro, sc(34, k)) }
-        Box(GlanceModifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) { Pic(R.drawable.g_cara, DARK, sc(34, k)) }
+        Box(GlanceModifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) { PicRaw(R.drawable.g_cara, sc(34, k)) }
         Box(GlanceModifier.fillMaxSize().padding(top = sc(10, k).dp), contentAlignment = Alignment.TopCenter) { PicRaw(R.drawable.g_pijama_top, sc(66, k)) }
         Box(GlanceModifier.fillMaxSize().padding(top = sc(58, k).dp), contentAlignment = Alignment.TopEnd) { PicRaw(R.drawable.g_osito, sc(30, k)) }
     }
