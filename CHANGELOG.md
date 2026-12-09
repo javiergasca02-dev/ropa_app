@@ -24,6 +24,17 @@ Pendiente: traducir el resto de textos.
 - La notificación pasa a ser opcional (desactivada por defecto).
 Pendiente: simplificar el widget y la app.
 
+## [0.5.0] - 2026-12-09
+El widget sigue la rutina del día.
+- Tres momentos: SALIR (desde 2 h antes del tramo del horario hasta que termina: ropa para ese sitio y esas horas, con abrigo), CASA (ropa cómoda, sin abrigo, con el tiempo de casa) y DORMIR (a partir de las 20:00 por defecto: pijama a rayas, gorrito y osito).
+- Por la mañana el muñeco pasa de pijama a la ropa del día a la hora de despertarte (o 2 h antes de salir). Al terminar el tramo vuelve a ropa de casa.
+- El widget muestra el tiempo del resto del día y el de mañana (con el primer sitio al que vas).
+- Aviso "⏰ No tienes alarma para despertarte" si no hay ninguna alarma del reloj antes de salir (o antes de la hora de despertarse definida). Con alarma puesta no sale.
+- Nuevos ajustes en Configuración > Ropa: hora del pijama, hora de despertarse entre semana y en fin de semana (sin definir por defecto).
+- Chaleco eliminado de toda la app.
+- Publicación de versiones arreglada: GitHub crea la etiqueta y la Release con el APK al subir una versión.
+Pendiente: probar los tres momentos en el móvil; traducir el resto de textos a en/de; limpiar campos antiguos del modelo; Cercanías solo en tu sentido; ajuste de sensibilidad personal.
+
 ## [0.4.1] - 2026-12-09
 Widget rehecho según lo pedido.
 - El muñeco ocupa todo el alto (menos la franja de avisos) y tiene carita sonriente; se ve vestido con lo de hoy, jersey fino o grueso incluido.

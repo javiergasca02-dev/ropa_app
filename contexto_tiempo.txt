@@ -110,3 +110,9 @@ Resuelto: no habrá app aparte; es la pantalla "Próximo trayecto" (TripScreen.k
 ----------------------------------
 1) Leer este archivo y el repo (git pull). 2) Preguntar a Pedro qué ha probado y qué falla. 3) Corregir con tools/comprobar.sh hasta que compile en Actions. 4) Mantener este archivo actualizado cada 10-15 mensajes y al cerrar cada fase (sección 3 = archivos y estado, sección 6 = pendientes).
 Convenciones: textos de la app en español; Compose Material 3; datos meteorológicos de Open-Meteo; nunca bloquear la interfaz con red (usar corrutinas y tiempos máximos); respetar atribución de Renfe.
+
+9. WIDGET POR MOMENTOS (v0.5.0)
+- WearMode (Wardrobe.kt, wearPlan): OUT (desde 2 h antes del primer tramo que queda hasta que acaba; tiempo del sitio y las horas del tramo; con abrigo), HOME (ropa cómoda: camiseta, chándal/corto, sudadera si hace falta, sin abrigo ni zapatos), NIGHT (desde ClothingSettings.pajamaHour=20 hasta la hora de despertarse, o 2 h antes del primer tramo, o las 8; pijama a rayas, gorrito y osito, dibujos con colores propios g_pijama_*, g_gorro, g_osito).
+- El muñeco se monta solo cada vez que cambia la clave del plan (WearState.ensureDefaults).
+- Info del widget: resto de hoy y mañana (tomorrowText), aviso de alarma (wakeReminder usa AlarmManager.nextAlarmClock; hora de despertarse opcional entre semana/fin de semana, sin definir por defecto).
+- Chaleco eliminado. Versiones: publicar.sh sube main y release.yml crea etiqueta+Release.
