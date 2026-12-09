@@ -54,7 +54,8 @@ data class AppData(
     val notify: NotifySettings = NotifySettings(),
     val transports: List<Transport> = emptyList(),   // (antiguo) transportes sueltos
     val routes: List<Route> = emptyList(),
-    val favorites: List<Transport> = emptyList()     // transportes y líneas que sueles usar
+    val favorites: List<Transport> = emptyList(),    // transportes y líneas que sueles usar
+    val wardrobe: List<Garment> = emptyList()        // Mi armario
 )
 
 // Una ruta de un lugar a otro, formada por uno o varios tramos de transporte

@@ -78,6 +78,10 @@ class AppStorage(context: Context) {
         put("favorites", JSONArray(d.favorites.map { t ->
             JSONObject().put("id", t.id).put("type", t.type.name).put("line", t.line)
         }))
+        put("wardrobe", JSONArray(d.wardrobe.map { g ->
+            JSONObject().put("id", g.id).put("name", g.name).put("category", g.category.name)
+                .put("color", g.color).put("warmth", g.warmth).put("waterproof", g.waterproof)
+        }))
     }
 
     private fun fromJson(j: JSONObject) = AppData(
@@ -157,6 +161,15 @@ class AppStorage(context: Context) {
                     it.getString("id"),
                     TransportType.valueOf(it.getString("type")),
                     it.optString("line", "")
+                )
+            }.getOrNull()
+        } ?: emptyList()).filterNotNull(),
+        wardrobe = (j.optJSONArray("wardrobe")?.mapObjects {
+            runCatching {
+                Garment(
+                    it.getString("id"), it.getString("name"),
+                    GarmentCategory.valueOf(it.getString("category")),
+                    it.getInt("color"), it.optInt("warmth", 3), it.optBoolean("waterproof", false)
                 )
             }.getOrNull()
         } ?: emptyList()).filterNotNull()

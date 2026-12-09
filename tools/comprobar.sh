@@ -13,10 +13,10 @@ SHA=$(git rev-parse HEAD)
 REPO=javiergasca02-dev/ropa_app
 for i in $(seq 1 55); do
   sleep 10
-  r=$(curl -s "https://raw.githubusercontent.com/$REPO/ci-log/estado.txt?x=$RANDOM" || true)
+  r=$(curl -s -H "Accept: application/vnd.github.raw" "https://api.github.com/repos/$REPO/contents/estado.txt?ref=ci-log" || true)
   case "$r" in
     *$SHA*) echo "RESULTADO: $r"
-      curl -s "https://raw.githubusercontent.com/$REPO/ci-log/errores.txt?x=$RANDOM" | head -${2:-60}
+      curl -s -H "Accept: application/vnd.github.raw" "https://api.github.com/repos/$REPO/contents/errores.txt?ref=ci-log" | head -${2:-60}
       exit 0;;
   esac
 done
