@@ -116,3 +116,10 @@ Convenciones: textos de la app en español; Compose Material 3; datos meteoroló
 - El muñeco se monta solo cada vez que cambia la clave del plan (WearState.ensureDefaults).
 - Info del widget: resto de hoy y mañana (tomorrowText), aviso de alarma (wakeReminder usa AlarmManager.nextAlarmClock; hora de despertarse opcional entre semana/fin de semana, sin definir por defecto).
 - Chaleco eliminado. Versiones: publicar.sh sube main y release.yml crea etiqueta+Release.
+
+10. v0.6.0
+- Idiomas: Language.kt (T(es) traduce por frases con Glossary.kt; LText sustituye a Text de Material en toda la app mediante "import ... LText as Text"; el widget tiene su propio Text que traduce; Notifier traduce el texto). Para añadir una frase: nueva línea en Glossary.kt (es, en, de).
+- Sensibilidad personal: object Sensitivity (prefs ropatiempo_outfit "sens"), se aplica en planContext. Botones "Pasé frío/calor" en el widget (FeelCallback).
+- OUT incluye la hora de la vuelta (to = fin del tramo + 1 h) y avisa de más frío/calor a la vuelta y paraguas para la vuelta.
+- tomorrowOutfitText: ropa de mañana por la noche. Caras g_cara_frio / g_cara_calor.
+- Cercanías por sentido: cercaniasWanted / wantedHeadsigns usan las paradas del horario de Renfe (prefs "seqs").

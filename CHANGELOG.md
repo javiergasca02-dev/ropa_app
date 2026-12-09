@@ -24,6 +24,16 @@ Pendiente: traducir el resto de textos.
 - La notificación pasa a ser opcional (desactivada por defecto).
 Pendiente: simplificar el widget y la app.
 
+## [0.6.0] - 2026-12-09
+Más inteligencia en el widget e idiomas.
+- Idiomas: toda la interfaz, el widget y la notificación se pueden ver en español, inglés y alemán (traducción por frases, ver Glossary.kt). Las fechas y los días salen en el idioma elegido.
+- La ventana de tiempo de "salir" incluye la hora de después del tramo (la vuelta): el widget avisa si a la vuelta hará más frío o calor y si el paraguas es para la vuelta.
+- "Pasé frío / pasé calor" en el widget (en casa y de noche): corrige tu sensibilidad (hasta ±6°) y recalcula la ropa. Se restablece en Configuración > Ropa.
+- Por la noche, el widget dice qué ropa te tocará mañana (p. ej. "polo + jersey grueso + abrigo fino").
+- La carita del muñeco cambia: tiritando con frío (sensación de 5° o menos), con sudor con calor (28° o más).
+- Cercanías: solo se muestran los trenes en tu sentido (se deduce de las paradas del horario de Renfe y de tus lugares). La primera vez se vuelve a descargar el horario (~16 MB).
+Pendiente: probar todo en el móvil; afinar traducciones (algunas frases dinámicas pueden quedar a medias); limpiar campos antiguos del modelo.
+
 ## [0.5.0] - 2026-12-09
 El widget sigue la rutina del día.
 - Tres momentos: SALIR (desde 2 h antes del tramo del horario hasta que termina: ropa para ese sitio y esas horas, con abrigo), CASA (ropa cómoda, sin abrigo, con el tiempo de casa) y DORMIR (a partir de las 20:00 por defecto: pijama a rayas, gorrito y osito).
