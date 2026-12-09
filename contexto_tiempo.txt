@@ -1,4 +1,4 @@
-CONTEXTO DEL PROYECTO RopaTiempo  (actualizado 9 dic 2026)
+CONTEXTO DEL PROYECTO RopaTiempo  (actualizado 9 dic 2026, noche)
 =========================================================
 Para continuar en un chat nuevo: pega este archivo (o dile a Claude que lo lea del repo) y di por dónde seguir.
 Última actualización: al reconstruir la app desde cero en el repo (primera sesión con acceso a GitHub).
@@ -72,23 +72,27 @@ Pantallas
 - Ideas pendientes: más siluetas (chaleco, gorro, bufanda, guantes, chubasquero largo), colores personalizados (rueda de color), orden manual de abrigos, recomendar pantalón y calzado por temperatura/lluvia, widget con distintos tamaños, mostrar el widget en la notificación de la mañana ("lleva el forro X con el abrigo Y").
 - Pendiente de comprobar en el móvil real: el widget (primer uso), el diálogo de añadir prenda y que el widget se actualiza al marcar prendas en la app.
 
-6. PENDIENTES DEL PLAN ANTERIOR (en este orden)
------------------------------------------------
- 1. Probar todo en el móvil tras reconstruir (asistente, rutas, notificación con la alarma real). Ninguna parte reconstruida ha sido probada por Pedro todavía; el código se recuperó de lo ya probado, excepto lo marcado como reescrito: Models, Recommendation, Trips (ahora basado en rutas), Favorites, Geocoding (calles), AutoRoute, WakeScheduler/Receivers/AlarmUi (fallback inexacto), armario y widget.
- 2. Limpieza: quitar botones de prueba (mantener el enlace al Consorcio), quitar campos sin uso del modelo (transports, preferredId, backupId).
- 3. Punto 5: búsqueda de rutas en transporte público (versión simple por estaciones; mirar datos del Consorcio/Metro).
- 4. Punto 6: idiomas es/en/de elegidos con banderas al instalar.
- 5. Punto 7: icono de la app y cambio de nombre.
- 6. Resaltar en Cercanías solo el sentido que le toca al usuario según origen y destino de la ruta.
- 7. Prueba real de la alarma con el reloj del móvil.
+6. HECHO EL 9 DIC (SEGUNDA TANDA) Y PENDIENTES
+----------------------------------------------
+Hecho y compilando (sin probar en móvil):
+- Hora final por tipo de día: ClothingSettings.weekdayEndHour=21 (entre semana) y dayEndHour=22 (fin de semana); endHourFor(date) en Models.kt; se editan en Configuración > Ropa. Pedro dijo que entre semana basta con recomendar hasta las 21 h.
+- Margen de cálculo antes de la alarma: 5 min con alarma exacta, 20 min sin permiso (decisión confirmada por Pedro).
+- Segunda "app" = pantalla dentro de RopaTiempo (decisión de Pedro): TripScreen.kt, Screen.TRIP, atajo "Trayecto ›" en Incidencias de la principal. Muestra próximo cambio de destino (48 h), llegada estimada en coche (OSRM, sin tráfico), tiempo en destino, lluvia del trayecto, incidencias y botón de navegación.
+- Transporte público por estaciones: Transit.kt, Screen.TRANSIT (Configuración > Transporte público). Estaciones cercanas (1,5 km) de OpenStreetMap vía Overpass, líneas comunes sin transbordo, botón para añadir la ruta. Limitación: depende de que OSM tenga las etiquetas de línea; no calcula transbordos.
+- Idiomas es/en/de: Language.kt (Lang, L, tr(es,en,de), LanguageChooser con banderas al primer arranque, LanguageSwitcher en Ajustes avanzados). SOLO están traducidos los títulos de pantallas, el menú de Configuración y las cabeceras de la principal. El resto de textos (asistente, notificación, armario, etc.) sigue en español: pendiente ir sustituyendo textos por tr(...).
+- Icono adaptable (camiseta blanca + sol sobre azul) y nombre "¿Qué me pongo?" (string app_name; cambiable en res/values/strings.xml).
+- Limpieza parcial: quitados de Ajustes avanzados los botones de prueba de Consorcio, DGT y rutas (se mantiene el enlace "Ver la página del Consorcio", la prueba de notificación y el diagnóstico de alarmas).
+Pendiente:
+ 1. Probar todo en el móvil y corregir lo que falle (Pedro aún no ha probado la reconstrucción).
+ 2. Traducir el resto de textos a en/de.
+ 3. Quitar campos antiguos del modelo (AppData.transports, ScheduleBlock.preferredId/backupId, legacyTransport) cuando se confirme que nada los usa.
+ 4. Resaltar en Cercanías solo el sentido que toca según origen/destino de la ruta.
+ 5. Armario: ver sección 5 (fotos de Pedro, más prendas, calzado/pantalón por temperatura).
+ 6. Prueba real de la alarma con el reloj del móvil.
 
-7. SEGUNDA APP (pendiente de decidir)
--------------------------------------
-Objetivo: mostrar incidencias y tiempo estimado de llegada en coche al próximo destino, etc. Ya existe en esta app: OSRM (osrmRoute da distancia y duración sin tráfico), DGT, Consorcio, Cercanías. Decisión abierta: dónde vive.
-  Opción A (recomendada): un módulo nuevo ":incidencias" en este mismo repo, con otro applicationId (com.example.ropatiempo.incidencias), compartiendo el código común. Ventaja: un solo repo y una sola compilación en Actions. Inconveniente: cada app guarda sus datos aparte (SharedPreferences por app), así que habría que crear un módulo de librería ":core" con los modelos y la lógica y una forma de compartir configuración (exportar/importar o ContentProvider).
-  Opción B: repo nuevo. Más limpio pero duplica código.
-  Opción C: no hacer una segunda app y sí un widget/pantalla "Trayecto" dentro de RopaTiempo (más simple, comparte datos).
-Pedro aún no ha elegido; preguntarle al empezar esta parte.
+7. SEGUNDA APP
+-------------
+Resuelto: no habrá app aparte; es la pantalla "Próximo trayecto" (TripScreen.kt). Si más adelante se quiere un widget de trayecto, partir de esa pantalla.
 
 8. CÓMO CONTINUAR EN UN CHAT NUEVO
 ----------------------------------
