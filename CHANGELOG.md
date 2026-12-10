@@ -24,6 +24,15 @@ Pendiente: traducir el resto de textos.
 - La notificación pasa a ser opcional (desactivada por defecto).
 Pendiente: simplificar el widget y la app.
 
+## [1.3.2] - 2026-12-10
+Widget reorganizado y capas siempre visibles.
+- Con abrigo, el muñeco lleva siempre jersey, forro o sudadera debajo (antes podía salir solo polo + abrigo).
+- Arriba, a todo el ancho: dónde estás hoy y su tiempo, y a la derecha el de mañana.
+- Debajo del muñeco: resumen «base + capa + abrigo» con los mismos colores del muñeco y la palabra FINO (azul) o GRUESO (naranja) bien visible. Tocar una prenda pasa a la siguiente opción.
+- Las prendas gruesas se dibujan bastante más grandes y oscuras que las finas (jersey, forro, sudadera y abrigo).
+- Debajo: salida, alarma, incidencias y demás avisos.
+Pendiente: verlo en el widget real; el atuendo guardado se recalcula una vez.
+
 ## [1.3.1] - 2026-12-10
 Muñeco del widget rehecho.
 - Pelo marrón, orejas y cuello; cabeza más grande.
