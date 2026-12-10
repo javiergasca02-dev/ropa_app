@@ -74,7 +74,7 @@ fun TripScreen(data: AppData, update: (AppData) -> Unit, modifier: Modifier = Mo
     fun setMode(dest: Place, m: TravelMode) =
         update(data.copy(commute = data.commute.copy(modes = data.commute.modes + (dest.id to m.name))))
 
-    Column(modifier.verticalScroll(rememberScrollState()).padding(16.dp)) {
+    Column(modifier.verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp)) {
         val i = info
         when {
             loading || i == null -> Text("Calculando el próximo trayecto…")
@@ -94,28 +94,30 @@ fun TripScreen(data: AppData, update: (AppData) -> Unit, modifier: Modifier = Mo
                     val day = if (p.start.toLocalDate() == LocalDateTime.now().toLocalDate()) "hoy"
                     else p.start.dayOfWeek.getDisplayName(TextStyle.FULL, L.locale())
                     Text("${p.home.name} → ${p.dest.name}", style = MaterialTheme.typography.titleLarge)
-                    Text("Tienes que estar $day a las ${p.start.format(hhmm)} (llegada con ${data.commute.marginMinutes} min de margen: ${p.arrive.format(hhmm)})")
+                    Text("Tienes que estar $day a las ${p.start.format(hhmm)} (llegada con ${data.commute.marginMinutes} min de margen: ${p.arrive.format(hhmm)})", style = MaterialTheme.typography.bodyMedium)
                     ModeChips(data, p.dest, ::setMode)
                     Spacer(Modifier.height(8.dp))
-                    Text("🚪 Sal de casa a las ${p.leave.format(hhmm)}", style = MaterialTheme.typography.titleMedium)
-                    Text("⏰ Pon la alarma a las ${p.wake.format(hhmm)} (${p.prep} min para prepararte)", style = MaterialTheme.typography.titleMedium)
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("Preparación solo ese día:")
-                        TextButton(onClick = { PrepOverride.set(context, p.start.toLocalDate(), (p.prep - 5).coerceAtLeast(0)); reload++ }) { Text("−5") }
-                        Text("${p.prep} min")
-                        TextButton(onClick = { PrepOverride.set(context, p.start.toLocalDate(), p.prep + 5); reload++ }) { Text("+5") }
+                    Spacer(Modifier.height(4.dp))
+                    androidx.compose.material3.Card(
+                        modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
+                        colors = androidx.compose.material3.CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)
+                    ) {
+                        Column(Modifier.padding(16.dp)) {
+                            Text("🚪 Sal de casa a las ${p.leave.format(hhmm)}", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onPrimaryContainer)
+                            Text("⏰ Pon la alarma a las ${p.wake.format(hhmm)}", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onPrimaryContainer)
+                            Text("Llegas sobre las ${(p.chosen?.trip?.end ?: p.leave.plusMinutes(p.minutes.toLong())).format(hhmm)}", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onPrimaryContainer)
+                        }
                     }
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("Preparación habitual:")
-                        TextButton(onClick = { update(data.copy(commute = data.commute.copy(prepMinutes = (data.commute.prepMinutes - 5).coerceAtLeast(0)))) }) { Text("−5") }
-                        Text("${data.commute.prepMinutes} min")
-                        TextButton(onClick = { update(data.copy(commute = data.commute.copy(prepMinutes = data.commute.prepMinutes + 5))) }) { Text("+5") }
-                    }
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("Margen de llegada:")
-                        TextButton(onClick = { update(data.copy(commute = data.commute.copy(marginMinutes = (data.commute.marginMinutes - 5).coerceAtLeast(0)))) }) { Text("−5") }
-                        Text("${data.commute.marginMinutes} min")
-                        TextButton(onClick = { update(data.copy(commute = data.commute.copy(marginMinutes = data.commute.marginMinutes + 5))) }) { Text("+5") }
+                    SectionCard(title = "⏱ " + tr("Tiempos", "Timing", "Zeiten")) {
+                        ValueStepper("Preparación solo este día", p.prep, 0..180, step = 5, format = { "$it min" }) {
+                            PrepOverride.set(context, p.start.toLocalDate(), it); reload++
+                        }
+                        ValueStepper("Preparación habitual", data.commute.prepMinutes, 0..180, step = 5, format = { "$it min" }) {
+                            update(data.copy(commute = data.commute.copy(prepMinutes = it)))
+                        }
+                        ValueStepper("Margen de llegada", data.commute.marginMinutes, 0..60, step = 5, format = { "$it min" }) {
+                            update(data.copy(commute = data.commute.copy(marginMinutes = it)))
+                        }
                     }
                     Spacer(Modifier.height(12.dp))
                     when (p.mode) {

@@ -36,6 +36,16 @@ fun GuideScreen(modifier: Modifier = Modifier) {
             "Your schedule\nIn Settings > Schedule you say where you are each day and what kind of place it is (work, leisure, hills). For work it will not suggest a tracksuit or T-shirt. You can set your wake-up time on weekdays and weekends: if there is no alarm before it, the widget warns you. If not set, your first clock alarm is used.",
             "Dein Zeitplan\nUnter Einstellungen > Zeiten sagst du, wo du jeden Tag bist und welche Art Ort es ist (Arbeit, Freizeit, Berge). Bei Arbeit schlägt sie keine Jogginghose oder kein T-Shirt vor. Du kannst die Weckzeit unter der Woche und am Wochenende festlegen: gibt es davor keinen Wecker, warnt dich das Widget. Ohne Angabe wird dein erster Wecker verwendet."
         ),
+        "🚪" to tr(
+            "A qué hora salir y la alarma\nAl añadir un destino te pregunto si vas en coche o en transporte público. Con eso calculo a qué hora salir de casa para llegar a la hora de tu horario (con margen) y a qué hora poner la alarma (tu tiempo de preparación). En transporte público elijo yo la ruta; si hay dos parecidas te pido que elijas, y si no, uso la más rápida. Lo ves en el widget y en ☰ > Próximo trayecto. Para un día suelto puedes cambiar solo ese día el tiempo de preparación.",
+            "When to leave and the alarm\nWhen you add a destination I ask whether you go by car or public transport. With that I work out when to leave home to arrive on time (with margin) and when to set the alarm (your prep time). For public transport I pick the route; if two are similar I ask you to choose, otherwise the fastest is used. You see it in the widget and in ☰ > Next trip. For a single day you can change just that day's prep time.",
+            "Abfahrt und Wecker\nBeim Hinzufügen eines Ziels frage ich, ob du mit dem Auto oder öffentlich fährst. Damit berechne ich, wann du losgehen musst, um pünktlich anzukommen (mit Puffer), und wann der Wecker klingeln soll (deine Vorbereitungszeit). Im öffentlichen Verkehr wähle ich die Route; bei zwei ähnlichen frage ich dich, sonst nehme ich die schnellste. Du siehst es im Widget und unter ☰ > Nächste Fahrt."
+        ),
+        "🔔" to tr(
+            "Aviso de retraso\nEn Configuración > Avisos de retraso puedes activar una notificación que solo sale por la mañana si hoy tardas bastante más de lo normal o hay incidencias en tu ruta. Si todo va normal, no molesta.",
+            "Delay alert\nIn Settings > Delay alerts you can turn on a notification that only appears in the morning if today takes much longer than usual or there are incidents on your route. If all is normal it stays quiet.",
+            "Verspätungswarnung\nUnter Einstellungen > Verspätungswarnungen kannst du eine Benachrichtigung aktivieren, die nur morgens kommt, wenn es heute viel länger dauert oder Störungen auf deiner Route sind."
+        ),
         "🚦" to tr(
             "Incidencias\nEn la pantalla principal, bajo Incidencias, hay una sección por transporte: 🚆 Cercanías, 🚌 Bus y 🚗 Coche. Solo se muestra lo que se ha podido comprobar de verdad; si algo no se pudo comprobar, lo dice. Para que funcione, crea tus rutas en Configuración > Mis rutas con sus líneas y carreteras. En Cercanías solo se muestra tu sentido.",
             "Incidents\nOn the main screen, under Incidents, there is a section per transport: 🚆 Commuter rail, 🚌 Bus and 🚗 Car. Only what could really be checked is shown; if something could not be checked, it says so. To make it work, create your routes in Settings > My routes with their lines and roads. For commuter rail only your direction is shown.",
@@ -52,13 +62,13 @@ fun GuideScreen(modifier: Modifier = Modifier) {
             "Aktualisierung\nDas Widget aktualisiert sich selbst, wenn sich der Moment des Tages ändert (ausgehen, zu Hause, schlafen) und alle paar Minuten. Tippe auf den Text oben rechts, um es sofort zu aktualisieren."
         )
     )
-    Column(modifier.verticalScroll(rememberScrollState()).padding(16.dp)) {
+    Column(modifier.verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp)) {
         items.forEach { (emoji, txt) ->
             val title = txt.substringBefore("\n")
             val body = txt.substringAfter("\n")
-            androidx.compose.material3.Text("$emoji $title", style = MaterialTheme.typography.titleMedium)
-            androidx.compose.material3.Text(body, style = MaterialTheme.typography.bodyMedium)
-            Spacer(Modifier.height(14.dp))
+            SectionCard(title = "$emoji $title") {
+                androidx.compose.material3.Text(body, style = MaterialTheme.typography.bodyMedium)
+            }
         }
     }
 }

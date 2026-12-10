@@ -76,7 +76,7 @@ fun WardrobeScreen(data: AppData, update: (AppData) -> Unit, modifier: Modifier 
 
     fun refreshWidget() { scope.launch { WearWidget().updateAll(context) } }
 
-    Column(modifier.verticalScroll(rememberScrollState()).padding(16.dp)) {
+    Column(modifier.verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp)) {
         Text(
             "Pulsa ＋ en lo que tienes (fino o grueso). El color es opcional: sirve solo para distinguir prendas " +
                 "(si dices «jersey azul» y es el único grueso, lo reconoce). Si no marcas nada, se usan todas sin color. " +

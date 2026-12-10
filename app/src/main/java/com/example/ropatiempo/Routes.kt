@@ -53,7 +53,7 @@ fun RoutesScreen(data: AppData, onChange: (AppData) -> Unit, modifier: Modifier 
     var adding by remember { mutableStateOf(false) }
     var editing by remember { mutableStateOf<Route?>(null) }
 
-    Column(modifier.verticalScroll(rememberScrollState()).padding(16.dp)) {
+    Column(modifier.verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp)) {
         Text(
             "Una ruta es un trayecto concreto: de dónde a dónde, y por qué carreteras o líneas vas. " +
                     "Cuando te toque ir de un destino a otro, la app usará la ruta con ese origen y destino."

@@ -63,7 +63,7 @@ fun FavoriteTransportsEditor(favorites: List<Transport>, onChange: (List<Transpo
 
 @Composable
 fun FavoritesScreen(data: AppData, update: (AppData) -> Unit, modifier: Modifier = Modifier) {
-    Column(modifier.verticalScroll(rememberScrollState()).padding(16.dp)) {
+    Column(modifier.verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp)) {
         Text(
             "Marca los transportes que sueles usar y tus líneas. Se ofrecen al crear rutas.",
             style = MaterialTheme.typography.bodyMedium

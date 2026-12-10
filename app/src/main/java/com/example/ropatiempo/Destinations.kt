@@ -230,11 +230,23 @@ fun TodayScreen(
     }
 
     LazyColumn(modifier.padding(horizontal = 16.dp)) {
+        // 0. Cómo llegar y alarma
+        commuteLine?.let { line ->
+            item {
+                androidx.compose.material3.Card(
+                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 6.dp),
+                    colors = androidx.compose.material3.CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)
+                ) {
+                    Column(Modifier.padding(16.dp)) {
+                        Text("🚪 " + tr("Tu próximo trayecto", "Your next trip", "Deine nächste Fahrt"), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onPrimaryContainer)
+                        Text(line, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onPrimaryContainer)
+                    }
+                }
+            }
+        }
         // 1. Resumen de hoy (y trayectos con lluvia)
         item {
-            Column {
-                SectionHeader(if (planIsTomorrow) tr("Mañana","Tomorrow","Morgen") else tr("Hoy","Today","Heute"), emptyList())
-                Spacer(Modifier.height(4.dp))
+            SectionCard(title = if (planIsTomorrow) tr("Mañana","Tomorrow","Morgen") else tr("Hoy","Today","Heute")) {
                 Text(
                     plan?.toSummary() ?: planMessage,
                     style = MaterialTheme.typography.titleMedium
@@ -249,10 +261,9 @@ fun TodayScreen(
                         )
                     }
                 }
-                Spacer(Modifier.height(16.dp))
-                SectionHeader(tr("El tiempo","Weather","Wetter"), emptyList())
             }
         }
+        item { Text(tr("El tiempo","Weather","Wetter"), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 8.dp, bottom = 2.dp, start = 4.dp)) }
         // 2. El tiempo en cada lugar
         items(groups) { stops ->
             val place = stops.first().place
@@ -264,13 +275,9 @@ fun TodayScreen(
                 onToggle = { expandedId = if (expandedId == place.id) "" else place.id }
             )
         }
-        commuteLine?.let { line -> item { Column { Spacer(Modifier.height(12.dp)); Text(line, style = MaterialTheme.typography.bodyMedium) } } }
         // 3. Incidencias: una línea de resumen y, si quieres, el detalle
         item {
-            Column {
-                Spacer(Modifier.height(16.dp))
-                SectionHeader(tr("Incidencias","Incidents","Störungen"), emptyList())
-                Spacer(Modifier.height(4.dp))
+            SectionCard(title = "🚦 " + tr("Incidencias","Incidents","Störungen")) {
                 if (incidents == null) Text(tr("Comprobando…","Checking…","Prüfe…"))
                 else if (incidents!!.isEmpty()) Text(tr("Sin trayectos que comprobar. Añade rutas en Configuración.","No trips to check. Add routes in Settings.","Keine Strecken zu prüfen."))
                 else {
@@ -305,8 +312,8 @@ fun TodayScreen(
                     RoadStatusSection(data)
                     MissingRoutesNotice(data, start)
                 }
-                Spacer(Modifier.height(24.dp))
             }
+            Spacer(Modifier.height(24.dp))
         }
     }
 }
@@ -337,7 +344,7 @@ fun ManageDestinationsScreen(
             items(data.places) { p ->
                 val result = weather[p.id]
                 val isDefault = p.id == data.defaultPlaceId
-                Column(Modifier.fillMaxWidth().padding(top = 8.dp)) {
+                SectionCard {
                     Column(Modifier.fillMaxWidth().clickable { onOpen(p) }) {
                         DestinationLine(
                             name = p.name,
@@ -345,6 +352,19 @@ fun ManageDestinationsScreen(
                             weather = result?.getOrNull(),
                             failed = result?.isFailure == true
                         )
+                    }
+                    if (!isDefault) {
+                        Spacer(Modifier.height(6.dp))
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Text(tr("Voy en", "I go by", "Ich fahre mit"), style = MaterialTheme.typography.bodySmall)
+                            TravelMode.values().forEach { m ->
+                                androidx.compose.material3.FilterChip(
+                                    selected = data.commute.modes[p.id] == m.name,
+                                    onClick = { onChange(data.copy(commute = data.commute.copy(modes = data.commute.modes + (p.id to m.name)))) },
+                                    label = { Text(m.emoji) }
+                                )
+                            }
+                        }
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                         TextButton(
@@ -369,7 +389,6 @@ fun ManageDestinationsScreen(
                             }
                         }) { Text("Borrar") }
                     }
-                    HorizontalDivider()
                 }
             }
         }

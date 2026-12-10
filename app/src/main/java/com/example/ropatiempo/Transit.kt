@@ -163,13 +163,13 @@ fun TransitScreen(data: AppData, update: (AppData) -> Unit, modifier: Modifier =
             FilterChip(selected = atHour == null, onClick = { atHour = null }, label = { Text(tr("Ahora", "Now", "Jetzt")) })
             FilterChip(
                 selected = atHour != null,
-                onClick = { if (atHour == null) atHour = (LocalDateTime.now().hour + 1) % 24 },
+                onClick = { if (atHour == null) atHour = ((LocalDateTime.now().hour + 1) % 24) * 60 },
                 label = { Text(tr("A una hora", "At a time", "Zu einer Zeit")) }
             )
         }
         atHour?.let { h ->
-            NumberSetting(title = tr("Hora de salida (si ya pasó, será mañana)", "Departure time (tomorrow if already past)", "Abfahrtszeit (morgen, falls vorbei)"),
-                value = h, range = 0..23, format = { "$it:00" }) { atHour = it }
+            TimeField(tr("Hora de salida (si ya pasó, será mañana)", "Departure time (tomorrow if already past)", "Abfahrtszeit (morgen, falls vorbei)"),
+                h, { atHour = it })
         }
         Spacer(Modifier.height(8.dp))
         Button(
@@ -179,7 +179,7 @@ fun TransitScreen(data: AppData, update: (AppData) -> Unit, modifier: Modifier =
                 scope.launch {
                     val now = LocalDateTime.now()
                     val dep = atHour?.let { h ->
-                        val t = LocalDate.now().atTime(h, 0)
+                        val t = LocalDate.now().atTime(h / 60, h % 60)
                         if (t.isBefore(now)) t.plusDays(1) else t
                     } ?: now
                     runCatching { transitSearch(from!!, to!!, dep) }
