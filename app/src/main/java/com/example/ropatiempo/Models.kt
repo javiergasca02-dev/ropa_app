@@ -15,7 +15,8 @@ data class ScheduleBlock(
     val backupId: String? = null,      // (antiguo) transporte de respaldo
     val outRouteId: String? = null,    // ruta de ida
     val backRouteId: String? = null,   // ruta de vuelta
-    val kind: PlaceKind = PlaceKind.CASUAL   // tipo de sitio: condiciona la ropa recomendada
+    val kind: PlaceKind = PlaceKind.CASUAL,  // tipo de sitio: condiciona la ropa recomendada
+    val fromMinute: Int = 0                  // minutos de la hora de llegada (8:30 → fromHour 8, fromMinute 30)
 )
 
 // Tipo de sitio al que vas (decide qué ropa es adecuada)
@@ -77,7 +78,8 @@ data class CommuteSettings(
     val modes: Map<String, String> = emptyMap(),      // destino → TravelMode
     val choices: Map<String, String> = emptyMap(),    // destino → ruta de transporte público elegida
     val prepMinutes: Int = 30,                        // desde que suena la alarma hasta que sales de casa
-    val marginMinutes: Int = 10                       // llegar con este margen antes de la hora
+    val marginMinutes: Int = 10,                      // llegar con este margen antes de la hora
+    val delayAlerts: Boolean = false                  // avisar por la mañana si hay un retraso imprevisto
 )
 
 fun ClothingSettings.endHourFor(date: LocalDate): Int =

@@ -10,7 +10,10 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
 import com.example.ropatiempo.LText as Text
-import androidx.compose.material3.TextButton
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -36,7 +39,6 @@ enum class Screen {
     CONFIG_FAVORITES,
     CONFIG_ALERTS,
     CONFIG_ADVANCED,
-    ADVANCED_WAKE,
     GUIDE
 }
 
@@ -53,9 +55,8 @@ fun Screen.title(): String = when (this) {
     Screen.TRANSIT -> tr("Transporte público","Public transport","Öffentlicher Verkehr")
     Screen.CONFIG_WARDROBE -> tr("Mi armario","My wardrobe","Mein Kleiderschrank")
     Screen.CONFIG_FAVORITES -> tr("Cómo me muevo","How I travel","Wie ich reise")
-    Screen.CONFIG_ALERTS -> tr("Avisos","Notifications","Benachrichtigungen")
+    Screen.CONFIG_ALERTS -> tr("Avisos de retraso","Delay alerts","Verspätungswarnungen")
     Screen.CONFIG_ADVANCED -> tr("Ajustes avanzados","Advanced settings","Erweiterte Einstellungen")
-    Screen.ADVANCED_WAKE -> tr("Horas de despertar","Wake-up times","Weckzeiten")
     Screen.GUIDE -> tr("Guía rápida","Quick guide","Kurzanleitung")
 }
 
@@ -64,7 +65,6 @@ fun Screen.parent(): Screen? = when (this) {
     Screen.MAIN -> null
     Screen.MANAGE, Screen.CONFIG, Screen.TRIP, Screen.GUIDE -> Screen.MAIN
     Screen.PLACE_DETAIL, Screen.ADD_DESTINATION -> Screen.MANAGE
-    Screen.ADVANCED_WAKE -> Screen.CONFIG_ADVANCED
     else -> Screen.CONFIG
 }
 
@@ -76,13 +76,13 @@ fun ScreenHeader(
     onAction: () -> Unit = {}
 ) {
     Row(
-        Modifier.fillMaxWidth().padding(horizontal = 8.dp),
+        Modifier.fillMaxWidth().padding(start = 4.dp, end = 8.dp, top = 4.dp, bottom = 4.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        TextButton(onClick = onBack) { Text("←") }
+        FilledTonalIconButton(onClick = onBack, modifier = Modifier.padding(horizontal = 8.dp)) { Text("←", style = MaterialTheme.typography.titleMedium) }
         Text(title, style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
         if (actionText != null) {
-            TextButton(onClick = onAction) { Text(actionText) }
+            FilledTonalButton(onClick = onAction) { Text(actionText) }
         }
     }
 }
@@ -92,85 +92,32 @@ fun ScreenHeader(
 fun MainHeader(onManage: () -> Unit, onConfig: () -> Unit, onTrip: () -> Unit = {}, onGuide: () -> Unit = {}) {
     var open by remember { mutableStateOf(false) }
     Row(
-        Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp),
+        Modifier.fillMaxWidth().padding(start = 20.dp, end = 12.dp, top = 8.dp, bottom = 4.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(tr("¿Qué me pongo?","What to wear?","Was anziehen?"), style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
+        Text(tr("¿Qué me pongo?","What to wear?","Was anziehen?"), style = MaterialTheme.typography.headlineMedium, modifier = Modifier.weight(1f))
         Box {
-            TextButton(onClick = { open = true }) { Text("☰", style = MaterialTheme.typography.titleLarge) }
+            FilledTonalIconButton(onClick = { open = true }) { Text("☰", style = MaterialTheme.typography.titleMedium) }
             DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
-                DropdownMenuItem(
-                    text = { Text("🚗 " + tr("Próximo trayecto","Next trip","Nächste Fahrt")) },
-                    onClick = {
-                        open = false
-                        onTrip()
-                    }
-                )
-                DropdownMenuItem(
-                    text = { Text("Gestionar destinos") },
-                    onClick = {
-                        open = false
-                        onManage()
-                    }
-                )
-                DropdownMenuItem(
-                    text = { Text("❓ " + tr("Guía rápida","Quick guide","Kurzanleitung")) },
-                    onClick = {
-                        open = false
-                        onGuide()
-                    }
-                )
-                DropdownMenuItem(
-                    text = { Text("⚙ Configuración") },
-                    onClick = {
-                        open = false
-                        onConfig()
-                    }
-                )
+                DropdownMenuItem(text = { Text("🚗 " + tr("Próximo trayecto","Next trip","Nächste Fahrt")) }, onClick = { open = false; onTrip() })
+                DropdownMenuItem(text = { Text("📍 " + tr("Destinos","Destinations","Reiseziele")) }, onClick = { open = false; onManage() })
+                DropdownMenuItem(text = { Text("❓ " + tr("Guía rápida","Quick guide","Kurzanleitung")) }, onClick = { open = false; onGuide() })
+                DropdownMenuItem(text = { Text("⚙ " + tr("Configuración","Settings","Einstellungen")) }, onClick = { open = false; onConfig() })
             }
         }
     }
 }
 
 @Composable
-fun ConfigRow(title: String, subtitle: String, onClick: () -> Unit) {
-    Column(
-        Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick)
-            .padding(vertical = 14.dp)
-    ) {
-        Text(title, style = MaterialTheme.typography.titleMedium)
-        Text(subtitle)
-    }
-}
-
-@Composable
 fun ConfigHome(onOpen: (Screen) -> Unit, modifier: Modifier = Modifier) {
-    Column(modifier.padding(16.dp)) {
-        ConfigRow(tr("Horarios y viajes puntuales","Schedule and one-off trips","Zeiten und einmalige Reisen"), tr("Dónde estás cada día y viajes de unos días","Where you are each day and multi-day trips","Wo du jeden Tag bist und mehrtägige Reisen")) {
-            onOpen(Screen.CONFIG_SCHEDULE)
-        }
-        ConfigRow(tr("Cómo me muevo","How I travel","Wie ich reise"), tr("Tus transportes favoritos y tus líneas","Your favourite transport and lines","Deine Verkehrsmittel und Linien")) {
-            onOpen(Screen.CONFIG_FAVORITES)
-        }
-        ConfigRow(tr("Mis rutas","My routes","Meine Routen"), tr("Cómo vas de un sitio a otro: carreteras y líneas","How you get from A to B: roads and lines","Wie du von A nach B kommst: Straßen und Linien")) {
-            onOpen(Screen.CONFIG_ROUTES)
-        }
-        ConfigRow(tr("Transporte público","Public transport","Öffentlicher Verkehr"), tr("Buscar líneas de Metro y Cercanías entre dos destinos","Find metro and commuter lines between two places","Metro- und S-Bahn-Linien zwischen zwei Zielen finden")) {
-            onOpen(Screen.TRANSIT)
-        }
-        ConfigRow(tr("Mi armario","My wardrobe","Mein Kleiderschrank"), tr("Tus prendas, su abrigo y el widget","Your garments, their warmth and the widget","Deine Kleidung, Wärme und das Widget")) {
-            onOpen(Screen.CONFIG_WARDROBE)
-        }
-        ConfigRow(tr("Ropa","Clothing","Kleidung"), tr("A qué temperatura recomienda cada prenda","Temperature for each garment","Ab welcher Temperatur welche Kleidung")) {
-            onOpen(Screen.CONFIG_CLOTHING)
-        }
-        ConfigRow(tr("Avisos","Notifications","Benachrichtigungen"), tr("Notificación de la mañana y permisos","Morning notification and permissions","Morgendliche Benachrichtigung und Berechtigungen")) {
-            onOpen(Screen.CONFIG_ALERTS)
-        }
-        ConfigRow(tr("Ajustes avanzados","Advanced settings","Erweiterte Einstellungen"), tr("Horas de despertar, margen de lluvia y pruebas","Wake-up times, rain margin and tests","Weckzeiten, Regenspielraum und Tests")) {
-            onOpen(Screen.CONFIG_ADVANCED)
-        }
+    Column(modifier.verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp)) {
+        MenuCard("🗓", tr("Horarios y viajes puntuales","Schedule and one-off trips","Zeiten und einmalige Reisen"), tr("Dónde estás cada día y viajes de unos días","Where you are each day and multi-day trips","Wo du jeden Tag bist und mehrtägige Reisen")) { onOpen(Screen.CONFIG_SCHEDULE) }
+        MenuCard("🚇", tr("Transporte público","Public transport","Öffentlicher Verkehr"), tr("Buscar cómo llegar en metro, bus y Cercanías","Find routes by metro, bus and commuter rail","Verbindungen mit Metro, Bus und S-Bahn")) { onOpen(Screen.TRANSIT) }
+        MenuCard("👕", tr("Mi armario","My wardrobe","Mein Kleiderschrank"), tr("Tus prendas, su abrigo y el widget","Your garments, their warmth and the widget","Deine Kleidung, Wärme und das Widget")) { onOpen(Screen.CONFIG_WARDROBE) }
+        MenuCard("🌡", tr("Ropa y horas","Clothing and times","Kleidung und Zeiten"), tr("A qué temperatura recomienda cada prenda, pijama y despertar","Temperature for each garment, pyjamas and wake-up","Temperaturen, Schlafanzug und Aufstehen")) { onOpen(Screen.CONFIG_CLOTHING) }
+        MenuCard("🚦", tr("Avisos de retraso","Delay alerts","Verspätungswarnungen"), tr("Notificación solo si hoy tardas más de lo normal","Notification only if today takes longer than usual","Nur wenn es heute länger dauert")) { onOpen(Screen.CONFIG_ALERTS) }
+        MenuCard("🔧", tr("Rutas y favoritos","Routes and favourites","Routen und Favoriten"), tr("Rutas manuales y tus líneas habituales (opcional)","Manual routes and your usual lines (optional)","Manuelle Routen und Lieblingslinien (optional)")) { onOpen(Screen.CONFIG_ROUTES) }
+        MenuCard("🚌", tr("Cómo me muevo","How I travel","Wie ich reise"), tr("Tus transportes y líneas favoritos","Your favourite transport and lines","Deine Verkehrsmittel und Linien")) { onOpen(Screen.CONFIG_FAVORITES) }
+        MenuCard("⚙", tr("Ajustes avanzados","Advanced settings","Erweiterte Einstellungen"), tr("Margen de lluvia, idioma y asistente de bienvenida","Rain margin, language and welcome assistant","Regenspielraum, Sprache und Assistent")) { onOpen(Screen.CONFIG_ADVANCED) }
     }
 }

@@ -82,8 +82,8 @@ fun TemporaryDialog(
                     }
                 }
                 Text("Horas: ${hoursLabel(from, to)}")
-                Stepper("Desde", from, 0..23, { from = it }) { "$it:00" }
-                Stepper("Hasta", to, 1..24, { to = it }) { "$it:00" }
+                TimeField(tr("Desde las", "From", "Von"), from * 60, { from = it / 60 }, range = 0..23 * 60, hourOnly = true)
+                TimeField(tr("Hasta las", "Until", "Bis"), to * 60, { to = it / 60 }, range = 60..24 * 60, hourOnly = true)
                 if (!valid) {
                     Text(
                         "«Hasta» debe ser posterior a «Desde», y la fecha final no puede ser anterior a la inicial.",

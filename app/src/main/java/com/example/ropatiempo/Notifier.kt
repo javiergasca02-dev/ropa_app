@@ -32,10 +32,10 @@ private const val CHANNEL_ID = "plan_diario"
 fun ensureChannel(context: Context) {
     val channel = NotificationChannel(
         CHANNEL_ID,
-        "Recomendación de ropa",
+        "Retrasos en tu trayecto",
         NotificationManager.IMPORTANCE_HIGH
     )
-    channel.description = "Qué ropa llevar según el tiempo del día"
+    channel.description = "Avisa por la mañana si hoy tardas más de lo normal"
     context.getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
 }
 
@@ -66,42 +66,3 @@ fun showNotification(context: Context, title: String, text: String) {
     NotificationManagerCompat.from(context).notify(1, notification)
 }
 
-@Composable
-fun NotificationTest(data: AppData) {
-    val context = LocalContext.current
-    val scope = rememberCoroutineScope()
-    var message by remember { mutableStateOf<String?>(null) }
-
-    fun send() {
-        scope.launch {
-            message = "Calculando…"
-            try {
-                val plan = planDay(data, LocalDate.now())
-                if (plan == null) {
-                    message = "No hay datos para hoy"
-                } else {
-                    showNotification(context, "Qué ponerte hoy", plan.toText())
-                    message = "Notificación enviada"
-                }
-            } catch (e: Exception) {
-                message = "No se pudo calcular: ${e.message}"
-            }
-        }
-    }
-
-    val launcher = rememberLauncherForActivityResult(
-        ActivityResultContracts.RequestPermission()
-    ) { granted ->
-        if (granted) send()
-        else message = "Sin permiso de notificaciones no puedo avisarte. " +
-            "Puedes darlo en los ajustes del móvil, en Aplicaciones > RopaTiempo > Notificaciones."
-    }
-
-    Column {
-        Button(onClick = {
-            if (hasNotificationPermission(context)) send()
-            else launcher.launch(Manifest.permission.POST_NOTIFICATIONS)
-        }) { Text("Enviar notificación de prueba") }
-        message?.let { Text(it) }
-    }
-}

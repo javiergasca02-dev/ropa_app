@@ -12,7 +12,7 @@ import org.json.JSONObject
 
 private const val TRAFFIC_BUFFER_MIN = 10   // margen fijo que se suma en coche (no hay datos de tráfico en tiempo real)
 
-private val hm = DateTimeFormatter.ofPattern("HH:mm")
+val hm = DateTimeFormatter.ofPattern("HH:mm")
 
 class TransitOption(val signature: String, val trip: TransitTrip) {
     val minutes get() = trip.minutes
@@ -72,7 +72,7 @@ fun nextDeparture(data: AppData, now: LocalDateTime): Pair<Place, LocalDateTime>
         val date = now.toLocalDate().plusDays(d)
         for (b in blocksOn(data, date)) {
             val dest = placeAt(data, date, b.fromHour)
-            val start = date.atTime(b.fromHour, 0)
+            val start = date.atTime(b.fromHour, b.fromMinute)
             if (dest.id != home.id && start.isAfter(now)) return dest to start
         }
     }

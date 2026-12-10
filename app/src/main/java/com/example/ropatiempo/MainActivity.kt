@@ -162,8 +162,6 @@ class MainActivity : ComponentActivity() {
                                     FavoritesScreen(appData, update, Modifier.weight(1f))
                                 Screen.CONFIG_ADVANCED ->
                                     AdvancedScreen(appData, update, { screen = it }, Modifier.weight(1f), resumeTick)
-                                Screen.ADVANCED_WAKE ->
-                                    WakeUpsScreen(appData, update, Modifier.weight(1f))
                             }
                         }
                     }

@@ -42,7 +42,7 @@ class AppStorage(context: Context) {
                 .put("from", b.fromHour).put("to", b.toHour).put("placeId", b.placeId)
                 .put("preferred", b.preferredId).put("backup", b.backupId)
                 .put("outRoute", b.outRouteId ?: "").put("backRoute", b.backRouteId ?: "")
-                .put("kind", b.kind.name)
+                .put("kind", b.kind.name).put("fromMin", b.fromMinute)
         }))
         put("wakeUps", JSONArray(d.wakeUps.map { w ->
             JSONObject().put("days", daysToJson(w.days))
@@ -77,7 +77,8 @@ class AppStorage(context: Context) {
             .put("modes", JSONObject(d.commute.modes))
             .put("choices", JSONObject(d.commute.choices))
             .put("prep", d.commute.prepMinutes)
-            .put("margin", d.commute.marginMinutes))
+            .put("margin", d.commute.marginMinutes)
+            .put("delay", d.commute.delayAlerts))
         put("routes", JSONArray(d.routes.map { r ->
             JSONObject().put("id", r.id).put("name", r.name)
                 .put("from", r.fromPlaceId).put("to", r.toPlaceId)
@@ -108,7 +109,8 @@ class AppStorage(context: Context) {
                 it.optString("backup", "").ifEmpty { null },
                 it.optString("outRoute", "").ifEmpty { null },
                 it.optString("backRoute", "").ifEmpty { null },
-                runCatching { PlaceKind.valueOf(it.optString("kind", "CASUAL")) }.getOrDefault(PlaceKind.CASUAL)
+                runCatching { PlaceKind.valueOf(it.optString("kind", "CASUAL")) }.getOrDefault(PlaceKind.CASUAL),
+                it.optInt("fromMin", 0)
             )
         },
         wakeUps = j.getJSONArray("wakeUps").mapObjects {
@@ -157,7 +159,7 @@ class AppStorage(context: Context) {
             fun map(k: String): Map<String, String> = c.optJSONObject(k)?.let { o ->
                 o.keys().asSequence().associateWith { key -> o.optString(key) }
             } ?: emptyMap()
-            CommuteSettings(map("modes"), map("choices"), c.optInt("prep", 30), c.optInt("margin", 10))
+            CommuteSettings(map("modes"), map("choices"), c.optInt("prep", 30), c.optInt("margin", 10), c.optBoolean("delay", false))
         } ?: CommuteSettings(),
         routes = (j.optJSONArray("routes")?.mapObjects { r ->
             runCatching {

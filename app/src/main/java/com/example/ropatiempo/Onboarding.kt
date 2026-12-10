@@ -58,7 +58,8 @@ object Onboarding {
     }
 }
 
-private const val LAST_STEP = 8
+private const val LAST_STEP = 6
+private const val CLOTHING_STEP = 5
 private const val WORK_BLOCK_ID = "onboarding-work"
 
 @Composable
@@ -79,13 +80,11 @@ fun OnboardingScreen(
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
             when (step) {
                 0 -> WelcomeStep()
-                1 -> NotificationsStep(tick)
-                2 -> AlertModeStep(data, onChange, tick)
-                3 -> HomeStep(data, onChange)
-                4 -> FavoritesStep(data, onChange)
-                5 -> ScheduleStep(data, onChange)
-                6 -> RoutesStep(data, onChange)
-                7 -> ClothingStep(data, onChange, onDone = { step++ })
+                1 -> HomeStep(data, onChange)
+                2 -> FavoritesStep(data, onChange)
+                3 -> ScheduleStep(data, onChange)
+                4 -> CommuteStep(data, onChange)
+                5 -> ClothingStep(data, onChange, onDone = { step++ })
                 else -> DoneStep(data, tick, onContinue = onFinish)
             }
         }
@@ -96,7 +95,7 @@ fun OnboardingScreen(
             }
             Spacer(Modifier.weight(1f))
             // En el paso de la ropa y en el final se avanza con sus propios botones
-            if (step != 7 && step != LAST_STEP) {
+            if (step != CLOTHING_STEP && step != LAST_STEP) {
                 Button(onClick = { step++ }) { Text(if (step == 0) "Vamos allá" else "Siguiente") }
             }
         }
@@ -113,8 +112,8 @@ private fun StepTitle(text: String) {
 private fun WelcomeStep() {
     StepTitle("Bienvenido a RopaTiempo")
     Text(
-        "Cada mañana, cuando suene tu alarma, te diremos qué ropa llevar según el tiempo " +
-                "de los sitios donde vas a estar ese día.",
+        "Te diremos qué ropa llevar según el tiempo de los sitios donde vas a estar, " +
+                "a qué hora salir de casa y cuándo poner la alarma. Todo lo verás en el widget.",
         style = MaterialTheme.typography.bodyLarge
     )
     Spacer(Modifier.height(12.dp))
@@ -122,130 +121,6 @@ private fun WelcomeStep() {
         "Vamos a dejarlo listo en unos pasos. Puedes cambiar todo después en Configuración.",
         style = MaterialTheme.typography.bodyLarge
     )
-}
-
-@Composable
-private fun PermissionRow(
-    title: String,
-    why: String,
-    granted: Boolean,
-    buttonText: String,
-    onClick: () -> Unit
-) {
-    Column(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
-        Text(title, style = MaterialTheme.typography.titleMedium)
-        Text(why)
-        Spacer(Modifier.height(6.dp))
-        if (granted) {
-            Text("✓ Concedido", color = MaterialTheme.colorScheme.primary)
-        } else {
-            Button(onClick = onClick) { Text(buttonText) }
-        }
-    }
-}
-
-@Composable
-private fun NotificationsStep(tick: Int) {
-    val context = LocalContext.current
-    var bump by remember { mutableStateOf(0) }
-    val granted = remember(tick, bump) { hasNotificationPermission(context) }
-    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
-        bump++
-    }
-
-    StepTitle("Notificaciones")
-    PermissionRow(
-        title = "Permitir notificaciones",
-        why = "Así podremos enseñarte cada mañana qué ropa llevar. Sin este permiso no podemos avisarte.",
-        granted = granted,
-        buttonText = "Permitir notificaciones"
-    ) {
-        if (Build.VERSION.SDK_INT >= 33) launcher.launch(Manifest.permission.POST_NOTIFICATIONS)
-    }
-}
-
-@Composable
-private fun ModeOption(selected: Boolean, title: String, text: String, onClick: () -> Unit) {
-    Row(
-        Modifier.fillMaxWidth().clickable(onClick = onClick).padding(vertical = 6.dp),
-        verticalAlignment = Alignment.Top
-    ) {
-        RadioButton(selected = selected, onClick = onClick)
-        Column(Modifier.padding(top = 12.dp)) {
-            Text(title, style = MaterialTheme.typography.titleMedium)
-            Text(text)
-        }
-    }
-}
-
-@Composable
-private fun AlertModeStep(data: AppData, onChange: (AppData) -> Unit, tick: Int) {
-    val context = LocalContext.current
-    val canExact = remember(tick) { WakeScheduler.canScheduleExact(context) }
-    val ignoringBattery = remember(tick) {
-        context.getSystemService(PowerManager::class.java)
-            .isIgnoringBatteryOptimizations(context.packageName)
-    }
-    val source = data.notify.source
-
-    StepTitle("¿Cuándo quieres el aviso?")
-    ModeOption(
-        selected = source == WakeSource.CLOCK,
-        title = "Con la alarma de mi reloj (recomendado)",
-        text = "Te avisamos cuando suene la primera alarma del día. Si cambias la alarma, el aviso se adapta solo."
-    ) { onChange(data.copy(notify = data.notify.copy(source = WakeSource.CLOCK))) }
-    ModeOption(
-        selected = source == WakeSource.FIXED,
-        title = "A una hora fija",
-        text = "Tú eliges a qué hora quieres recibirlo."
-    ) { onChange(data.copy(notify = data.notify.copy(source = WakeSource.FIXED))) }
-
-    if (source == WakeSource.FIXED) {
-        val wd = data.wakeUps.firstOrNull { DayOfWeek.MONDAY in it.days } ?: WakeUp(WEEKDAYS, 7, 0)
-        val we = data.wakeUps.firstOrNull { DayOfWeek.SATURDAY in it.days } ?: WakeUp(WEEKEND, 9, 0)
-        fun save(a: WakeUp, b: WakeUp) = onChange(data.copy(wakeUps = listOf(a, b)))
-
-        Spacer(Modifier.height(8.dp))
-        Text("De lunes a viernes", style = MaterialTheme.typography.titleSmall)
-        Stepper("Hora", wd.hour, 0..23, { save(wd.copy(hour = it), we) })
-        Stepper("Minutos", wd.minute, 0..55, { save(wd.copy(minute = it), we) }, step = 5) {
-            it.toString().padStart(2, '0')
-        }
-        Text("Sábado y domingo", style = MaterialTheme.typography.titleSmall)
-        Stepper("Hora", we.hour, 0..23, { save(wd, we.copy(hour = it)) })
-        Stepper("Minutos", we.minute, 0..55, { save(wd, we.copy(minute = it)) }, step = 5) {
-            it.toString().padStart(2, '0')
-        }
-    }
-
-    Spacer(Modifier.height(16.dp))
-    PermissionRow(
-        title = "Avisos a la hora exacta",
-        why = "Para avisarte justo a tu hora, Android nos pide permiso para programar avisos exactos. " +
-                "No tocamos tus alarmas: solo consultamos a qué hora suena la próxima.",
-        granted = canExact,
-        buttonText = "Dar permiso"
-    ) {
-        context.startActivity(
-            Intent(
-                Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,
-                Uri.parse("package:${context.packageName}")
-            )
-        )
-    }
-    PermissionRow(
-        title = "Ahorro de batería",
-        why = "Evita que el móvil retrase el aviso de la mañana.",
-        granted = ignoringBattery,
-        buttonText = "Quitar restricción"
-    ) {
-        context.startActivity(
-            Intent(
-                Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
-                Uri.parse("package:${context.packageName}")
-            )
-        )
-    }
 }
 
 @Composable
@@ -332,12 +207,12 @@ private fun ScheduleStep(data: AppData, onChange: (AppData) -> Unit) {
     val scope = rememberCoroutineScope()
     val work = block?.let { b -> data.places.firstOrNull { it.id == b.placeId } }
 
-    fun setBlock(placeId: String, days: Set<DayOfWeek>, from: Int, to: Int, places: List<Place> = data.places) {
+    fun setBlock(placeId: String, days: Set<DayOfWeek>, fromMin: Int, to: Int, places: List<Place> = data.places) {
         onChange(
             data.copy(
                 places = places,
                 blocks = data.blocks.filter { it.id != WORK_BLOCK_ID } +
-                        ScheduleBlock(WORK_BLOCK_ID, days, from, to, placeId, null, null, null, null, PlaceKind.TRABAJO)
+                        ScheduleBlock(WORK_BLOCK_ID, days, fromMin / 60, to, placeId, null, null, null, null, PlaceKind.TRABAJO, fromMin % 60)
             )
         )
     }
@@ -407,7 +282,7 @@ private fun ScheduleStep(data: AppData, onChange: (AppData) -> Unit) {
             setBlock(
                 chosen.id,
                 block?.days ?: WEEKDAYS,
-                block?.fromHour ?: 9,
+                (block?.let { it.fromHour * 60 + it.fromMinute }) ?: (9 * 60),
                 block?.toHour ?: 18,
                 if (existing == null) data.places + r.place else data.places
             )
@@ -430,82 +305,50 @@ private fun ScheduleStep(data: AppData, onChange: (AppData) -> Unit) {
                     selected = d in block.days,
                     onClick = {
                         val next = if (d in block.days) block.days - d else block.days + d
-                        if (next.isNotEmpty()) setBlock(work.id, next, block.fromHour, block.toHour)
+                        if (next.isNotEmpty()) setBlock(work.id, next, block.fromHour * 60 + block.fromMinute, block.toHour)
                     },
                     label = { Text(letters.getValue(d)) }
                 )
             }
         }
         Spacer(Modifier.height(8.dp))
-        Stepper("Llegas a las", block.fromHour, 0..(block.toHour - 1), {
-            setBlock(work.id, block.days, it, block.toHour)
-        }) { "$it:00" }
-        Stepper("Te vas a las", block.toHour, (block.fromHour + 1)..23, {
-            setBlock(work.id, block.days, block.fromHour, it)
-        }) { "$it:00" }
+        TimeField(tr("Tienes que estar a las", "You have to be there at", "Du musst da sein um"), block.fromHour * 60 + block.fromMinute,
+            { setBlock(work.id, block.days, it, block.toHour) }, range = 0..(block.toHour * 60 - 30).coerceAtLeast(0))
+        TimeField(tr("Te vas a las", "You leave at", "Du gehst um"), block.toHour * 60,
+            { setBlock(work.id, block.days, block.fromHour * 60 + block.fromMinute, it / 60) },
+            range = (block.fromHour * 60 + 60)..24 * 60, hourOnly = true)
     }
 }
 
 @Composable
-private fun RoutesStep(data: AppData, onChange: (AppData) -> Unit) {
+private fun CommuteStep(data: AppData, onChange: (AppData) -> Unit) {
     val block = data.blocks.firstOrNull { it.id == WORK_BLOCK_ID }
-    val home = data.places.firstOrNull { it.id == data.defaultPlaceId }
     val work = block?.let { b -> data.places.firstOrNull { it.id == b.placeId } }
-    var showDialog by remember { mutableStateOf(false) }
+    val home = data.places.firstOrNull { it.id == data.defaultPlaceId }
 
-    StepTitle("Tus rutas")
-    if (block == null || home == null || work == null || home.id == work.id) {
-        Text(
-            "Como no sales a otro sitio, no necesitas rutas. " +
-                    "Si más adelante las quieres, las puedes crear en Configuración > Mis rutas.",
-            style = MaterialTheme.typography.bodyLarge
-        )
-    } else {
-        val out = routeFor(data, home.id, work.id)
-        val back = routeFor(data, work.id, home.id)
-        Text(
-            "Cuéntanos cómo vas de ${home.name} a ${work.name}. Así avisaremos de lluvia e incidencias " +
-                    "solo en tu recorrido, y no en todos los sitios.",
-            style = MaterialTheme.typography.bodyLarge
-        )
-        Spacer(Modifier.height(12.dp))
-        Text("Ida", style = MaterialTheme.typography.titleMedium)
-        Text(
-            out?.let { "✓ " + it.summary(data.places) } ?: "Todavía sin ruta",
-            style = MaterialTheme.typography.bodyMedium
-        )
-        Spacer(Modifier.height(8.dp))
-        Text("Vuelta", style = MaterialTheme.typography.titleMedium)
-        Text(
-            back?.let { "✓ " + it.summary(data.places) } ?: "Todavía sin ruta",
-            style = MaterialTheme.typography.bodyMedium
-        )
-        Spacer(Modifier.height(16.dp))
-        Button(onClick = { showDialog = true }, modifier = Modifier.fillMaxWidth()) {
-            Text(if (out == null && back == null) "Crear mi ruta" else "Añadir otra ruta")
-        }
-        Spacer(Modifier.height(8.dp))
-        Text(
-            "Elige el transporte o calcula el recorrido en coche con las direcciones. " +
-                    "Cuando termines la ida, marca «Añadir también la vuelta». " +
-                    "Si prefieres, puedes saltarte este paso y hacerlo luego.",
-            style = MaterialTheme.typography.bodySmall
-        )
+    StepTitle("¿Cómo vas?")
+    if (work == null || home == null || home.id == work.id) {
+        Text("Como no sales a otro sitio, no hace falta nada más aquí. Cuando añadas un destino te preguntaré cómo vas.", style = MaterialTheme.typography.bodyLarge)
+        return
     }
-
-    if (showDialog && home != null && work != null) {
-        RouteDialog(
-            initial = null,
-            places = data.places,
-            favorites = data.favorites,
-            onSave = { new ->
-                onChange(data.copy(routes = data.routes + new))
-                showDialog = false
-            },
-            onDismiss = { showDialog = false },
-            initialFrom = home.id,
-            initialTo = work.id
-        )
+    Text("Elige cómo vas de ${home.name} a ${work.name}. La app buscará sola la mejor ruta, te dirá a qué hora salir y cuándo poner la alarma.", style = MaterialTheme.typography.bodyLarge)
+    Spacer(Modifier.height(12.dp))
+    val cur = data.commute.modes[work.id]
+    TravelMode.values().forEach { m ->
+        val sel = cur == m.name
+        val mod = Modifier.fillMaxWidth().padding(vertical = 4.dp)
+        if (sel) Button(onClick = {}, modifier = mod) { Text("${m.emoji} ${m.label}") }
+        else OutlinedButton(onClick = { onChange(data.copy(commute = data.commute.copy(modes = data.commute.modes + (work.id to m.name)))) }, modifier = mod) { Text("${m.emoji} ${m.label}") }
+    }
+    Spacer(Modifier.height(12.dp))
+    SectionCard {
+        ValueStepper("Tiempo para prepararte", data.commute.prepMinutes, 0..180, step = 5, format = { "$it min" },
+            subtitle = "Desde que suena la alarma hasta que sales de casa") {
+            onChange(data.copy(commute = data.commute.copy(prepMinutes = it)))
+        }
+        ValueStepper("Llegar con margen de", data.commute.marginMinutes, 0..60, step = 5, format = { "$it min" }) {
+            onChange(data.copy(commute = data.commute.copy(marginMinutes = it)))
+        }
     }
 }
 
@@ -579,66 +422,25 @@ private fun ClothingStep(data: AppData, onChange: (AppData) -> Unit, onDone: () 
 @Composable
 private fun DoneStep(data: AppData, tick: Int, onContinue: () -> Unit) {
     val context = LocalContext.current
-    val canExact = remember(tick) { WakeScheduler.canScheduleExact(context) }
-    val notif = remember(tick) { hasNotificationPermission(context) }
-    val allOk = canExact && notif
     val home = data.places.firstOrNull { it.id == data.defaultPlaceId }?.name ?: "?"
     val workBlock = data.blocks.firstOrNull { it.id == WORK_BLOCK_ID }
     val workName = workBlock?.let { b -> data.places.firstOrNull { it.id == b.placeId }?.name }
 
-    StepTitle(if (allOk) "Todo está bien ajustado" else "Casi listo")
-
-    @Composable
-    fun Line(ok: Boolean, text: String) {
+    StepTitle("Todo listo")
+    SectionCard {
+        Text("🏠 Tu casa: $home", style = MaterialTheme.typography.bodyLarge)
         Text(
-            (if (ok) "✓ " else "✗ ") + text,
-            style = MaterialTheme.typography.bodyLarge,
-            color = if (ok) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.error
+            if (workBlock != null && workName != null) "🗓 $workName, de ${fmtTime(workBlock.fromHour * 60 + workBlock.fromMinute)} a ${fmtTime(workBlock.toHour * 60)}"
+            else "🗓 Estás siempre en casa", style = MaterialTheme.typography.bodyLarge
         )
+        Text("👕 Recomendación de ropa configurada", style = MaterialTheme.typography.bodyLarge)
     }
-
-    Line(notif, if (notif) "Notificaciones permitidas" else "Faltan las notificaciones")
-    Line(
-        canExact,
-        if (canExact) "Avisos a la hora exacta permitidos" else "Falta el permiso de avisos exactos"
+    Spacer(Modifier.height(8.dp))
+    Text(
+        "Añade el widget de RopaTiempo a tu pantalla de inicio: ahí verás la ropa, a qué hora salir y la alarma. " +
+            "Si quieres un aviso cuando haya un retraso imprevisto, actívalo en Configuración > Avisos de retraso (opcional).",
+        style = MaterialTheme.typography.bodyLarge
     )
-    Line(
-        true,
-        if (data.notify.source == WakeSource.CLOCK) "Aviso con la alarma de tu reloj"
-        else "Aviso a una hora fija"
-    )
-    Line(true, "Tu casa habitual: $home")
-    Line(
-        true,
-        if (workBlock != null && workName != null) "Tu horario: $workName, de ${workBlock.fromHour}:00 a ${workBlock.toHour}:00"
-        else "Estás siempre en casa"
-    )
-    Line(true, "Recomendación de ropa configurada")
-    Spacer(Modifier.height(16.dp))
-
-    if (allOk) {
-        Text(
-            "No tienes que hacer nada más. Cada mañana recibirás el aviso con la ropa que llevar, " +
-                    "aunque no abras la app. Solo entra si quieres cambiar algo.",
-            style = MaterialTheme.typography.bodyLarge
-        )
-    } else {
-        Text(
-            "Sin los permisos que faltan no recibirás el aviso de la mañana. " +
-                    "Puedes darlos más tarde en Configuración > Avisos.",
-            color = MaterialTheme.colorScheme.error
-        )
-    }
-
     Spacer(Modifier.height(24.dp))
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        OutlinedButton(
-            onClick = {
-                Onboarding.setDone(context, true)
-                (context as? Activity)?.finish()
-            },
-            modifier = Modifier.weight(1f)
-        ) { Text("Cerrar la app") }
-        Button(onClick = onContinue, modifier = Modifier.weight(1f)) { Text("Continuar") }
-    }
+    Button(onClick = onContinue, modifier = Modifier.fillMaxWidth()) { Text("Empezar") }
 }
