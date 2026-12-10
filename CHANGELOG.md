@@ -24,6 +24,17 @@ Pendiente: traducir el resto de textos.
 - La notificación pasa a ser opcional (desactivada por defecto).
 Pendiente: simplificar el widget y la app.
 
+## [1.3.1] - 2026-12-10
+Muñeco del widget rehecho.
+- Pelo marrón, orejas y cuello; cabeza más grande.
+- Zapatos marrones, el izquierdo mirando a la izquierda y el derecho a la derecha.
+- Pantalón cargo caqui (corto y chándal también con su dibujo).
+- Jersey fino: ajustado y celeste. Jersey grueso: redondo, ladrillo, con punto y puños. Se distingue de un vistazo.
+- Colores fijos que combinan: ya no dependen del color elegido en el armario.
+- El abrigo ya no se pone al muñeco: cuelga a su lado en una percha. Grueso: negro con capucha. Fino: azul sin capucha.
+- Pijama con el mismo pelo y cabeza.
+Pendiente: verlo en el widget real.
+
 ## [1.3.0] - 2026-12-10
 Nueva apariencia y avisos más sencillos.
 - Diseño nuevo: colores, tarjetas redondeadas, menús con iconos, claro y oscuro.

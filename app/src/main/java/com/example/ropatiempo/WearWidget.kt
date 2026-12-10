@@ -314,7 +314,7 @@ private fun legsRes(g: Garment?) = when (g?.kind) {
 // El abrigo se cuelga al lado del muñeco, nunca puesto, para ver el jersey: grueso negro con capucha, fino azul sin capucha
 private fun coatRes(g: Garment) = if (g.thickness == Thickness.GRUESO) R.drawable.g_abrigo_grueso else R.drawable.g_abrigo_fino
 
-private const val COAT_W = 40
+private const val COAT_W = 44
 
 private fun avatarWidth(hasCoat: Boolean) = 84 + if (hasCoat) COAT_W else 0
 
@@ -428,7 +428,7 @@ private fun WidgetContent(st: WState) {
                 ctx != null && ctx.maxFeel >= 28 -> R.drawable.g_cara_calor
                 else -> R.drawable.g_cara
             }
-            if (mode == WearMode.NIGHT) AvatarNight(k) else Avatar(st.outfit, k, face)
+            if (mode == WearMode.NIGHT) AvatarNight(k) else Avatar(if (mode == WearMode.OUT) st.outfit else st.outfit - Slot.COAT, k, face)
             Spacer(GlanceModifier.width(8.dp))
             Column(GlanceModifier.defaultWeight().fillMaxHeight()) {
                 Column(GlanceModifier.fillMaxWidth().clickable(actionRunCallback<RefreshCallback>())) {
