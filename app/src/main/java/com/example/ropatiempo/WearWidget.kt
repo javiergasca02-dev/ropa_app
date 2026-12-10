@@ -275,27 +275,94 @@ private fun PicRaw(res: Int, size: Int) {
 private fun tintOf(g: Garment?) = g?.let { ColorProvider(Color(it.color)) }
 private fun sc(v: Int, k: Float) = (v * k).toInt().coerceAtLeast(1)
 
-// El muñeco: pantalón y zapatos siempre, y encima base, capa y abrigo. k = escala (1 = 84x132 dp)
+@Composable
+private fun PicRawWH(res: Int, w: Int, h: Int) {
+    Image(ImageProvider(res), null, GlanceModifier.size(w.dp, h.dp))
+}
+
+// Colores fijos de cada prenda: combinan entre sí y se distingue el jersey fino (ajustado, celeste) del grueso (redondo, ladrillo)
+private val WHITE_TOP = ColorProvider(Color(0xFFF4F4F4))
+private val POLO_TOP = ColorProvider(Color(0xFF2E7D6B))
+private val CAMISA_TOP = ColorProvider(Color(0xFFBBD7F0))
+private val CUELLO_TOP = ColorProvider(Color(0xFFE6D8B8))
+private val FORRO_TOP = ColorProvider(Color(0xFF5E8C61))
+private val SUDADERA_TOP = ColorProvider(Color(0xFF8D99A6))
+
+private fun baseTint(g: Garment) = when (g.kind) {
+    GarmentKind.POLO -> POLO_TOP
+    GarmentKind.CAMISA -> CAMISA_TOP
+    else -> WHITE_TOP
+}
+
+private fun upperRaw(g: Garment): Int? = when (g.kind) {
+    GarmentKind.JERSEY -> if (g.thickness == Thickness.GRUESO) R.drawable.g_jersey_grueso else R.drawable.g_jersey_fino
+    else -> null
+}
+
+private fun upperTint(g: Garment) = when (g.kind) {
+    GarmentKind.CUELLO_VUELTO -> CUELLO_TOP
+    GarmentKind.FORRO -> FORRO_TOP
+    else -> SUDADERA_TOP
+}
+
+private fun legsRes(g: Garment?) = when (g?.kind) {
+    GarmentKind.CHANDAL -> R.drawable.g_chandal_av
+    GarmentKind.CORTO -> R.drawable.g_cargo_corto
+    else -> R.drawable.g_cargo
+}
+
+// El abrigo se cuelga al lado del muñeco, nunca puesto, para ver el jersey: grueso negro con capucha, fino azul sin capucha
+private fun coatRes(g: Garment) = if (g.thickness == Thickness.GRUESO) R.drawable.g_abrigo_grueso else R.drawable.g_abrigo_fino
+
+private const val COAT_W = 40
+
+private fun avatarWidth(hasCoat: Boolean) = 84 + if (hasCoat) COAT_W else 0
+
+// Cabeza con pelo marrón, orejas y cuello
+@Composable
+private fun Head(k: Float, face: Int, cap: Boolean = false) {
+    Box(GlanceModifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) { Pic(R.drawable.g_head, SKIN, sc(48, k)) }
+    Box(GlanceModifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) { PicRaw(R.drawable.g_pelo, sc(48, k)) }
+    if (cap) Box(GlanceModifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) { PicRaw(R.drawable.g_gorro, sc(48, k)) }
+    Box(GlanceModifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) { PicRaw(face, sc(48, k)) }
+}
+
+// Zapatos marrones: el izquierdo mira a la izquierda y el derecho a la derecha
+@Composable
+private fun Shoes(k: Float) {
+    Box(GlanceModifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
+        Row {
+            PicRawWH(R.drawable.g_zapato_izq, sc(18, k), sc(9, k))
+            PicRawWH(R.drawable.g_zapato_der, sc(18, k), sc(9, k))
+        }
+    }
+}
+
+// El muñeco: pantalón cargo, zapatos, camiseta/jersey; el abrigo, si toca, cuelga a su lado. k = escala (1 = 84x132 dp)
 @Composable
 private fun Avatar(o: Map<Slot, Garment?>, k: Float, face: Int = R.drawable.g_cara) {
-    Box(GlanceModifier.size(sc(84, k).dp, sc(132, k).dp)) {
-        Box(GlanceModifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
-            o[Slot.SHOES]?.let { Pic(it.kind.iconRes, tintOf(it)!!, sc(44, k)) }
+    val coat = o[Slot.COAT]
+    Row(GlanceModifier.size(sc(avatarWidth(coat != null), k).dp, sc(132, k).dp)) {
+        Box(GlanceModifier.size(sc(84, k).dp, sc(132, k).dp)) {
+            Shoes(k)
+            Box(GlanceModifier.fillMaxSize().padding(top = sc(70, k).dp), contentAlignment = Alignment.TopCenter) {
+                PicRaw(legsRes(o[Slot.LEGS]), sc(60, k))
+            }
+            Box(GlanceModifier.fillMaxSize().padding(top = sc(22, k).dp), contentAlignment = Alignment.TopCenter) {
+                o[Slot.BASE]?.let { Pic(it.kind.iconRes, baseTint(it), sc(60, k)) }
+            }
+            Box(GlanceModifier.fillMaxSize().padding(top = sc(20, k).dp), contentAlignment = Alignment.TopCenter) {
+                o[Slot.UPPER]?.let { u ->
+                    val raw = upperRaw(u)
+                    if (raw != null) PicRaw(raw, sc(66, k)) else Pic(u.kind.iconRes, upperTint(u), sc(66, k))
+                }
+            }
+            Head(k, face)
         }
-        Box(GlanceModifier.fillMaxSize().padding(bottom = sc(16, k).dp), contentAlignment = Alignment.BottomCenter) {
-            val legs = o[Slot.LEGS]
-            if (legs != null) Pic(legs.kind.iconRes, tintOf(legs)!!, sc(58, k))
-        }
-        Box(GlanceModifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) { Pic(R.drawable.g_head, SKIN, sc(34, k)) }
-        Box(GlanceModifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) { PicRaw(face, sc(34, k)) }
-        Box(GlanceModifier.fillMaxSize().padding(top = sc(10, k).dp), contentAlignment = Alignment.TopCenter) {
-            o[Slot.BASE]?.let { Pic(it.kind.iconRes, tintOf(it)!!, sc(62, k)) }
-        }
-        Box(GlanceModifier.fillMaxSize().padding(top = sc(8, k).dp), contentAlignment = Alignment.TopCenter) {
-            o[Slot.UPPER]?.let { Pic(it.kind.iconRes, tintOf(it)!!, sc(68, k)) }
-        }
-        Box(GlanceModifier.fillMaxSize().padding(top = sc(6, k).dp), contentAlignment = Alignment.TopCenter) {
-            o[Slot.COAT]?.let { Pic(it.kind.iconRes, tintOf(it)!!, sc(74, k)) }
+        if (coat != null) {
+            Box(GlanceModifier.size(sc(COAT_W, k).dp, sc(132, k).dp).padding(top = sc(34, k).dp), contentAlignment = Alignment.TopCenter) {
+                PicRaw(coatRes(coat), sc(COAT_W, k))
+            }
         }
     }
 }
@@ -304,12 +371,10 @@ private fun Avatar(o: Map<Slot, Garment?>, k: Float, face: Int = R.drawable.g_ca
 @Composable
 private fun AvatarNight(k: Float) {
     Box(GlanceModifier.size(sc(84, k).dp, sc(132, k).dp)) {
-        Box(GlanceModifier.fillMaxSize().padding(bottom = sc(8, k).dp), contentAlignment = Alignment.BottomCenter) { PicRaw(R.drawable.g_pijama_legs, sc(66, k)) }
-        Box(GlanceModifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) { Pic(R.drawable.g_head, SKIN, sc(34, k)) }
-        Box(GlanceModifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) { PicRaw(R.drawable.g_gorro, sc(34, k)) }
-        Box(GlanceModifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) { PicRaw(R.drawable.g_cara, sc(34, k)) }
-        Box(GlanceModifier.fillMaxSize().padding(top = sc(10, k).dp), contentAlignment = Alignment.TopCenter) { PicRaw(R.drawable.g_pijama_top, sc(66, k)) }
-        Box(GlanceModifier.fillMaxSize().padding(top = sc(58, k).dp), contentAlignment = Alignment.TopEnd) { PicRaw(R.drawable.g_osito, sc(30, k)) }
+        Box(GlanceModifier.fillMaxSize().padding(top = sc(70, k).dp), contentAlignment = Alignment.TopCenter) { PicRaw(R.drawable.g_pijama_legs, sc(60, k)) }
+        Box(GlanceModifier.fillMaxSize().padding(top = sc(20, k).dp), contentAlignment = Alignment.TopCenter) { PicRaw(R.drawable.g_pijama_top, sc(66, k)) }
+        Head(k, R.drawable.g_cara, cap = true)
+        Box(GlanceModifier.fillMaxSize().padding(top = sc(76, k).dp), contentAlignment = Alignment.TopEnd) { PicRaw(R.drawable.g_osito, sc(30, k)) }
     }
 }
 
@@ -344,8 +409,10 @@ private fun WidgetContent(st: WState) {
     val feelBar = mode != WearMode.OUT
     val barH = size.height * 0.20f
     val mainH = size.height * 0.78f - 16.dp - (if (feelBar) barH else 0.dp)
-    val k = minOf(mainH.value / 132f, size.width.value * 0.50f / 84f).coerceIn(0.6f, 2.4f)
-    val rightW = size.width.value - 16f - 84f * k - 8f
+    val coatShown = mode == WearMode.OUT && st.outfit[Slot.COAT] != null
+    val avW = avatarWidth(coatShown).toFloat()
+    val k = minOf(mainH.value / 132f, size.width.value * 0.55f / avW).coerceIn(0.6f, 2.4f)
+    val rightW = size.width.value - 16f - avW * k - 8f
     val icon = ((rightW - 20f) / 3f).toInt().coerceIn(26, 46)
 
     val base = st.outfit[Slot.BASE]
