@@ -641,12 +641,12 @@ private fun WidgetContent(st: WState) {
                 Spacer(GlanceModifier.width(8.dp))
                 Column(GlanceModifier.defaultWeight()) {
                     if (st.sleepy) {
-                        Text("😴 " + tr("Hora de dormir", "Time to sleep", "Zeit zum Schlafen"), style = ts(12, true), maxLines = 1)
+                        Text("😴 " + tr("Hora de dormir", "Time to sleep", "Zeit zum Schlafen"), style = ts(12, true))
                         st.alarmLine?.let {
                             Text(it, GlanceModifier.fillMaxWidth().clickable(actionStartActivity(Intent(android.provider.AlarmClock.ACTION_SHOW_ALARMS))),
                                 style = ts(11, true, if (st.alarmSet) GOOD else WARN))
                         }
-                    } else Text("Pijama a rayas, gorrito y osito", style = ts(11, true), maxLines = 2)
+                    } else Text("Pijama a rayas, gorrito y osito", style = ts(11, true))
                     st.tomorrowOutfit?.let { Text("👕 Mañana: $it", style = ts(10)) }
                 }
             }

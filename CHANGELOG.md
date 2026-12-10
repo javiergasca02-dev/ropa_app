@@ -24,6 +24,10 @@ Pendiente: traducir el resto de textos.
 - La notificación pasa a ser opcional (desactivada por defecto).
 Pendiente: simplificar el widget y la app.
 
+## [1.5.1] - 2026-12-10
+- Widget: ningún texto se corta; si no cabe en una línea pasa a varias, y si el widget es pequeño se reduce el texto para que todo quepa. Se pueden redimensionar los widgets sin perder información.
+Pendiente: probar en el móvil con distintos tamaños.
+
 ## [1.5.0] - 2026-12-10
 Widget con escenas y toques que abren la app.
 - Polo blanco. Sol grande (tiempo de ahora) a la derecha del muñeco, encima del abrigo que lleva; si no hace falta abrigo, abrigo gris tachado en rojo. Sin palabras del tiempo ni nube de mañana.
