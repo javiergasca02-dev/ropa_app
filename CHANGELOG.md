@@ -24,6 +24,17 @@ Pendiente: traducir el resto de textos.
 - La notificación pasa a ser opcional (desactivada por defecto).
 Pendiente: simplificar el widget y la app.
 
+## [1.4.0] - 2026-12-10
+Capas por temperatura, fondo por hora del día, sol y eventos.
+- Escalera de ropa configurable (Configuración > Ropa y horas): fina → gruesa → +abrigo fino → abrigo grueso → todo grueso. Con abrigo siempre hay capa debajo. Si no tienes la prenda en Mi armario, usa la más parecida y el widget avisa.
+- Cabecera en dos líneas a todo el ancho: hoy y mañana, con el icono del tiempo.
+- Más espacio para el muñeco: textos de abajo más pequeños. A los lados, el tiempo de ahora y el de mañana (sol, nublado, lluvia, nieve, tormenta…).
+- Cara sin cambios: el frío se indica con marcas de tiritona y copo de nieve, y el calor con gotas de sudor.
+- Fondo del widget según la hora real: mañana alegre, día, atardecer y noche con estrellas.
+- Abajo: hora de amanecer y atardecer.
+- Eventos cerca de tus sitios (calles cortadas, carreras, manifestaciones, mercadillos, luces de Navidad…) con las fechas si duran varios días. Fuente: datos abiertos del Ayuntamiento de Madrid, solo en la ciudad de Madrid.
+Pendiente: probar los eventos con datos reales (el entorno de desarrollo no llega a esas direcciones).
+
 ## [1.3.2] - 2026-12-10
 Widget reorganizado y capas siempre visibles.
 - Con abrigo, el muñeco lleva siempre jersey, forro o sudadera debajo (antes podía salir solo polo + abrigo).

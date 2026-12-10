@@ -143,3 +143,8 @@ Convenciones: textos de la app en español; Compose Material 3; datos meteoroló
 - ScheduleBlock.fromMinute; CommuteSettings.delayAlerts (por defecto false).
 - Notificación diaria eliminada: DelayAlert.kt (DelayWatch.run) compara con la duración habitual y las incidencias; WakeScheduler solo programa la comprobación 10 min antes de la alarma del reloj; sin SCHEDULE_EXACT_ALARM.
 - Ajustes de hora enteros (weekdayEndHour, dayEndHour, pajamaHour, wake*Hour, toHour) siguen guardando horas.
+
+15. v1.4.0
+- Wardrobe.kt: layersFor/pickUpper/pickCoat (escalera con ClothingSettings.upperThickBelow, coatThickBelow, bothThickBelow); WearState.upperManual.
+- Events.kt: incidencias de tráfico de Madrid (informo.madrid.es XML) + agenda (datos.madrid.es JSON-LD) filtradas por palabras y 1,2 km; SIN probar (hosts bloqueados en el sandbox); caché 3 h.
+- Weather.kt: daily sunrise/sunset. Widget: fondos bg_manana/dia/tarde/noche, marcas g_marcas_frio/calor, tiempo ahora/mañana.
