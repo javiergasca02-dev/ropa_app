@@ -22,6 +22,20 @@ class MainActivity : ComponentActivity() {
     // Se incrementa cada vez que vuelves a la app (por ejemplo, desde los ajustes del sistema)
     private var resumeTick by mutableStateOf(0)
 
+    // Destino pedido por el widget (ropatiempo://open/TRIP, TRIP_TOMORROW, MAIN, MAIN_INCIDENTS)
+    private var openTarget by mutableStateOf<String?>(null)
+
+    private fun readTarget(i: android.content.Intent?) {
+        val d = i?.data
+        if (d != null && d.scheme == "ropatiempo") openTarget = d.lastPathSegment
+    }
+
+    override fun onNewIntent(intent: android.content.Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        readTarget(intent)
+    }
+
     override fun onResume() {
         super.onResume()
         resumeTick++
@@ -32,6 +46,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
 
+        readTarget(intent)
         L.load(this)
         val storage = AppStorage(this)
         // Al abrir la app se descartan los cambios temporales que ya han terminado
@@ -55,6 +70,24 @@ class MainActivity : ComponentActivity() {
 
                 // Pantalla abierta desde un atajo de la principal: al volver atrás se regresa a la principal
                 var shortcut by remember { mutableStateOf<Screen?>(null) }
+                var tripTomorrow by remember { mutableStateOf(false) }
+                var focusIncidents by remember { mutableStateOf(0) }
+
+                // Toque en el widget: abre la pantalla que corresponde
+                val target = openTarget
+                androidx.compose.runtime.LaunchedEffect(target, onboarding, langChosen) {
+                    if (target == null || onboarding || !langChosen) return@LaunchedEffect
+                    when (target) {
+                        "TRIP", "TRIP_TOMORROW" -> {
+                            tripTomorrow = target == "TRIP_TOMORROW"
+                            shortcut = Screen.TRIP
+                            screen = Screen.TRIP
+                        }
+                        "MAIN_INCIDENTS" -> { shortcut = null; screen = Screen.MAIN; focusIncidents++ }
+                        else -> { shortcut = null; screen = Screen.MAIN }
+                    }
+                    openTarget = null
+                }
 
                 // Cada cambio se guarda en el móvil, actualiza la pantalla y reprograma los avisos
                 val update: (AppData) -> Unit = {
@@ -101,7 +134,7 @@ class MainActivity : ComponentActivity() {
                                 Screen.MAIN -> MainHeader(
                                     onManage = { screen = Screen.MANAGE },
                                     onConfig = { screen = Screen.CONFIG },
-                                    onTrip = { screen = Screen.TRIP },
+                                    onTrip = { tripTomorrow = false; screen = Screen.TRIP },
                                     onGuide = { screen = Screen.GUIDE }
                                 )
                                 Screen.MANAGE -> ScreenHeader(
@@ -119,6 +152,7 @@ class MainActivity : ComponentActivity() {
                             when (screen) {
                                 Screen.MAIN -> TodayScreen(
                                     data = appData,
+                                    focusIncidents = focusIncidents,
                                     onOpen = {
                                         shortcut = it
                                         screen = it
@@ -153,7 +187,7 @@ class MainActivity : ComponentActivity() {
                                     RoutesScreen(appData, update, Modifier.weight(1f))
                                 Screen.GUIDE -> GuideScreen(Modifier.weight(1f))
                                 Screen.TRIP ->
-                                    TripScreen(appData, update, Modifier.weight(1f))
+                                    TripScreen(appData, update, Modifier.weight(1f), tomorrow = tripTomorrow)
                                 Screen.TRANSIT ->
                                     TransitScreen(appData, update, Modifier.weight(1f))
                                 Screen.CONFIG_WARDROBE ->

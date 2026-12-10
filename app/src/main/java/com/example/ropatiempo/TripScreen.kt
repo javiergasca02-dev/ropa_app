@@ -44,15 +44,16 @@ private class TripInfo(
 
 // Próximo trayecto: la app calcula cuándo salir y cuándo poner la alarma según cómo vayas
 @Composable
-fun TripScreen(data: AppData, update: (AppData) -> Unit, modifier: Modifier = Modifier) {
+fun TripScreen(data: AppData, update: (AppData) -> Unit, modifier: Modifier = Modifier, tomorrow: Boolean = false) {
     val context = LocalContext.current
     var info by remember { mutableStateOf<TripInfo?>(null) }
     var loading by remember { mutableStateOf(true) }
     var reload by remember { mutableStateOf(0) }
 
-    LaunchedEffect(data.commute, data.places, data.blocks, reload) {
+    LaunchedEffect(data.commute, data.places, data.blocks, reload, tomorrow) {
         loading = true
-        val now = LocalDateTime.now()
+        // Ruta de mañana: se calcula desde las 00:00 de mañana, así sale el primer trayecto de ese día
+        val now = if (tomorrow) java.time.LocalDate.now().plusDays(1).atStartOfDay() else LocalDateTime.now()
         val r = runCatching { computeCommute(context, data, now) }
             .getOrElse { CommuteResult.Failed(data.places.firstOrNull() ?: return@getOrElse CommuteResult.None, it.message ?: "error") }
         var incidents = emptyList<String>()
@@ -62,7 +63,7 @@ fun TripScreen(data: AppData, update: (AppData) -> Unit, modifier: Modifier = Mo
             val p = r.plan
             val withRoutes = withAutoRoutes(data, p)
             if (withRoutes.routes != data.routes) update(withRoutes)
-            runCatching { commuteSummary(context, withRoutes, now, true) }
+            if (!tomorrow) runCatching { commuteSummary(context, withRoutes, now, true) }
             incidents = runCatching { incidentLines(withRoutes, now, p.start.plusHours(1)) }.getOrDefault(emptyList())
             rain = runCatching { tripChecks(withRoutes, p.leave.minusMinutes(1), p.start.plusMinutes(1)) }.getOrDefault(emptyList())
             w = runCatching { weatherFor(p.dest).next24h }.getOrNull()

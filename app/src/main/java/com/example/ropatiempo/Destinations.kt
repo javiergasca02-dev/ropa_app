@@ -157,6 +157,7 @@ private fun SectionHeader(title: String, actions: List<Pair<String, () -> Unit>>
 fun TodayScreen(
     data: AppData,
     onOpen: (Screen) -> Unit,
+    focusIncidents: Int = 0,
     modifier: Modifier = Modifier
 ) {
     val start = remember { hourStart() }
@@ -229,7 +230,16 @@ fun TodayScreen(
         }.toMap()
     }
 
-    LazyColumn(modifier.padding(horizontal = 16.dp)) {
+    val listState = androidx.compose.foundation.lazy.rememberLazyListState()
+    // Desde el widget: bajar hasta las incidencias (la última tarjeta)
+    LaunchedEffect(focusIncidents, groups.size) {
+        if (focusIncidents > 0) {
+            kotlinx.coroutines.delay(300)
+            listState.animateScrollToItem((if (commuteLine != null) 1 else 0) + 2 + groups.size)
+        }
+    }
+
+    LazyColumn(modifier.padding(horizontal = 16.dp), state = listState) {
         // 0. Cómo llegar y alarma
         commuteLine?.let { line ->
             item {
