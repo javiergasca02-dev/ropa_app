@@ -62,7 +62,10 @@ class AppStorage(context: Context) {
             .put("tripMargin", d.clothing.tripMarginMinutes)
             .put("wakeWeekday", d.clothing.wakeWeekdayHour ?: -1)
             .put("wakeWeekend", d.clothing.wakeWeekendHour ?: -1)
-            .put("pajamaHour", d.clothing.pajamaHour))
+            .put("pajamaHour", d.clothing.pajamaHour)
+            .put("upperThick", d.clothing.upperThickBelow)
+            .put("coatThick", d.clothing.coatThickBelow)
+            .put("bothThick", d.clothing.bothThickBelow))
 
         put("notify", JSONObject()
             .put("source", d.notify.source.name)
@@ -133,7 +136,10 @@ class AppStorage(context: Context) {
                 it.optInt("tripMargin", 30),
                 it.optInt("wakeWeekday", -1).takeIf { h -> h >= 0 },
                 it.optInt("wakeWeekend", -1).takeIf { h -> h >= 0 },
-                it.optInt("pajamaHour", 20)
+                it.optInt("pajamaHour", 20),
+                it.optInt("upperThick", 12),
+                it.optInt("coatThick", 4),
+                it.optInt("bothThick", 0)
             )
         },
         notify = j.optJSONObject("notify")?.let {

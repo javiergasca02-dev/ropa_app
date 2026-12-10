@@ -103,7 +103,11 @@ data class ClothingSettings(
     val tripMarginMinutes: Int = 30,
     val wakeWeekdayHour: Int? = null,  // hora de despertarse entre semana (sin definir por defecto)
     val wakeWeekendHour: Int? = null,  // hora de despertarse en fin de semana (sin definir por defecto)
-    val pajamaHour: Int = 20           // a partir de esta hora el muñeco se pone el pijama
+    val pajamaHour: Int = 20,          // a partir de esta hora el muñeco se pone el pijama
+    // Escalera de capas según la sensación mínima: fina → gruesa → abrigo fino → abrigo grueso → todo grueso
+    val upperThickBelow: Int = 12,     // por debajo: jersey/forro/sudadera grueso
+    val coatThickBelow: Int = 4,       // por debajo: capa fina + abrigo grueso
+    val bothThickBelow: Int = 0        // por debajo: capa gruesa + abrigo grueso
 )
 
 // Valores iniciales la primera vez que se abre la app

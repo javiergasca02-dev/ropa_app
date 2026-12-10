@@ -267,10 +267,10 @@ suspend fun tomorrowOutfitText(data: AppData, now: LocalDateTime): String? {
     val w = effectiveWardrobe(data)
     val baseKind = defaultBaseKind(data, b.kind, date)
     val base = w.firstOrNull { it.kind == baseKind } ?: w.firstOrNull { it.kind in allowedBase(b.kind) }
-    val coats = w.filter { it.kind == GarmentKind.ABRIGO }.mapNotNull { it.thickness }.distinct()
-    val allowed = allowedUpper(base?.kind, b.kind)
-    val combo = comboAdvice(base, w.filter { it.kind in allowed }, coats, ctx).first ?: return null
-    return (base?.let { it.kind.label.lowercase() + " + " } ?: "") + combo
+    val layers = layersFor(ctx.minFeel, data.clothing)
+    val up = pickUpper(w, base?.kind, b.kind, layers.upper)
+    val co = pickCoat(w, layers.coat)
+    return listOfNotNull(base, up, co).joinToString(" + ") { garmentName(it.kind, it.thickness) }.ifBlank { null }
 }
 
 // Resumen del tiempo de mañana en el primer sitio al que vas (o en casa)
@@ -439,6 +439,34 @@ fun recommendedUpper(base: Garment?, uppers: List<Garment>, coatThicknesses: Lis
     return best?.first
 }
 
+// ---------- Escalera de capas por temperatura ----------
+class Layers(val upper: Thickness?, val coat: Thickness?)
+
+// Según la sensación mínima: nada → capa fina → capa gruesa → capa fina + abrigo fino → capa fina + abrigo grueso → todo grueso
+fun layersFor(feel: Double, c: ClothingSettings): Layers = when {
+    feel >= c.hoodieBelow -> Layers(null, null)
+    feel >= c.upperThickBelow -> Layers(Thickness.FINO, null)
+    feel >= c.coatBelow -> Layers(Thickness.GRUESO, null)
+    feel >= c.coatThickBelow -> Layers(Thickness.FINO, Thickness.FINO)
+    feel >= c.bothThickBelow -> Layers(Thickness.FINO, Thickness.GRUESO)
+    else -> Layers(Thickness.GRUESO, Thickness.GRUESO)
+}
+
+// Capa de arriba del grosor pedido; si no la tienes de ese grosor, la más parecida
+fun pickUpper(w: List<Garment>, base: GarmentKind?, place: PlaceKind, th: Thickness?): Garment? {
+    if (th == null) return null
+    val allowed = allowedUpper(base, place)
+    val order = listOf(GarmentKind.JERSEY, GarmentKind.SUDADERA, GarmentKind.FORRO, GarmentKind.CUELLO_VUELTO).filter { it in allowed }
+    val cands = order.flatMap { k -> w.filter { it.kind == k } }
+    return cands.firstOrNull { it.thickness == th } ?: cands.firstOrNull { it.kind != GarmentKind.CUELLO_VUELTO } ?: cands.firstOrNull()
+}
+
+fun pickCoat(w: List<Garment>, th: Thickness?): Garment? {
+    if (th == null) return null
+    val l = w.filter { it.kind == GarmentKind.ABRIGO }
+    return l.firstOrNull { it.thickness == th } ?: l.firstOrNull()
+}
+
 // ---------- Lo que llevas puesto ----------
 class WearState(context: Context) {
     private val prefs = context.applicationContext
@@ -449,6 +477,10 @@ class WearState(context: Context) {
 
     // Para recalcular el atuendo en cuanto cambie algo (p. ej. la sensibilidad)
     fun resetKey() { prefs.edit().remove("key").apply() }
+
+    var upperManual: Boolean
+        get() = prefs.getBoolean("upperManual", false)
+        set(v) { prefs.edit().putBoolean("upperManual", v).apply() }
 
     var coatManual: Boolean
         get() = prefs.getBoolean("coatManual", false)
@@ -494,10 +526,11 @@ class WearState(context: Context) {
         set(Slot.LEGS, pick(listOf(legsKind, GarmentKind.PANTALON))?.id)
         set(Slot.SHOES, pick(listOf(shoesKind, GarmentKind.ZAPATILLAS))?.id)
 
-        val allowed = allowedUpper(base?.kind, ctx.place)
-        val uppers = w.filter { it.kind in allowed }
-        set(Slot.UPPER, recommendedUpper(base, uppers, coats, ctx)?.id)
+        val layers = layersFor(ctx.minFeel, data.clothing)
+        set(Slot.UPPER, pickUpper(w, base?.kind, ctx.place, layers.upper)?.id)
+        set(Slot.COAT, pickCoat(w, layers.coat)?.id)
         coatManual = false
+        upperManual = false
         prefs.edit().putString("key", plan.key + "|v2").apply()
     }
 }

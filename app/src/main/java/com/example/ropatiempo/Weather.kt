@@ -26,12 +26,13 @@ data class HourForecast(
     val time: String get() = "%02d:%02d".format(dateTime.hour, dateTime.minute)
 }
 
-private class RawForecast(val hours: List<HourForecast>, val utcOffsetSeconds: Int)
+private class RawForecast(val hours: List<HourForecast>, val utcOffsetSeconds: Int, val sunrise: List<LocalDateTime> = emptyList(), val sunset: List<LocalDateTime> = emptyList())
 
 private fun baseUrl(place: Place) =
     "https://api.open-meteo.com/v1/forecast" +
             "?latitude=${place.lat}&longitude=${place.lon}" +
             "&hourly=temperature_2m,apparent_temperature,precipitation_probability,weather_code,wind_speed_10m" +
+            "&daily=sunrise,sunset" +
             "&timezone=auto"
 
 private fun download(url: String): String {
@@ -64,7 +65,10 @@ private fun parse(text: String): RawForecast {
             windKmh = winds?.optDouble(i, 0.0) ?: 0.0
         )
     }
-    return RawForecast(hours, root.optInt("utc_offset_seconds", 0))
+    fun times(key: String): List<LocalDateTime> = runCatching {
+        root.getJSONObject("daily").getJSONArray(key).let { a -> List(a.length()) { LocalDateTime.parse(a.getString(it)) } }
+    }.getOrDefault(emptyList())
+    return RawForecast(hours, root.optInt("utc_offset_seconds", 0), times("sunrise"), times("sunset"))
 }
 
 // El tiempo de un día entero (lo usan el plan y las notificaciones)
@@ -88,7 +92,8 @@ class DayNow(
     val rainLeft: Int            // mayor probabilidad de lluvia de lo que queda de hoy
 )
 
-class PlaceWeather(val next24h: List<HourForecast>, val now: DayNow, val all: List<HourForecast> = emptyList())
+class PlaceWeather(val next24h: List<HourForecast>, val now: DayNow, val all: List<HourForecast> = emptyList(),
+                   val sunrise: List<LocalDateTime> = emptyList(), val sunset: List<LocalDateTime> = emptyList())
 
 private suspend fun fetchPlaceWeather(place: Place): PlaceWeather = withContext(Dispatchers.IO) {
     val raw = parse(download(baseUrl(place) + "&forecast_days=2"))
@@ -106,7 +111,9 @@ private suspend fun fetchPlaceWeather(place: Place): PlaceWeather = withContext(
             dayMax = todayHours.maxOf { it.temperature },
             rainLeft = leftToday.maxOfOrNull { it.rainProbability } ?: 0
         ),
-        all = raw.hours
+        all = raw.hours,
+        sunrise = raw.sunrise,
+        sunset = raw.sunset
     )
 }
 

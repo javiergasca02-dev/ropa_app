@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape android:shape="rectangle">
+            <corners android:radius="20dp" />
+            <gradient android:type="linear" android:angle="270" android:startColor="#FF080E2B" android:endColor="#FF22346B" />
+        </shape>
+    </item>
+    <item android:left="20dp" android:top="14dp" android:width="3dp" android:height="3dp"><shape android:shape="oval"><solid android:color="#CCFFFFFF" /></shape></item>
+    <item android:left="60dp" android:top="30dp" android:width="3dp" android:height="3dp"><shape android:shape="oval"><solid android:color="#CCFFFFFF" /></shape></item>
+    <item android:left="110dp" android:top="12dp" android:width="3dp" android:height="3dp"><shape android:shape="oval"><solid android:color="#CCFFFFFF" /></shape></item>
+    <item android:left="150dp" android:top="40dp" android:width="3dp" android:height="3dp"><shape android:shape="oval"><solid android:color="#CCFFFFFF" /></shape></item>
+    <item android:left="200dp" android:top="18dp" android:width="3dp" android:height="3dp"><shape android:shape="oval"><solid android:color="#CCFFFFFF" /></shape></item>
+    <item android:left="250dp" android:top="34dp" android:width="3dp" android:height="3dp"><shape android:shape="oval"><solid android:color="#CCFFFFFF" /></shape></item>
+    <item android:left="300dp" android:top="10dp" android:width="3dp" android:height="3dp"><shape android:shape="oval"><solid android:color="#CCFFFFFF" /></shape></item>
+    <item android:left="340dp" android:top="44dp" android:width="3dp" android:height="3dp"><shape android:shape="oval"><solid android:color="#CCFFFFFF" /></shape></item>
+    <item android:left="40dp" android:top="70dp" android:width="3dp" android:height="3dp"><shape android:shape="oval"><solid android:color="#CCFFFFFF" /></shape></item>
+    <item android:left="95dp" android:top="90dp" android:width="3dp" android:height="3dp"><shape android:shape="oval"><solid android:color="#CCFFFFFF" /></shape></item>
+    <item android:left="230dp" android:top="80dp" android:width="3dp" android:height="3dp"><shape android:shape="oval"><solid android:color="#CCFFFFFF" /></shape></item>
+    <item android:left="320dp" android:top="100dp" android:width="3dp" android:height="3dp"><shape android:shape="oval"><solid android:color="#CCFFFFFF" /></shape></item>
+</layer-list>

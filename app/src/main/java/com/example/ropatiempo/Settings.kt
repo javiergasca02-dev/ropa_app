@@ -50,13 +50,17 @@ fun ClothingScreen(data: AppData, onChange: (AppData) -> Unit, modifier: Modifie
 
     Column(modifier.verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp)) {
         SectionCard(title = "🌡 " + tr("Qué ropa según el frío", "What to wear by temperature", "Kleidung nach Temperatur"),
-            subtitle = tr("Se usa la sensación térmica, no la del termómetro.", "Feels-like temperature is used, not the thermometer.", "Es zählt die gefühlte Temperatur.")) {
-            ValueStepper("🧥 " + tr("Abrigo si baja de", "Coat below", "Mantel unter"), coat, -10..(hoodie - 1), step = 1, format = { "$it°" }) { update(c.copy(coatBelow = it.toDouble())) }
-            ValueStepper("👕 " + tr("Sudadera si baja de", "Hoodie below", "Pulli unter"), hoodie, (coat + 1)..35, step = 1, format = { "$it°" }) { update(c.copy(hoodieBelow = it.toDouble())) }
+            subtitle = tr("Se usa la sensación térmica mínima de las horas que estás fuera. De menos a más frío:", "The lowest feels-like temperature while you are out. From milder to colder:", "Es zählt die niedrigste gefühlte Temperatur. Von mild bis kalt:")) {
+            val h = c.hoodieBelow.roundToInt(); val u = c.upperThickBelow; val co = coat; val ct = c.coatThickBelow; val bo = c.bothThickBelow
+            ValueStepper("1️⃣ " + tr("Jersey/forro/sudadera fino si baja de", "Thin jumper/fleece/hoodie below", "Dünner Pulli unter"), h, (u + 1)..35, format = { "$it°" }) { update(c.copy(hoodieBelow = it.toDouble())) }
+            ValueStepper("2️⃣ " + tr("Grueso si baja de", "Thick one below", "Dicker unter"), u, (co + 1)..(h - 1), format = { "$it°" }) { update(c.copy(upperThickBelow = it)) }
+            ValueStepper("3️⃣ " + tr("+ Abrigo fino si baja de", "+ Thin coat below", "+ Dünner Mantel unter"), co, (ct + 1)..(u - 1), format = { "$it°" }) { update(c.copy(coatBelow = it.toDouble())) }
+            ValueStepper("4️⃣ " + tr("Abrigo grueso (con capa fina) si baja de", "Thick coat (thin layer) below", "Dicker Mantel (dünne Schicht) unter"), ct, (bo + 1)..(co - 1), format = { "$it°" }) { update(c.copy(coatThickBelow = it)) }
+            ValueStepper("5️⃣ " + tr("Todo grueso si baja de", "Everything thick below", "Alles dick unter"), bo, -15..(ct - 1), format = { "$it°" }) { update(c.copy(bothThickBelow = it)) }
             ValueStepper("☂ " + tr("Paraguas desde lluvia del", "Umbrella from rain chance", "Regenschirm ab Regenrisiko"), c.rainAbove, 1..100, step = 5, format = { "$it%" }) { update(c.copy(rainAbove = it)) }
-            Hint(tr("Resultado: abrigo bajo $coat°, sudadera bajo $hoodie°, camiseta con $hoodie° o más; paraguas con ${c.rainAbove}% o más.",
-                "Result: coat below $coat°, hoodie below $hoodie°, T-shirt at $hoodie° or more; umbrella from ${c.rainAbove}%.",
-                "Ergebnis: Mantel unter $coat°, Pulli unter $hoodie°, T-Shirt ab $hoodie°; Schirm ab ${c.rainAbove}%."))
+            Hint(tr("Con abrigo siempre se lleva una capa debajo. Si no tienes esa prenda en «Mi armario», se usa la más parecida.",
+                "A layer is always worn under a coat. If you do not own that garment in My wardrobe, the closest is used.",
+                "Unter dem Mantel trägt man immer eine Schicht. Fehlt das Teil im Kleiderschrank, wird das ähnlichste genommen."))
         }
         SectionCard(title = "🕘 " + tr("Horas del día", "Times of day", "Tageszeiten")) {
             TimeField(tr("Entre semana, ropa hasta las", "Weekdays: clothing advice until", "Werktags Kleidungstipp bis"), c.weekdayEndHour * 60, { update(c.copy(weekdayEndHour = it / 60)) }, range = 12 * 60..24 * 60, hourOnly = true)
