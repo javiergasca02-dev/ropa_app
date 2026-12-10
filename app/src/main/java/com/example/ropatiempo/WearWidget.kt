@@ -285,8 +285,12 @@ private val WHITE_TOP = ColorProvider(Color(0xFFF4F4F4))
 private val POLO_TOP = ColorProvider(Color(0xFF2E7D6B))
 private val CAMISA_TOP = ColorProvider(Color(0xFFBBD7F0))
 private val CUELLO_TOP = ColorProvider(Color(0xFFE6D8B8))
-private val FORRO_TOP = ColorProvider(Color(0xFF5E8C61))
-private val SUDADERA_TOP = ColorProvider(Color(0xFF8D99A6))
+private val FORRO_FINO = ColorProvider(Color(0xFF9CCB9F))
+private val FORRO_GRUESO = ColorProvider(Color(0xFF2F5F34))
+private val SUDADERA_FINO = ColorProvider(Color(0xFFC3CCD6))
+private val SUDADERA_GRUESA = ColorProvider(Color(0xFF4F5B68))
+private val ORANGE = ColorProvider(Color(0xFFFFA040))
+private val SKYBLUE = ColorProvider(Color(0xFF8CC8FF))
 
 private fun baseTint(g: Garment) = when (g.kind) {
     GarmentKind.POLO -> POLO_TOP
@@ -299,11 +303,17 @@ private fun upperRaw(g: Garment): Int? = when (g.kind) {
     else -> null
 }
 
-private fun upperTint(g: Garment) = when (g.kind) {
-    GarmentKind.CUELLO_VUELTO -> CUELLO_TOP
-    GarmentKind.FORRO -> FORRO_TOP
-    else -> SUDADERA_TOP
+private fun upperTint(g: Garment): ColorProvider {
+    val grueso = g.thickness == Thickness.GRUESO
+    return when (g.kind) {
+        GarmentKind.CUELLO_VUELTO -> CUELLO_TOP
+        GarmentKind.FORRO -> if (grueso) FORRO_GRUESO else FORRO_FINO
+        else -> if (grueso) SUDADERA_GRUESA else SUDADERA_FINO
+    }
 }
+
+// Las prendas gruesas se dibujan bastante más grandes y redondas que las finas (un poco exagerado a propósito)
+private fun upperSize(g: Garment, k: Float) = sc(if (g.thickness == Thickness.GRUESO) 78 else 60, k)
 
 private fun legsRes(g: Garment?) = when (g?.kind) {
     GarmentKind.CHANDAL -> R.drawable.g_chandal_av
@@ -354,7 +364,7 @@ private fun Avatar(o: Map<Slot, Garment?>, k: Float, face: Int = R.drawable.g_ca
             Box(GlanceModifier.fillMaxSize().padding(top = sc(20, k).dp), contentAlignment = Alignment.TopCenter) {
                 o[Slot.UPPER]?.let { u ->
                     val raw = upperRaw(u)
-                    if (raw != null) PicRaw(raw, sc(66, k)) else Pic(u.kind.iconRes, upperTint(u), sc(66, k))
+                    if (raw != null) PicRaw(raw, upperSize(u, k)) else Pic(u.kind.iconRes, upperTint(u), upperSize(u, k))
                 }
             }
             Head(k, face)
@@ -378,16 +388,46 @@ private fun AvatarNight(k: Float) {
     }
 }
 
+// La prenda con los mismos colores que lleva el muñeco
+@Composable
+private fun GarmentPic(g: Garment, size: Int) {
+    when (g.slot) {
+        Slot.BASE -> Pic(g.kind.iconRes, baseTint(g), size)
+        Slot.UPPER -> upperRaw(g)?.let { PicRaw(it, size) } ?: Pic(g.kind.iconRes, upperTint(g), size)
+        Slot.COAT -> PicRaw(coatRes(g), size)
+        Slot.LEGS -> PicRaw(legsRes(g), size)
+        else -> Pic(g.kind.iconRes, tintOf(g)!!, size)
+    }
+}
+
 private fun short(g: Garment): String = garmentName(g.kind, g.thickness, capital = true)
 
-// Una prenda del dibujo de hoy; al tocarla pasa a la siguiente opción
+// Una prenda del resumen, con los colores del muñeco y su grosor bien visible; al tocarla pasa a la siguiente opción
 @Composable
-private fun OutfitIcon(g: Garment?, slot: Slot, size: Int) {
-    val mod = GlanceModifier.size(size.dp).cornerRadius(10.dp).background(Color(0x1AFFFFFF))
-        .clickable(actionRunCallback<NextCallback>(actionParametersOf(SlotKey to slot.name)))
-    Box(mod, contentAlignment = Alignment.Center) {
-        if (g != null) Pic(g.kind.iconRes, tintOf(g)!!, size - 4)
-        else Text("–", style = ts(14, c = SOFT))
+private fun SummaryItem(g: Garment?, slot: Slot, modifier: GlanceModifier, iconSize: Int) {
+    Column(
+        modifier.fillMaxHeight().cornerRadius(12.dp).background(Color(0x1FFFFFFF))
+            .clickable(actionRunCallback<NextCallback>(actionParametersOf(SlotKey to slot.name))),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        if (g != null) {
+            GarmentPic(g, iconSize)
+            Text(garmentName(g.kind, null, capital = true), style = ts(9, true), maxLines = 1)
+            g.thickness?.takeIf { it != Thickness.MEDIO }?.let { th ->
+                Text(T(th.label).uppercase(), style = ts(10, true, if (th == Thickness.GRUESO) ORANGE else SKYBLUE), maxLines = 1)
+            }
+        } else {
+            Text("–", style = ts(16, true, SOFT))
+            Text(
+                when (slot) {
+                    Slot.COAT -> tr("Sin abrigo", "No coat", "Kein Mantel")
+                    Slot.UPPER -> tr("Sin capa", "No layer", "Keine Schicht")
+                    else -> tr("Sin base", "No base", "Keine Basis")
+                },
+                style = ts(9, c = SOFT), maxLines = 1
+            )
+        }
     }
 }
 
@@ -405,80 +445,81 @@ private fun WidgetContent(st: WState) {
     val size = LocalSize.current
     val ctx = st.ctx
     val mode = st.plan.mode
-    // El muñeco ocupa el alto del widget salvo la franja de avisos (20 %)
+    val night = mode == WearMode.NIGHT
     val feelBar = mode != WearMode.OUT
-    val barH = size.height * 0.20f
-    val mainH = size.height * 0.78f - 16.dp - (if (feelBar) barH else 0.dp)
     val coatShown = mode == WearMode.OUT && st.outfit[Slot.COAT] != null
+    val H = size.height - 16.dp
+    // De arriba abajo: horas y tiempo (ancho completo), muñeco, resumen de la ropa, botones (en casa) y avisos
+    val topH = H * 0.22f
+    val summaryH = maxOf(H * 0.20f, 66.dp)
+    val barH = H * 0.16f
+    val avisosMin = H * 0.20f
+    val avatarH = H - topH - summaryH - (if (feelBar) barH else 0.dp) - avisosMin - 16.dp
     val avW = avatarWidth(coatShown).toFloat()
-    val k = minOf(mainH.value / 132f, size.width.value * 0.55f / avW).coerceIn(0.6f, 2.4f)
-    val rightW = size.width.value - 16f - avW * k - 8f
-    val icon = ((rightW - 20f) / 3f).toInt().coerceIn(26, 46)
-
-    val base = st.outfit[Slot.BASE]
-    val upper = st.outfit[Slot.UPPER]
-    val coat = st.outfit[Slot.COAT]
-    val worn = listOfNotNull(base, upper, coat).joinToString(" + ") { short(it) }
-    val weatherLabel = if (mode == WearMode.OUT) "Hoy" else "Resto de hoy"
+    val k = minOf(avatarH.value / 132f, (size.width.value - 16f) * 0.9f / avW).coerceIn(0.5f, 2.4f)
+    val icon = (summaryH.value - 28f).toInt().coerceIn(28, 56)
+    val weatherLabel = if (mode == WearMode.OUT) tr("Hoy", "Today", "Heute") else tr("Resto de hoy", "Rest of today", "Rest des Tages")
 
     Column(GlanceModifier.fillMaxSize().background(Color(0xE61E2A32)).cornerRadius(20.dp).padding(8.dp)) {
-        Row(GlanceModifier.fillMaxWidth().height(mainH)) {
-            val face = when {
-                ctx != null && ctx.minFeel <= 5 -> R.drawable.g_cara_frio
-                ctx != null && ctx.maxFeel >= 28 -> R.drawable.g_cara_calor
-                else -> R.drawable.g_cara
-            }
-            if (mode == WearMode.NIGHT) AvatarNight(k) else Avatar(if (mode == WearMode.OUT) st.outfit else st.outfit - Slot.COAT, k, face)
-            Spacer(GlanceModifier.width(8.dp))
-            Column(GlanceModifier.defaultWeight().fillMaxHeight()) {
-                Column(GlanceModifier.fillMaxWidth().clickable(actionRunCallback<RefreshCallback>())) {
+        // 1. Arriba: dónde estás hoy y el tiempo de hoy y de mañana, a todo el ancho
+        Column(GlanceModifier.fillMaxWidth().height(topH).clickable(actionRunCallback<RefreshCallback>())) {
+            Row(GlanceModifier.fillMaxWidth()) {
+                Column(GlanceModifier.defaultWeight()) {
                     Text(st.headline, style = ts(12, true), maxLines = 2)
-                    if (mode != WearMode.NIGHT) Text(
+                    if (!night) Text(
                         if (ctx == null) "Sin datos del tiempo" else "$weatherLabel: 🌡 ${ctx.minFeel.toInt()}°" + tr(" a ", " to ", " bis ") + "${ctx.maxFeel.toInt()}°  ☂ ${ctx.maxRain}%",
                         style = ts(10, c = SOFT), maxLines = 2
                     )
-                    if (st.sens != 0.0) Text("🎚 Ajuste personal: ${"%+.0f".format(java.util.Locale.US, -st.sens)}° a la sensación", style = ts(10, true, WARN), maxLines = 2)
-                    Text("Mañana: " + (if (mode == WearMode.NIGHT) st.tomorrowHead else ""), style = ts(10, true, c = SOFT), maxLines = 2)
+                }
+                Spacer(GlanceModifier.width(8.dp))
+                Column(GlanceModifier.defaultWeight()) {
+                    Text(tr("Mañana", "Tomorrow", "Morgen") + ": " + st.tomorrowHead, style = ts(12, true), maxLines = 2)
                     st.tomorrow?.let { Text(it, style = ts(10, c = SOFT), maxLines = 2) }
-                    Text("↻ ${st.time}", style = ts(8, c = SOFT))
                 }
-                Spacer(GlanceModifier.defaultWeight())
-                if (mode == WearMode.NIGHT) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        PicRaw(R.drawable.g_pijama_top, icon); Text(" ", style = ts(12))
-                        PicRaw(R.drawable.g_gorro, icon); Text(" ", style = ts(12))
-                        PicRaw(R.drawable.g_osito, icon)
+            }
+            if (st.sens != 0.0) Text("🎚 Ajuste personal: ${"%+.0f".format(java.util.Locale.US, -st.sens)}° a la sensación", style = ts(10, true, WARN), maxLines = 1)
+            Text("↻ ${st.time}", style = ts(8, c = SOFT))
+        }
+        // 2. El muñeco, centrado; el abrigo cuelga a su lado
+        Box(GlanceModifier.fillMaxWidth().height(avatarH), contentAlignment = Alignment.Center) {
+            if (night) AvatarNight(k) else Avatar(if (mode == WearMode.OUT) st.outfit else st.outfit - Slot.COAT, k, when {
+                ctx != null && ctx.minFeel <= 5 -> R.drawable.g_cara_frio
+                ctx != null && ctx.maxFeel >= 28 -> R.drawable.g_cara_calor
+                else -> R.drawable.g_cara
+            })
+        }
+        Spacer(GlanceModifier.height(4.dp))
+        // 3. Resumen de lo que lleva, con los colores del muñeco
+        if (night) {
+            Column(GlanceModifier.fillMaxWidth().height(summaryH), verticalAlignment = Alignment.CenterVertically) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    PicRaw(R.drawable.g_pijama_top, icon); Text(" ", style = ts(12))
+                    PicRaw(R.drawable.g_gorro, icon); Text(" ", style = ts(12))
+                    PicRaw(R.drawable.g_osito, icon)
+                    Spacer(GlanceModifier.width(8.dp))
+                    Column {
+                        Text("Pijama a rayas, gorrito y osito", style = ts(10, true), maxLines = 2)
+                        st.tomorrowOutfit?.let { Text("👕 Mañana: $it", style = ts(9, c = SOFT), maxLines = 3) }
                     }
-                    Spacer(GlanceModifier.height(3.dp))
-                    Text("Pijama a rayas, gorrito y osito", style = ts(10, true), maxLines = 2)
-                    st.tomorrowOutfit?.let { Text("👕 Mañana: $it", style = ts(9, c = SOFT), maxLines = 3) }
-                } else {
-                    // Ropa de hoy en dibujo
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        OutfitIcon(base, Slot.BASE, icon)
-                        Text(" + ", style = ts(12, true))
-                        OutfitIcon(upper, Slot.UPPER, icon)
-                        if (mode == WearMode.OUT) {
-                            Text(" + ", style = ts(12, true))
-                            OutfitIcon(coat, Slot.COAT, icon)
-                        }
-                    }
-                    Spacer(GlanceModifier.height(3.dp))
-                    Text(
-                        when {
-                            worn.isEmpty() -> "Añade prendas en Mi armario"
-                            mode == WearMode.HOME -> "En casa, cómodo: $worn"
-                            else -> worn
-                        },
-                        style = ts(10, true), maxLines = 3
-                    )
-                    st.combo.second?.let { Text("o: $it", style = ts(8, c = SOFT), maxLines = 2) }
                 }
-                Spacer(GlanceModifier.defaultWeight())
+            }
+        } else {
+            Column(GlanceModifier.fillMaxWidth().height(summaryH)) {
+                Row(GlanceModifier.fillMaxWidth().defaultWeight()) {
+                    SummaryItem(st.outfit[Slot.BASE], Slot.BASE, GlanceModifier.defaultWeight(), icon)
+                    Text(" + ", style = ts(14, true))
+                    SummaryItem(st.outfit[Slot.UPPER], Slot.UPPER, GlanceModifier.defaultWeight(), icon)
+                    if (mode == WearMode.OUT) {
+                        Text(" + ", style = ts(14, true))
+                        SummaryItem(st.outfit[Slot.COAT], Slot.COAT, GlanceModifier.defaultWeight(), icon)
+                    }
+                }
+                st.combo.second?.let { Text("o: $it", style = ts(8, c = SOFT), maxLines = 1) }
             }
         }
         if (feelBar) {
-            // Botones grandes (20 % del alto, todo el ancho entre los dos) justo encima de los avisos
+            Spacer(GlanceModifier.height(4.dp))
+            // Botones grandes justo encima de los avisos
             Row(GlanceModifier.fillMaxWidth().height(barH)) {
                 FeelButton("🥶 Pasé frío", "1", GlanceModifier.defaultWeight())
                 Spacer(GlanceModifier.width(6.dp))
@@ -486,9 +527,9 @@ private fun WidgetContent(st: WState) {
             }
         }
         Spacer(GlanceModifier.height(4.dp))
-        // Abajo: avisos
+        // 4. Abajo: salida, alarma, incidencias y demás avisos
         Column(GlanceModifier.fillMaxWidth().defaultWeight()) {
-            st.commute?.let { Text(it, style = ts(10, true), maxLines = 1) }
+            st.commute?.let { Text(it, style = ts(11, true), maxLines = 1) }
             if (st.lines.isEmpty()) {
                 Text("✅ Nada que avisar", style = ts(14, true, GOOD), maxLines = 1)
                 Text(

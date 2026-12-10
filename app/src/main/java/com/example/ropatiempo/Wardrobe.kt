@@ -402,6 +402,7 @@ fun comboAdvice(base: Garment?, uppers: List<Garment>, coatThicknesses: List<Thi
     val baseIns = base?.let { insulation(it.kind, it.thickness) } ?: 0.0
     val combos = mutableListOf<Combo>()
     for (u in listOf<Garment?>(null) + uppers) for (t in listOf<Thickness?>(null) + coatThicknesses) {
+        if (t != null && u == null && uppers.isNotEmpty()) continue // con abrigo siempre se lleva jersey, forro o sudadera debajo
         val total = baseIns + (u?.let { insulation(it.kind, it.thickness) } ?: 0.0) +
             (t?.let { insulation(GarmentKind.ABRIGO, it) } ?: 0.0)
         val fit = when {
@@ -426,6 +427,7 @@ fun recommendedUpper(base: Garment?, uppers: List<Garment>, coatThicknesses: Lis
     val baseIns = base?.let { insulation(it.kind, it.thickness) } ?: 0.0
     var best: Pair<Garment?, Double>? = null
     for (u in listOf<Garment?>(null) + uppers) for (t in listOf<Thickness?>(null) + coatThicknesses) {
+        if (t != null && u == null && uppers.isNotEmpty()) continue
         val total = baseIns + (u?.let { insulation(it.kind, it.thickness) } ?: 0.0) +
             (t?.let { insulation(GarmentKind.ABRIGO, it) } ?: 0.0)
         val fitOk = needMove - total <= 2.0 && total - needWarm <= 3.0
@@ -463,7 +465,7 @@ class WearState(context: Context) {
     // Cada día se monta el muñeco solo: base según el sitio, pantalón y zapatos, y la mejor combinación
     // Se monta solo cada vez que cambia el plan (otro día, otro tramo, de salir a casa...)
     fun ensureDefaults(data: AppData, ctx: DayContext, plan: WearPlan) {
-        if (prefs.getString("key", "") == plan.key) return
+        if (prefs.getString("key", "") == plan.key + "|v2") return
         val today = LocalDate.now()
         val w = effectiveWardrobe(data)
         fun pick(kinds: List<GarmentKind>) = kinds.firstNotNullOfOrNull { k -> w.firstOrNull { it.kind == k } }
@@ -477,7 +479,7 @@ class WearState(context: Context) {
             set(Slot.BASE, base?.id); set(Slot.LEGS, legs?.id); set(Slot.SHOES, null); set(Slot.COAT, null)
             set(Slot.UPPER, recommendedUpper(base, uppers, emptyList(), ctx)?.id)
             coatManual = false
-            prefs.edit().putString("key", plan.key).apply()
+            prefs.edit().putString("key", plan.key + "|v2").apply()
             return
         }
 
@@ -496,6 +498,6 @@ class WearState(context: Context) {
         val uppers = w.filter { it.kind in allowed }
         set(Slot.UPPER, recommendedUpper(base, uppers, coats, ctx)?.id)
         coatManual = false
-        prefs.edit().putString("key", plan.key).apply()
+        prefs.edit().putString("key", plan.key + "|v2").apply()
     }
 }
