@@ -497,23 +497,11 @@ class WearState(context: Context) {
     // Cada día se monta el muñeco solo: base según el sitio, pantalón y zapatos, y la mejor combinación
     // Se monta solo cada vez que cambia el plan (otro día, otro tramo, de salir a casa...)
     fun ensureDefaults(data: AppData, ctx: DayContext, plan: WearPlan) {
-        if (prefs.getString("key", "") == plan.key + "|v2") return
+        if (prefs.getString("key", "") == plan.key + "|v3") return
         val today = LocalDate.now()
         val w = effectiveWardrobe(data)
         fun pick(kinds: List<GarmentKind>) = kinds.firstNotNullOfOrNull { k -> w.firstOrNull { it.kind == k } }
         val coats = w.filter { it.kind == GarmentKind.ABRIGO }.mapNotNull { it.thickness }.distinct()
-
-        if (plan.mode == WearMode.HOME) {
-            // En casa: ropa cómoda y nada de abrigo
-            val base = pick(listOf(GarmentKind.CAMISETA))
-            val legs = pick(listOf(if (ctx.maxFeel >= 24) GarmentKind.CORTO else GarmentKind.CHANDAL, GarmentKind.PANTALON))
-            val uppers = w.filter { it.kind in allowedUpper(GarmentKind.CAMISETA, PlaceKind.CASUAL) }
-            set(Slot.BASE, base?.id); set(Slot.LEGS, legs?.id); set(Slot.SHOES, null); set(Slot.COAT, null)
-            set(Slot.UPPER, recommendedUpper(base, uppers, emptyList(), ctx)?.id)
-            coatManual = false
-            prefs.edit().putString("key", plan.key + "|v2").apply()
-            return
-        }
 
         val baseKinds = allowedBase(ctx.place).filter { k -> w.any { it.kind == k } }
         val baseKind = if (ctx.place == PlaceKind.TRABAJO && baseKinds.isNotEmpty())
@@ -531,6 +519,6 @@ class WearState(context: Context) {
         set(Slot.COAT, pickCoat(w, layers.coat)?.id)
         coatManual = false
         upperManual = false
-        prefs.edit().putString("key", plan.key + "|v2").apply()
+        prefs.edit().putString("key", plan.key + "|v3").apply()
     }
 }
