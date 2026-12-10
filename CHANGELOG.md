@@ -24,6 +24,17 @@ Pendiente: traducir el resto de textos.
 - La notificación pasa a ser opcional (desactivada por defecto).
 Pendiente: simplificar el widget y la app.
 
+## [1.3.0] - 2026-12-10
+Nueva apariencia y avisos más sencillos.
+- Diseño nuevo: colores, tarjetas redondeadas, menús con iconos, claro y oscuro.
+- Horas: botones − / + de 30 en 30 minutos y, al tocar la hora, un reloj como el de la alarma del móvil. Los ajustes que solo guardan horas enteras (fin de la ropa, pijama, despertar, hora de salida del tramo) suben de hora en hora. La hora de llegada del horario ya admite minutos (por ejemplo 8:30).
+- Valores numéricos con botones − / + grandes y redondos en todos los ajustes.
+- Pantalla principal con tarjetas: próximo trayecto, hoy, tiempo e incidencias. En Destinos eliges cómo vas a cada sitio.
+- Notificación: ya no hay aviso diario. Solo, si lo activas en Configuración > Avisos de retraso, un aviso por la mañana cuando hoy tardas bastante más de lo habitual o hay incidencias en tu ruta. Sin permiso de alarmas exactas ni ahorro de batería. El permiso de notificaciones solo se pide al activar ese aviso.
+- Asistente de bienvenida más corto: sin pasos de permisos; pregunta cómo vas (coche / transporte público) y el tiempo de preparación.
+- Guía rápida actualizada.
+Pendiente: probar en el móvil. Con coche solo se detectan retrasos por incidencias de la DGT (no hay tráfico en directo).
+
 ## [1.2.0] - 2026-12-10
 Planificador de trayecto: la app decide la ruta, tú solo dices cómo vas.
 - Al añadir un destino, la app pregunta si vas en coche, en transporte público u otro (se puede cambiar en Próximo trayecto).

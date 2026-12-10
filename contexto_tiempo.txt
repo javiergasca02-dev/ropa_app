@@ -137,3 +137,9 @@ Convenciones: textos de la app en español; Compose Material 3; datos meteoroló
 13. v1.2.0
 - Commute.kt: planificador (computeCommute, withAutoRoutes, commuteSummary con caché 3 h, alarmAdvice). Modos por destino en AppData.commute (CAR/TRANSIT/OTHER). Prep 30 min, margen 10 min, colchón coche 10 min, ruta más rápida por defecto.
 - TripScreen reescrito; diálogo de modo en AddDestinationScreen; widget y notificación usan commuteSummary. Sin probar con red real.
+
+14. v1.3.0
+- ui/theme/Theme.kt (paleta, formas), Components.kt (SectionCard, MenuCard, SwitchRow, ValueStepper, TimeField con ClockDialog, OptionalTimeField).
+- ScheduleBlock.fromMinute; CommuteSettings.delayAlerts (por defecto false).
+- Notificación diaria eliminada: DelayAlert.kt (DelayWatch.run) compara con la duración habitual y las incidencias; WakeScheduler solo programa la comprobación 10 min antes de la alarma del reloj; sin SCHEDULE_EXACT_ALARM.
+- Ajustes de hora enteros (weekdayEndHour, dayEndHour, pajamaHour, wake*Hour, toHour) siguen guardando horas.
