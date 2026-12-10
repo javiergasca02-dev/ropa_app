@@ -549,15 +549,41 @@ private fun WidgetContent(st: WState) {
     val night = mode == WearMode.NIGHT
     val darkSky = ext.phase == 3
     val feelBar = mode == WearMode.HOME
-    TS = (1.12f * (size.width.value / 330f).coerceIn(0.95f, 1.15f))
     fun open(target: String) = actionStartActivity(openIntent(context, target))
     val H = size.height - 16.dp
-    // De arriba abajo: dos líneas (hoy y mañana), muñeco, resumen de la ropa, botones (en la calle) y avisos
-    val topH = maxOf(H * 0.16f, 52.dp)
-    val summaryH = maxOf(H * 0.17f, 62.dp)
-    val barH = H * 0.12f
-    val bottomMin = maxOf(H * 0.22f, 64.dp)
-    val avatarH = H - topH - summaryH - (if (feelBar) barH else 0.dp) - bottomMin - 20.dp
+    val innerW = size.width.value - 16f - 12f
+    val todayLabel = when { night -> tr("Esta noche", "Tonight", "Heute Nacht"); mode == WearMode.OUT -> tr("Hoy", "Today", "Heute"); else -> tr("Ahora", "Now", "Jetzt") }
+    val feelTxt = if (ctx == null || night) "" else "  🌡 ${ctx.minFeel.toInt()}°" + tr(" a ", " to ", " bis ") + "${ctx.maxFeel.toInt()}°  ☂ ${ctx.maxRain}%"
+    val todayTxt = "$todayLabel: ${st.headline}$feelTxt"
+    val tomorrowTxt = tr("Mañana", "Tomorrow", "Morgen") + ": ${st.tomorrowHead}  ${st.tomorrow.orEmpty()}"
+    val sensTxt = if (st.sens != 0.0) "🎚 Ajuste personal: ${"%+.0f".format(java.util.Locale.US, -st.sens)}° a la sensación" else null
+    val maxLines = if (st.commute != null) 3 else 4
+    val bLines = st.lines.take(maxLines)
+    val okTxt = if (st.ok.isEmpty()) "Sin trayectos que comprobar" else st.ok.joinToString(" · ").replaceFirstChar { it.uppercase() }
+    val evs = ext.events.take(3)
+    // Cuántas líneas ocupa un texto a un tamaño dado (los emojis ocupan más)
+    fun nl(t: String, sp: Float, w: Float = innerW): Int {
+        val perLine = (w / (sp * 0.6f)).coerceAtLeast(8f)
+        return kotlin.math.ceil(T(t).length / perLine).toInt().coerceAtLeast(1)
+    }
+    // Si no cabe, se reduce el texto hasta que el muñeco conserve un mínimo de alto
+    var scale = (1.12f * (size.width.value / 330f).coerceIn(0.95f, 1.15f))
+    var topH = 0.dp; var bottomH = 0.dp; var avatarH = 0.dp
+    val summaryH = maxOf(H * 0.15f, 58.dp)
+    val barH = H * 0.11f
+    for (step in 0..6) {
+        val f = scale
+        fun h(t: String, sp: Float) = (nl(t, sp * f) * sp * f * 1.3f)
+        val top = h(todayTxt, 11f) + h(tomorrowTxt, 11f) + (sensTxt?.let { h(it, 9f) } ?: 0f) + 8f
+        val bot = (st.commute?.let { h(it, 11f) } ?: 0f) +
+            (if (bLines.isEmpty()) h("✅ Nada que avisar", 12f) + h(okTxt, 9f) else bLines.sumOf { h(it, 9f).toDouble() }.toFloat()) +
+            evs.sumOf { h(it, 9f).toDouble() }.toFloat() + h("🌅 00:00 · 🌇 00:00", 9f) + 14f
+        topH = top.dp; bottomH = bot.dp
+        avatarH = H - topH - summaryH - (if (feelBar) barH else 0.dp) - bottomH - 20.dp
+        if (avatarH.value >= 80f || step == 6) break
+        scale *= 0.92f
+    }
+    TS = scale
     val k = minOf(avatarH.value / 132f, (size.width.value - 16f - 2 * 62f) / 84f).coerceIn(0.5f, 2.4f)
     val sideW = ((size.width.value - 16f - 84f * k) / 2f).coerceAtLeast(40f)
     val icon = (summaryH.value - 30f).toInt().coerceIn(26, 54)
@@ -572,19 +598,17 @@ private fun WidgetContent(st: WState) {
         mode == WearMode.HOME && LocalDateTime.now().hour >= 13 -> Scene.BEER
         else -> Scene.NONE
     }
-    val todayLabel = when { night -> tr("Esta noche", "Tonight", "Heute Nacht"); mode == WearMode.OUT -> tr("Hoy", "Today", "Heute"); else -> tr("Ahora", "Now", "Jetzt") }
     val nowEmoji = ext.nowCode?.let { weatherEmoji(it, darkSky) } ?: "🌡️"
-    val feelTxt = if (ctx == null || night) "" else "  🌡 ${ctx.minFeel.toInt()}°" + tr(" a ", " to ", " bis ") + "${ctx.maxFeel.toInt()}°  ☂ ${ctx.maxRain}%"
     val scrim = Color(0x55000000)
     val coat = st.outfit[Slot.COAT]
     val coatW = minOf(sideW - 6f, 56f * k).coerceAtLeast(34f).toInt()
 
     Column(GlanceModifier.fillMaxSize().background(ImageProvider(bgOf(ext.phase))).padding(8.dp)) {
         // 1. Dos líneas, a todo el ancho: hoy (abre la app) y mañana (abre el trayecto de mañana)
-        Column(GlanceModifier.fillMaxWidth().height(topH).background(scrim).cornerRadius(12.dp).padding(horizontal = 6.dp, vertical = 3.dp)) {
-            Text("$todayLabel: ${st.headline}$feelTxt", GlanceModifier.fillMaxWidth().clickable(open("MAIN")), style = ts(11, true), maxLines = 1)
-            Text(tr("Mañana", "Tomorrow", "Morgen") + ": ${st.tomorrowHead}  ${st.tomorrow.orEmpty()}", GlanceModifier.fillMaxWidth().clickable(open("TRIP_TOMORROW")), style = ts(11, true), maxLines = 1)
-            if (st.sens != 0.0) Text("🎚 Ajuste personal: ${"%+.0f".format(java.util.Locale.US, -st.sens)}° a la sensación", style = ts(9, true, WARN), maxLines = 1)
+        Column(GlanceModifier.fillMaxWidth().height(topH + 6.dp).background(scrim).cornerRadius(12.dp).padding(horizontal = 6.dp, vertical = 3.dp)) {
+            Text(todayTxt, GlanceModifier.fillMaxWidth().clickable(open("MAIN")), style = ts(11, true))
+            Text(tomorrowTxt, GlanceModifier.fillMaxWidth().clickable(open("TRIP_TOMORROW")), style = ts(11, true))
+            sensTxt?.let { Text(it, style = ts(9, true, WARN)) }
         }
         // 2. El muñeco; a su derecha el sol (tiempo de ahora) y encima del abrigo que lleva, o la tele por la noche
         Box(GlanceModifier.fillMaxWidth().height(avatarH)) {
@@ -620,10 +644,10 @@ private fun WidgetContent(st: WState) {
                         Text("😴 " + tr("Hora de dormir", "Time to sleep", "Zeit zum Schlafen"), style = ts(12, true), maxLines = 1)
                         st.alarmLine?.let {
                             Text(it, GlanceModifier.fillMaxWidth().clickable(actionStartActivity(Intent(android.provider.AlarmClock.ACTION_SHOW_ALARMS))),
-                                style = ts(11, true, if (st.alarmSet) GOOD else WARN), maxLines = 2)
+                                style = ts(11, true, if (st.alarmSet) GOOD else WARN))
                         }
                     } else Text("Pijama a rayas, gorrito y osito", style = ts(11, true), maxLines = 2)
-                    st.tomorrowOutfit?.let { Text("👕 Mañana: $it", style = ts(10), maxLines = 2) }
+                    st.tomorrowOutfit?.let { Text("👕 Mañana: $it", style = ts(10)) }
                 }
             }
         } else {
@@ -646,21 +670,18 @@ private fun WidgetContent(st: WState) {
         Spacer(GlanceModifier.height(4.dp))
         // 4. Abajo: salida y alarma (abre el trayecto), avisos y eventos (abren las incidencias), amanecer / atardecer y recarga
         Column(GlanceModifier.fillMaxWidth().defaultWeight().background(scrim).cornerRadius(12.dp).padding(6.dp)) {
-            st.commute?.let { Text(it, GlanceModifier.fillMaxWidth().clickable(open("TRIP")), style = ts(11, true), maxLines = 1) }
-            if (st.lines.isEmpty()) {
-                Text("✅ Nada que avisar", GlanceModifier.fillMaxWidth().clickable(open("MAIN_INCIDENTS")), style = ts(12, true, GOOD), maxLines = 1)
-                Text(
-                    if (st.ok.isEmpty()) "Sin trayectos que comprobar" else st.ok.joinToString(" · ").replaceFirstChar { it.uppercase() },
-                    GlanceModifier.fillMaxWidth().clickable(open("MAIN_INCIDENTS")), style = ts(9, c = SOFT), maxLines = 2
-                )
+            st.commute?.let { Text(it, GlanceModifier.fillMaxWidth().clickable(open("TRIP")), style = ts(11, true)) }
+            if (bLines.isEmpty()) {
+                Text("✅ Nada que avisar", GlanceModifier.fillMaxWidth().clickable(open("MAIN_INCIDENTS")), style = ts(12, true, GOOD))
+                Text(okTxt, GlanceModifier.fillMaxWidth().clickable(open("MAIN_INCIDENTS")), style = ts(9, c = SOFT))
             } else {
-                st.lines.take(if (st.commute != null) 2 else 3).forEach {
+                bLines.forEach {
                     val alarm = it.startsWith("⏰")
                     Text(it, GlanceModifier.fillMaxWidth().clickable(open(if (alarm) "TRIP" else "MAIN_INCIDENTS")),
-                        style = ts(9, c = if (it.startsWith("⚠") || it.startsWith("❔") || alarm) WARN else WHITE), maxLines = 2)
+                        style = ts(9, c = if (it.startsWith("⚠") || it.startsWith("❔") || alarm) WARN else WHITE))
                 }
             }
-            ext.events.take(2).forEach { Text(it, GlanceModifier.fillMaxWidth().clickable(open("MAIN_INCIDENTS")), style = ts(9, c = WHITE), maxLines = 2) }
+            evs.forEach { Text(it, GlanceModifier.fillMaxWidth().clickable(open("MAIN_INCIDENTS")), style = ts(9, c = WHITE)) }
             Row(GlanceModifier.fillMaxWidth()) {
                 if (ext.sunrise != null && ext.sunset != null) Text(
                     "🌅 ${ext.sunrise.format(hm)} · 🌇 ${ext.sunset.format(hm)}",
