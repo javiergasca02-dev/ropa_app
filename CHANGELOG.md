@@ -24,6 +24,10 @@ Pendiente: traducir el resto de textos.
 - La notificación pasa a ser opcional (desactivada por defecto).
 Pendiente: simplificar el widget y la app.
 
+## [1.6.0] - 2026-12-10
+- Pantalla "Privacidad y licencias" en Configuración: qué datos usa la app, fuentes con sus licencias y atribuciones.
+- Añadidos LICENSE (MIT) y PRIVACY.md al repositorio. Eliminado el permiso de ubicación, que no se usaba.
+
 ## [1.5.1] - 2026-12-10
 - Widget: ningún texto se corta; si no cabe en una línea pasa a varias, y si el widget es pequeño se reduce el texto para que todo quepa. Se pueden redimensionar los widgets sin perder información.
 Pendiente: probar en el móvil con distintos tamaños.

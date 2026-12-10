@@ -194,6 +194,7 @@ class MainActivity : ComponentActivity() {
                                     WardrobeScreen(appData, update, Modifier.weight(1f))
                                 Screen.CONFIG_FAVORITES ->
                                     FavoritesScreen(appData, update, Modifier.weight(1f))
+                                Screen.ABOUT -> AboutScreen(Modifier.weight(1f))
                                 Screen.CONFIG_ADVANCED ->
                                     AdvancedScreen(appData, update, { screen = it }, Modifier.weight(1f), resumeTick)
                             }

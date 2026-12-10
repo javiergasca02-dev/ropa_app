@@ -39,6 +39,7 @@ enum class Screen {
     CONFIG_FAVORITES,
     CONFIG_ALERTS,
     CONFIG_ADVANCED,
+    ABOUT,
     GUIDE
 }
 
@@ -57,6 +58,7 @@ fun Screen.title(): String = when (this) {
     Screen.CONFIG_FAVORITES -> tr("Cómo me muevo","How I travel","Wie ich reise")
     Screen.CONFIG_ALERTS -> tr("Avisos de retraso","Delay alerts","Verspätungswarnungen")
     Screen.CONFIG_ADVANCED -> tr("Ajustes avanzados","Advanced settings","Erweiterte Einstellungen")
+    Screen.ABOUT -> tr("Privacidad y licencias","Privacy and licences","Datenschutz und Lizenzen")
     Screen.GUIDE -> tr("Guía rápida","Quick guide","Kurzanleitung")
 }
 
@@ -119,5 +121,6 @@ fun ConfigHome(onOpen: (Screen) -> Unit, modifier: Modifier = Modifier) {
         MenuCard("🔧", tr("Rutas y favoritos","Routes and favourites","Routen und Favoriten"), tr("Rutas manuales y tus líneas habituales (opcional)","Manual routes and your usual lines (optional)","Manuelle Routen und Lieblingslinien (optional)")) { onOpen(Screen.CONFIG_ROUTES) }
         MenuCard("🚌", tr("Cómo me muevo","How I travel","Wie ich reise"), tr("Tus transportes y líneas favoritos","Your favourite transport and lines","Deine Verkehrsmittel und Linien")) { onOpen(Screen.CONFIG_FAVORITES) }
         MenuCard("⚙", tr("Ajustes avanzados","Advanced settings","Erweiterte Einstellungen"), tr("Margen de lluvia, idioma y asistente de bienvenida","Rain margin, language and welcome assistant","Regenspielraum, Sprache und Assistent")) { onOpen(Screen.CONFIG_ADVANCED) }
+        MenuCard("🔒", tr("Privacidad y licencias","Privacy and licences","Datenschutz und Lizenzen"), tr("Qué datos usa la app, de dónde vienen y la licencia","What data the app uses, where it comes from, licence","Welche Daten, Quellen und Lizenz")) { onOpen(Screen.ABOUT) }
     }
 }
