@@ -148,3 +148,8 @@ Convenciones: textos de la app en español; Compose Material 3; datos meteoroló
 - Wardrobe.kt: layersFor/pickUpper/pickCoat (escalera con ClothingSettings.upperThickBelow, coatThickBelow, bothThickBelow); WearState.upperManual.
 - Events.kt: incidencias de tráfico de Madrid (informo.madrid.es XML) + agenda (datos.madrid.es JSON-LD) filtradas por palabras y 1,2 km; SIN probar (hosts bloqueados en el sandbox); caché 3 h.
 - Weather.kt: daily sunrise/sunset. Widget: fondos bg_manana/dia/tarde/noche, marcas g_marcas_frio/calor, tiempo ahora/mañana.
+
+16. v1.5.0
+- WearWidget.kt: Scene{NONE,WORK,BEER}; WearMode.HOME = "por tu zona" (calle, fondo g_parque, abrigo según escalera; ensureDefaults sin rama HOME, clave |v3). Derecha del muñeco: emoji del tiempo + abrigo (g_abrigo_no si no hay). Noche: g_tele_on/off; sleepy = hora>=23 || <6 || alarma en <8 h.
+- Toques: Intent ropatiempo://open/{TRIP,TRIP_TOMORROW,MAIN,MAIN_INCIDENTS} -> MainActivity (singleTop, onNewIntent, openTarget); TripScreen(tomorrow), TodayScreen(focusIncidents).
+- Texto: escala global TS en ts().

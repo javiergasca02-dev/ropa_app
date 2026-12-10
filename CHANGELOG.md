@@ -24,6 +24,16 @@ Pendiente: traducir el resto de textos.
 - La notificación pasa a ser opcional (desactivada por defecto).
 Pendiente: simplificar el widget y la app.
 
+## [1.5.0] - 2026-12-10
+Widget con escenas y toques que abren la app.
+- Polo blanco. Sol grande (tiempo de ahora) a la derecha del muñeco, encima del abrigo que lleva; si no hace falta abrigo, abrigo gris tachado en rojo. Sin palabras del tiempo ni nube de mañana.
+- Trabajo: casco de ingeniero y portátil con un radar verde en la mano.
+- Fuera de tus tramos (hasta volver a casa): por tu zona, con parque y terraza de fondo y una cerveza en la mano (desde las 13 h; antes, paseando). El abrigo y el jersey siguen la escalera de temperaturas.
+- Noche: pijama, osito y tele encendida; desde las 23 h o con menos de 8 h para la alarma, tele apagada, "Hora de dormir" y recordatorio de la alarma (al tocarlo se abre el reloj).
+- Tocar el widget abre la app: ruta de mañana -> Próximo trayecto de mañana; línea de salida/alarma -> Próximo trayecto; avisos, incidencias y eventos -> Incidencias; ropa y tiempo -> pantalla principal. El refresco pasa al "↻ hora" de abajo.
+- Texto del widget algo más grande.
+Pendiente: probar en el móvil el aspecto (escenas, tamaños), los eventos de Madrid y las rutas Transitous/OSRM (no verificables desde el entorno de desarrollo).
+
 ## [1.4.0] - 2026-12-10
 Capas por temperatura, fondo por hora del día, sol y eventos.
 - Escalera de ropa configurable (Configuración > Ropa y horas): fina → gruesa → +abrigo fino → abrigo grueso → todo grueso. Con abrigo siempre hay capa debajo. Si no tienes la prenda en Mi armario, usa la más parecida y el widget avisa.
