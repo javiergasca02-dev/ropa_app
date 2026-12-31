@@ -230,12 +230,17 @@ fun TodayScreen(
         }.toMap()
     }
 
+    val outfitNow = remember(data) {
+        val o = WearState(appContext).outfit(data)
+        listOf(Slot.BASE, Slot.UPPER, Slot.COAT, Slot.LEGS, Slot.SHOES).mapNotNull { o[it] }
+    }
+
     val listState = androidx.compose.foundation.lazy.rememberLazyListState()
     // Desde el widget: bajar hasta las incidencias (la última tarjeta)
     LaunchedEffect(focusIncidents, groups.size) {
         if (focusIncidents > 0) {
             kotlinx.coroutines.delay(300)
-            listState.animateScrollToItem((if (commuteLine != null) 1 else 0) + 2 + groups.size)
+            listState.animateScrollToItem((if (commuteLine != null) 1 else 0) + (if (outfitNow.isNotEmpty()) 1 else 0) + 2 + groups.size)
         }
     }
 
@@ -252,6 +257,15 @@ fun TodayScreen(
                         Text(line, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onPrimaryContainer)
                     }
                 }
+            }
+        }
+        // Lo que llevas ahora, con las fotos de tus prendas
+        if (outfitNow.isNotEmpty()) item {
+            SectionCard(title = "👕 " + tr("Tu conjunto ahora", "Your outfit now", "Dein Outfit jetzt")) {
+                androidx.compose.foundation.layout.Row(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
+                    outfitNow.forEach { g -> GarmentIcon(g, 64.dp) }
+                }
+                Text(outfitNow.joinToString(" · ") { it.title() }, style = MaterialTheme.typography.bodySmall)
             }
         }
         // 1. Resumen de hoy (y trayectos con lluvia)

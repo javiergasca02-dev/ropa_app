@@ -105,7 +105,10 @@ fun WardrobeScreen(data: AppData, update: (AppData) -> Unit, modifier: Modifier 
         scope.launch {
             busy = uris.size
             val made = mutableListOf<Garment>()
-            uris.forEach { u -> Photos.addFromPhoto(context, u)?.let { made += it }; busy -= 1; update(latest.value.copy(wardrobe = latest.value.wardrobe + (made.lastOrNull()?.let { listOf(it) } ?: emptyList()))) }
+            uris.forEach { u ->
+                Photos.addFromPhoto(context, u)?.let { g -> made += g; update(latest.value.copy(wardrobe = latest.value.wardrobe + g)) }
+                busy -= 1
+            }
             photoMsg = "${made.size} de ${uris.size} fotos añadidas. Revisa las marcadas en naranja: tipo, grosor, para qué sirve y si aguanta la lluvia."
             refreshWidget()
         }

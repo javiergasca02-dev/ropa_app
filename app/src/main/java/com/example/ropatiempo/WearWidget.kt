@@ -487,6 +487,12 @@ private fun AvatarNight(k: Float) {
 // La prenda con los mismos colores que lleva el muñeco
 @Composable
 private fun GarmentPic(g: Garment, size: Int) {
+    val ctx = LocalContext.current
+    val photo = Photos.load(ctx, g.photo, 192)
+    if (photo != null) {
+        Image(ImageProvider(photo), null, GlanceModifier.size(size.dp).cornerRadius(8.dp))
+        return
+    }
     when (g.slot) {
         Slot.BASE -> Pic(g.kind.iconRes, baseTint(g), size)
         Slot.UPPER -> upperRaw(g)?.let { PicRaw(it, size) } ?: Pic(g.kind.iconRes, upperTint(g), size)
