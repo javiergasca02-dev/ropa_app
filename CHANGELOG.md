@@ -24,6 +24,15 @@ Pendiente: traducir el resto de textos.
 - La notificación pasa a ser opcional (desactivada por defecto).
 Pendiente: simplificar el widget y la app.
 
+## [1.7.0] - 2026-12-31
+Armario con fotos.
+- Mi armario > "Añadir con fotos": eliges varias fotos; la app recorta cada prenda, la pone sobre fondo blanco con sombra suave y detecta color principal y secundario y, si puede, el tipo. Todo en el móvil; la foto original no se guarda. Las prendas nuevas salen marcadas en naranja hasta que las revisas.
+- Ficha de cada prenda: tipo, grosor, para qué sirve (deporte / casual / trabajo), si aguanta la lluvia, color principal y secundario.
+- Conjuntos: en el trabajo no sale ropa de deporte (ni de trabajo haciendo deporte); los colores se eligen para que combinen (neutros con todo, evita choques entre colores vivos) y con lluvia se prefieren prendas impermeables.
+- Las fotos se ven en el armario, en una tarjeta "Tu conjunto ahora" de la pantalla principal y en el resumen del widget.
+- Catálogo incluido en la app: si existe assets/catalog/catalog.json se importa al abrir (para prendas preparadas aparte).
+Pendiente: probar en el móvil el recorte (necesita Google Play Services y descargar un modelo la primera vez) y la detección del tipo, que es orientativa.
+
 ## [1.6.0] - 2026-12-10
 - Pantalla "Privacidad y licencias" en Configuración: qué datos usa la app, fuentes con sus licencias y atribuciones.
 - Añadidos LICENSE (MIT) y PRIVACY.md al repositorio. Eliminado el permiso de ubicación, que no se usaba.
