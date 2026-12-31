@@ -96,6 +96,8 @@ class AppStorage(context: Context) {
         put("wardrobe", JSONArray(d.wardrobe.map { g ->
             JSONObject().put("id", g.id).put("name", g.name).put("kind", g.kind.name)
                 .put("thickness", g.thickness?.name ?: "").put("color", g.color)
+                .put("photo", g.photo ?: "").put("formality", g.formality.name)
+                .put("color2", g.color2 ?: JSONObject.NULL).put("waterproof", g.waterproof).put("reviewed", g.reviewed)
         }))
     }
 
@@ -204,7 +206,11 @@ class AppStorage(context: Context) {
                         if (kind == GarmentKind.CUELLO_VUELTO) Thickness.MEDIO
                         else if (t == Thickness.MEDIO) Thickness.GRUESO else t
                     } else null,
-                    it.getInt("color"), it.optString("name", "")
+                    it.getInt("color"), it.optString("name", ""),
+                    it.optString("photo", "").ifEmpty { null },
+                    runCatching { Formality.valueOf(it.optString("formality")) }.getOrDefault(defaultFormality(kind)),
+                    if (it.isNull("color2") || !it.has("color2")) null else it.getInt("color2"),
+                    it.optBoolean("waterproof", false), it.optBoolean("reviewed", true)
                 )
             }.getOrNull()
         } ?: emptyList()).filterNotNull()

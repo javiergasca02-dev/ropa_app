@@ -1,6 +1,15 @@
 package com.example.ropatiempo
 
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.width
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Switch
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -51,6 +60,17 @@ import kotlinx.coroutines.launch
 // Icono de una prenda: silueta del tipo teñida con el color de la prenda
 @Composable
 fun GarmentIcon(g: Garment, size: Dp = 40.dp) {
+    val context = LocalContext.current
+    val photo = remember(g.photo) { Photos.load(context, g.photo, 256) }
+    if (photo != null) {
+        Image(
+            photo.asImageBitmap(), g.title(),
+            Modifier.size(size).clip(RoundedCornerShape(8.dp)).background(Color.White)
+                .border(if (g.reviewed) 0.dp else 2.dp, if (g.reviewed) Color.Transparent else Color(0xFFFFA000), RoundedCornerShape(8.dp)),
+            contentScale = ContentScale.Fit
+        )
+        return
+    }
     Box(
         Modifier.size(size).clip(RoundedCornerShape(8.dp)).background(Color(0x33808080)),
         contentAlignment = Alignment.Center
@@ -76,7 +96,41 @@ fun WardrobeScreen(data: AppData, update: (AppData) -> Unit, modifier: Modifier 
 
     fun refreshWidget() { scope.launch { WearWidget().updateAll(context) } }
 
+    // Fotos: se recortan sobre fondo blanco y se detecta el tipo y el color; luego se revisan
+    var busy by remember { mutableStateOf(0) }
+    var photoMsg by remember { mutableStateOf<String?>(null) }
+    val latest = androidx.compose.runtime.rememberUpdatedState(data)
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia(20)) { uris ->
+        if (uris.isEmpty()) return@rememberLauncherForActivityResult
+        scope.launch {
+            busy = uris.size
+            val made = mutableListOf<Garment>()
+            uris.forEach { u -> Photos.addFromPhoto(context, u)?.let { made += it }; busy -= 1; update(latest.value.copy(wardrobe = latest.value.wardrobe + (made.lastOrNull()?.let { listOf(it) } ?: emptyList()))) }
+            photoMsg = "${made.size} de ${uris.size} fotos añadidas. Revisa las marcadas en naranja: tipo, grosor, para qué sirve y si aguanta la lluvia."
+            refreshWidget()
+        }
+    }
+
     Column(modifier.verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp)) {
+        SectionCard(title = "📷 " + tr("Añadir con fotos", "Add with photos", "Mit Fotos hinzufügen")) {
+            Text(tr("Elige fotos de tus prendas (mejor una por foto, sobre un fondo liso). La app recorta la prenda, la pone sobre fondo blanco y adivina el tipo y el color.",
+                "Pick photos of your clothes (best one per photo on a plain background). The app cuts the garment out, puts it on white and guesses type and colour.",
+                "Wähle Fotos deiner Kleidung (am besten eines pro Foto, einfarbiger Hintergrund). Die App schneidet das Kleidungsstück aus."), style = MaterialTheme.typography.bodySmall)
+            Spacer(Modifier.height(8.dp))
+            Button(enabled = busy == 0, onClick = { picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }) {
+                Text(if (busy > 0) "Procesando… quedan $busy" else "📷 Elegir fotos")
+            }
+            photoMsg?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
+            val pending = data.wardrobe.filter { !it.reviewed }
+            if (pending.isNotEmpty()) {
+                Spacer(Modifier.height(8.dp))
+                Text("Por revisar (${pending.size}):", style = MaterialTheme.typography.titleSmall)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    pending.forEach { g -> Box(Modifier.clickable { editing = g }) { GarmentIcon(g, 64.dp) } }
+                }
+            }
+        }
+        Spacer(Modifier.height(8.dp))
         Text(
             "Pulsa ＋ en lo que tienes (fino o grueso). El color es opcional: sirve solo para distinguir prendas " +
                 "(si dices «jersey azul» y es el único grueso, lo reconoce). Si no marcas nada, se usan todas sin color. " +
@@ -145,31 +199,89 @@ fun WardrobeScreen(data: AppData, update: (AppData) -> Unit, modifier: Modifier 
 
     editing?.let { g ->
         var name by remember(g.id) { mutableStateOf(g.name) }
+        var kind by remember(g.id) { mutableStateOf(g.kind) }
+        var th by remember(g.id) { mutableStateOf(g.thickness) }
+        var form by remember(g.id) { mutableStateOf(g.formality) }
+        var rain by remember(g.id) { mutableStateOf(g.waterproof) }
+        var color by remember(g.id) { mutableStateOf(g.color) }
+        var color2 by remember(g.id) { mutableStateOf(g.color2) }
+        val photo = remember(g.photo) { Photos.load(context, g.photo, 640) }
         AlertDialog(
             onDismissRequest = { editing = null },
             title = { Text(g.title()) },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    photo?.let { Image(it.asImageBitmap(), null, Modifier.fillMaxWidth().height(200.dp).clip(RoundedCornerShape(12.dp)), contentScale = ContentScale.Fit) }
                     OutlinedTextField(
                         value = name, onValueChange = { name = it },
                         label = { Text("Nombre (opcional)") }, singleLine = true,
                         modifier = Modifier.fillMaxWidth()
                     )
+                    Text("Tipo", style = MaterialTheme.typography.labelLarge)
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        GarmentKind.values().forEach { k ->
+                            FilterChip(selected = kind == k, onClick = {
+                                kind = k; th = k.thicknesses().let { l -> if (th in l) th else l.first() }
+                                if (!g.reviewed) form = defaultFormality(k)
+                                rain = rain || k == GarmentKind.BOTAS
+                            }, label = { Text(k.label) })
+                        }
+                    }
+                    if (kind.hasThickness && kind.thicknesses().size > 1) {
+                        Text("Grosor", style = MaterialTheme.typography.labelLarge)
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            kind.thicknesses().forEach { t -> FilterChip(selected = th == t, onClick = { th = t }, label = { Text(t?.label ?: "") }) }
+                        }
+                    }
+                    Text("Sirve para", style = MaterialTheme.typography.labelLarge)
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Formality.values().forEach { f -> FilterChip(selected = form == f, onClick = { form = f }, label = { Text("${f.emoji} ${f.label}") }) }
+                    }
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("Aguanta la lluvia", Modifier.weight(1f)); Switch(rain, { rain = it })
+                    }
+                    Text("Color principal", style = MaterialTheme.typography.labelLarge)
+                    ColorRow(color, { color = it ?: DEFAULT_COLOR }, allowNone = false)
+                    Text("Color secundario (opcional)", style = MaterialTheme.typography.labelLarge)
+                    ColorRow(color2, { color2 = it }, allowNone = true)
                     TextButton(onClick = {
                         update(data.copy(wardrobe = data.wardrobe.filter { it.id != g.id }))
                         WearState(context).forget(g.id)
+                        Photos.delete(context, g.photo)
                         refreshWidget(); editing = null
                     }) { Text("🗑 Eliminar") }
                 }
             },
             confirmButton = {
                 TextButton(onClick = {
-                    update(data.copy(wardrobe = data.wardrobe.map { if (it.id == g.id) it.copy(name = name.trim()) else it }))
+                    update(data.copy(wardrobe = data.wardrobe.map {
+                        if (it.id == g.id) it.copy(name = name.trim(), kind = kind, thickness = th, formality = form,
+                            waterproof = rain, color = color, color2 = color2, reviewed = true) else it
+                    }))
                     refreshWidget(); editing = null
                 }) { Text("Guardar") }
             },
             dismissButton = { TextButton(onClick = { editing = null }) { Text("Cancelar") } }
         )
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun ColorRow(selected: Int?, onPick: (Int?) -> Unit, allowNone: Boolean) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (allowNone) Box(
+            Modifier.size(32.dp).clip(CircleShape).border(if (selected == null) 3.dp else 1.dp, if (selected == null) MaterialTheme.colorScheme.primary else Color.Gray, CircleShape)
+                .clickable { onPick(null) }, contentAlignment = Alignment.Center
+        ) { Text("–") }
+        GARMENT_COLORS.forEach { (_, c) ->
+            val on = c == selected
+            Box(
+                Modifier.size(32.dp).clip(CircleShape).background(Color(c))
+                    .border(if (on) 3.dp else 1.dp, if (on) MaterialTheme.colorScheme.primary else Color.Gray, CircleShape)
+                    .clickable { onPick(c) }
+            )
+        }
     }
 }
 

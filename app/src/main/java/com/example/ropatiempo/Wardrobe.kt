@@ -42,13 +42,30 @@ fun GarmentKind.thicknesses(): List<Thickness?> = when {
 
 const val DEFAULT_COLOR = 0xFFB0BEC5.toInt()   // color neutro: el color es un extra opcional
 
-// Una prenda de tu armario: tipo + grosor (si procede) + color opcional, con nombre opcional
+// Para qué ocasión sirve una prenda: el deporte nunca sale en un trabajo
+enum class Formality(val label: String, val emoji: String) {
+    DEPORTE("Deporte", "🏃"), CASUAL("Casual", "👟"), TRABAJO("Trabajo", "💼")
+}
+
+fun defaultFormality(kind: GarmentKind) = when (kind) {
+    GarmentKind.CAMISA, GarmentKind.CUELLO_VUELTO -> Formality.TRABAJO
+    GarmentKind.POLO, GarmentKind.JERSEY -> Formality.TRABAJO
+    GarmentKind.CHANDAL, GarmentKind.FORRO -> Formality.DEPORTE
+    else -> Formality.CASUAL
+}
+
+// Una prenda de tu armario: tipo + grosor (si procede) + color, con nombre y foto opcionales
 data class Garment(
     val id: String,
     val kind: GarmentKind,
     val thickness: Thickness?,     // null si el tipo no tiene grosor
     val color: Int = DEFAULT_COLOR, // ARGB
-    val name: String = ""
+    val name: String = "",
+    val photo: String? = null,      // archivo de la foto recortada sobre fondo blanco
+    val formality: Formality = defaultFormality(kind),
+    val color2: Int? = null,        // color secundario (rayas, estampado, suela...)
+    val waterproof: Boolean = false, // aguanta la lluvia (botas, impermeable)
+    val reviewed: Boolean = true     // false: detectada de una foto y aún sin revisar
 ) {
     val slot: Slot get() = kind.slot
     fun title(): String {
@@ -98,6 +115,32 @@ fun effectiveWardrobe(data: AppData): List<Garment> {
 }
 
 // ---------- Reglas de qué se puede combinar ----------
+
+// En el trabajo no sale ropa de deporte; haciendo deporte, no sale ropa de trabajo
+fun formalityOk(g: Garment, place: PlaceKind) = when (place) {
+    PlaceKind.TRABAJO -> g.formality != Formality.DEPORTE
+    PlaceKind.DEPORTE -> g.formality != Formality.TRABAJO
+    else -> true
+}
+
+private fun hsv(c: Int): FloatArray { val o = FloatArray(3); android.graphics.Color.colorToHSV(c, o); return o }
+private fun isNeutral(c: Int): Boolean { val h = hsv(c); return h[1] < 0.22f || h[2] < 0.22f || (h[0] in 195f..235f && h[2] < 0.55f) }
+
+// Cómo combinan dos colores (0 = chocan, 1 = combinan seguro): neutros (blanco, negro, gris, beige, marino, vaquero) con todo
+fun colorHarmony(a: Int, b: Int): Double {
+    val na = isNeutral(a); val nb = isNeutral(b)
+    if (na && nb) return 1.0
+    if (na || nb) return 0.85
+    val d = abs(hsv(a)[0] - hsv(b)[0]).let { if (it > 180f) 360f - it else it }
+    return when { d < 25f -> 0.7; d in 150f..180f -> 0.55; else -> 0.1 }
+}
+
+// Puntuación de una prenda frente a lo que ya se lleva puesto (más alto = mejor) y la ocasión
+fun styleScore(g: Garment, others: List<Garment>, place: PlaceKind): Double {
+    val h = if (others.isEmpty()) 1.0 else others.map { colorHarmony(g.color, it.color) }.average()
+    val f = if (place == PlaceKind.TRABAJO && g.formality == Formality.TRABAJO) 0.3 else 0.0
+    return h + f
+}
 fun allowedBase(place: PlaceKind): List<GarmentKind> =
     if (place == PlaceKind.TRABAJO) listOf(GarmentKind.POLO, GarmentKind.CAMISA)
     else listOf(GarmentKind.CAMISETA, GarmentKind.POLO, GarmentKind.CAMISA)
@@ -453,18 +496,20 @@ fun layersFor(feel: Double, c: ClothingSettings): Layers = when {
 }
 
 // Capa de arriba del grosor pedido; si no la tienes de ese grosor, la más parecida
-fun pickUpper(w: List<Garment>, base: GarmentKind?, place: PlaceKind, th: Thickness?): Garment? {
+fun pickUpper(w: List<Garment>, base: GarmentKind?, place: PlaceKind, th: Thickness?, score: (Garment) -> Double = { 0.0 }): Garment? {
     if (th == null) return null
     val allowed = allowedUpper(base, place)
     val order = listOf(GarmentKind.JERSEY, GarmentKind.SUDADERA, GarmentKind.FORRO, GarmentKind.CUELLO_VUELTO).filter { it in allowed }
     val cands = order.flatMap { k -> w.filter { it.kind == k } }
-    return cands.firstOrNull { it.thickness == th } ?: cands.firstOrNull { it.kind != GarmentKind.CUELLO_VUELTO } ?: cands.firstOrNull()
+    // Del grosor pedido, la que mejor combine con lo demás
+    return cands.filter { it.thickness == th }.maxByOrNull(score)
+        ?: cands.filter { it.kind != GarmentKind.CUELLO_VUELTO }.maxByOrNull(score) ?: cands.firstOrNull()
 }
 
-fun pickCoat(w: List<Garment>, th: Thickness?): Garment? {
+fun pickCoat(w: List<Garment>, th: Thickness?, score: (Garment) -> Double = { 0.0 }): Garment? {
     if (th == null) return null
     val l = w.filter { it.kind == GarmentKind.ABRIGO }
-    return l.firstOrNull { it.thickness == th } ?: l.firstOrNull()
+    return l.filter { it.thickness == th }.maxByOrNull(score) ?: l.maxByOrNull(score)
 }
 
 // ---------- Lo que llevas puesto ----------
@@ -499,24 +544,37 @@ class WearState(context: Context) {
     fun ensureDefaults(data: AppData, ctx: DayContext, plan: WearPlan) {
         if (prefs.getString("key", "") == plan.key + "|v3") return
         val today = LocalDate.now()
-        val w = effectiveWardrobe(data)
+        // Solo prendas apropiadas para el sitio (sin ropa de deporte en el trabajo)
+        val all0 = effectiveWardrobe(data)
+        val w = all0.filter { formalityOk(it, ctx.place) }.ifEmpty { all0 }
         fun pick(kinds: List<GarmentKind>) = kinds.firstNotNullOfOrNull { k -> w.firstOrNull { it.kind == k } }
         val coats = w.filter { it.kind == GarmentKind.ABRIGO }.mapNotNull { it.thickness }.distinct()
 
         val baseKinds = allowedBase(ctx.place).filter { k -> w.any { it.kind == k } }
         val baseKind = if (ctx.place == PlaceKind.TRABAJO && baseKinds.isNotEmpty())
             baseKinds[today.dayOfYear % baseKinds.size] else GarmentKind.CAMISETA
-        val base = pick(listOf(baseKind) + allowedBase(ctx.place))
         val legsKind = if (shortsAdvice(ctx, data.clothing) == Shorts.YES) GarmentKind.CORTO else GarmentKind.PANTALON
-        val shoesKind = if (ctx.maxRain >= data.clothing.rainAbove && w.any { it.kind == GarmentKind.BOTAS })
-            GarmentKind.BOTAS else GarmentKind.ZAPATILLAS
+        val rainy = ctx.maxRain >= data.clothing.rainAbove
+        val shoesKind = if (rainy && w.any { it.kind == GarmentKind.BOTAS }) GarmentKind.BOTAS else GarmentKind.ZAPATILLAS
+        // Se elige por orden: pantalón, zapatos, base, capa y abrigo, cada uno combinando con lo ya elegido
+        fun best(kinds: List<GarmentKind>, with: List<Garment>, rotate: Boolean = false): Garment? {
+            val kind = kinds.firstOrNull { k -> w.any { it.kind == k } } ?: return null
+            val c = w.filter { it.kind == kind }
+            val top = c.maxOf { styleScore(it, with, ctx.place) + (if (rainy && it.waterproof) 0.4 else 0.0) }
+            val bestOnes = c.filter { styleScore(it, with, ctx.place) + (if (rainy && it.waterproof) 0.4 else 0.0) >= top - 0.05 }
+            return if (rotate) bestOnes[today.dayOfYear % bestOnes.size] else bestOnes.first()
+        }
+        val legs = best(listOf(legsKind, GarmentKind.PANTALON), emptyList(), true)
+        val shoes = best(listOf(shoesKind, GarmentKind.ZAPATILLAS), listOfNotNull(legs))
+        val base = best(listOf(baseKind) + allowedBase(ctx.place), listOfNotNull(legs, shoes), true)
+        set(Slot.LEGS, legs?.id)
+        set(Slot.SHOES, shoes?.id)
         set(Slot.BASE, base?.id)
-        set(Slot.LEGS, pick(listOf(legsKind, GarmentKind.PANTALON))?.id)
-        set(Slot.SHOES, pick(listOf(shoesKind, GarmentKind.ZAPATILLAS))?.id)
 
         val layers = layersFor(ctx.minFeel, data.clothing)
-        set(Slot.UPPER, pickUpper(w, base?.kind, ctx.place, layers.upper)?.id)
-        set(Slot.COAT, pickCoat(w, layers.coat)?.id)
+        val upper = pickUpper(w, base?.kind, ctx.place, layers.upper) { styleScore(it, listOfNotNull(base, legs), ctx.place) }
+        set(Slot.UPPER, upper?.id)
+        set(Slot.COAT, pickCoat(w, layers.coat) { styleScore(it, listOfNotNull(upper ?: base, legs), ctx.place) + (if (rainy && it.waterproof) 0.4 else 0.0) }?.id)
         coatManual = false
         upperManual = false
         prefs.edit().putString("key", plan.key + "|v3").apply()

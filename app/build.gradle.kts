@@ -37,4 +37,8 @@ dependencies {
     implementation(libs.coroutines.android)
     implementation(libs.glance.appwidget)
     implementation(libs.glance.material3)
+    // Recorte de la prenda y detección del tipo en el propio móvil
+    implementation("com.google.android.gms:play-services-mlkit-subject-segmentation:16.0.0-beta1")
+    implementation("com.google.mlkit:image-labeling:17.0.9")
+    implementation("androidx.exifinterface:exifinterface:1.3.7")
 }

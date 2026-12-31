@@ -57,7 +57,7 @@ class MainActivity : ComponentActivity() {
                 blocks = d.blocks.map { it.copy(preferredId = null, backupId = null) },
                 transports = emptyList()
             )
-        }
+        }.let { Photos.importCatalog(this, it) }
         storage.save(data) // la primera vez guarda los valores iniciales
 
         setContent {

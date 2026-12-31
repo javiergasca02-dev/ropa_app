@@ -158,13 +158,14 @@ private suspend fun loadState(context: Context, refresh: Boolean): WState {
     if (ctx != null) wear.ensureDefaults(data, ctx, plan)
 
     var outfit = wear.outfit(data)
-    val w = effectiveWardrobe(data)
+    val w = effectiveWardrobe(data).let { all -> all.filter { formalityOk(it, plan.kind) }.ifEmpty { all } }
     var missingLine: String? = null
     if (outdoor && ctx != null) {
         // La capa y el abrigo siguen la escalera de temperaturas, salvo lo que hayas cambiado tú con un toque
         val layers = layersFor(ctx.minFeel, data.clothing)
-        if (!wear.upperManual) wear.set(Slot.UPPER, pickUpper(w, outfit[Slot.BASE]?.kind, plan.kind, layers.upper)?.id)
-        if (!wear.coatManual) wear.set(Slot.COAT, pickCoat(w, layers.coat)?.id)
+        val inner = listOfNotNull(outfit[Slot.BASE], outfit[Slot.LEGS])
+        if (!wear.upperManual) wear.set(Slot.UPPER, pickUpper(w, outfit[Slot.BASE]?.kind, plan.kind, layers.upper) { styleScore(it, inner, plan.kind) }?.id)
+        if (!wear.coatManual) wear.set(Slot.COAT, pickCoat(w, layers.coat) { styleScore(it, inner + listOfNotNull(wear.outfit(data)[Slot.UPPER]), plan.kind) }?.id)
         outfit = wear.outfit(data)
         if (layers.upper != null && outfit[Slot.UPPER] == null && !wear.upperManual)
             missingLine = "🧶 " + tr("Con este frío toca jersey, forro o sudadera, pero no tienes ninguno: añádelo en Mi armario", "A jumper, fleece or hoodie is due, but you own none: add one in My wardrobe", "Pulli, Fleece oder Hoodie wäre dran, aber du hast keinen: im Kleiderschrank ergänzen")
