@@ -71,7 +71,7 @@ data class Garment(
     val formality: Formality = defaultFormality(kind),
     val color2: Int? = null,        // color secundario (rayas, estampado, suela...)
     val waterproof: Boolean = false, // aguanta la lluvia (botas, impermeable)
-    val reviewed: Boolean = true     // false: detectada de una foto y aún sin revisar
+    val reviewed: Boolean = true,    // false: detectada de una foto y aún sin revisar
     val uses: Set<Use> = emptySet(), // vacío: se deduce de la formalidad
     val summer: Boolean = false,     // tela fina: solo con calor
     val photo2: String? = null,      // foto con las mangas dobladas, para cuando no se lleva nada encima
