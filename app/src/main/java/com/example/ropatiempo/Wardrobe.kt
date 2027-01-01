@@ -606,7 +606,7 @@ suspend fun todayLook(context: Context, data: AppData, now: LocalDateTime, anoth
     // Con un cambio de planes puesto, «Otro» da otro conjunto para esa misma ocasión
     val planned = if (another && wear.hasOverride(today)) wear.occasion else null
     if (planned != null && ctx != null) {
-        val c = ctx.copy(kind = planned.kind)
+        val c = DayContext(planned.kind, ctx.minFeel, ctx.maxFeel, ctx.maxRain, ctx.firstRainTime, ctx.maxWind, ctx.firstFeel, ctx.lastFeel, ctx.lastTime)
         val cur = wear.outfit(data).values.filterNotNull()
         val seed = (System.currentTimeMillis() / 1000).toInt()
         val current = Look(planned, wear.outfit(data)[Slot.BASE], wear.outfit(data)[Slot.UPPER], null, wear.outfit(data)[Slot.LEGS], wear.outfit(data)[Slot.SHOES], wear.tucked).key
