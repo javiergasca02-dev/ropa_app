@@ -89,6 +89,16 @@ private fun LooseGarments(l: List<Garment>, modifier: Modifier = Modifier) {
     FlowRow(modifier, horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { l.forEach { GarmentIcon(it, 88.dp) } }
 }
 
+// Estrella para guardar el conjunto en favoritos o quitarlo
+@Composable
+fun FavoriteButton(look: Look, modifier: Modifier = Modifier, onChange: () -> Unit = {}) {
+    val context = LocalContext.current
+    var on by remember(look.favId) { mutableStateOf(Favorites(context).has(look)) }
+    TextButton(onClick = { on = Favorites(context).toggle(look); onChange() }, modifier = modifier) {
+        Text(if (on) "⭐ " + tr("En favoritos (tocar para quitar)", "In favourites (tap to remove)", "In Favoriten (zum Entfernen tippen)") else "☆ " + tr("Guardar en favoritos", "Save to favourites", "Zu Favoriten"))
+    }
+}
+
 // Las prendas del conjunto, una por línea, con su foto
 @Composable
 fun LookList(look: Look) {
@@ -145,10 +155,14 @@ fun GenerateScreen(data: AppData, modifier: Modifier = Modifier) {
     val looks = remember { HashSet<String>() }
     var manual by remember { mutableStateOf(wear.hasOverride(LocalDate.now()) || wear.hasOverride(LocalDate.now().plusDays(1))) }
 
+    var favs by remember { mutableStateOf(Favorites(context).looks(data)) }
+    var trialLeft by remember { mutableStateOf(wear.trialLeft()) }
+
     val setting = listOf(occasion, tomorrow, span, placeId, fake, temp.roundToInt(), rain)
     var last by remember { mutableStateOf<List<Any?>?>(null) }
 
-    fun generate(o: Occasion) {
+    // fixed: un favorito concreto, al que solo se le añade el abrigo que pida el tiempo
+    fun generate(o: Occasion, fixed: Look? = null) {
         if (busy) return
         busy = true
         focus.clearFocus()
@@ -172,16 +186,17 @@ fun GenerateScreen(data: AppData, modifier: Modifier = Modifier) {
             }
             turn++
             val seed = (System.currentTimeMillis() / 1000).toInt() * 31 + turn
-            val worn = wear.worn(date)
+            val mem = withContext(Dispatchers.Default) { wear.memory(date) }
             val l = withContext(Dispatchers.Default) {
                 Photos.loadPairs(context)
-                Recommender.pick(data, o, ctx, date, seed, worn, shown, looks)
-                    ?: run { shown.clear(); looks.clear(); Recommender.pick(data, o, ctx, date, seed, worn) }
+                if (fixed != null) Recommender.pick(data, o, ctx, date, seed, mem, fixed = fixed)
+                else Recommender.pick(data, o, ctx, date, seed, mem, shown, looks)
+                    ?: run { shown.clear(); looks.clear(); Recommender.pick(data, o, ctx, date, seed, mem) }
             }
             if (l != null) {
                 l.all.forEach { shown[it.id] = (shown[it.id] ?: 0) + 1 }
                 looks += Look(o, l.base, l.upper, null, l.legs, l.shoes, l.tucked).key
-                reasons = Recommender.why(l, ctx, data.clothing)
+                reasons = Recommender.why(l, ctx, data.clothing, mem)
                 weatherLine = "🌡 ${ctx.minFeel.roundToInt()}° " + tr("a", "to", "bis") + " ${ctx.maxFeel.roundToInt()}°  ·  ☂ ${ctx.maxRain}%"
                 message = null
             }
@@ -256,6 +271,7 @@ fun GenerateScreen(data: AppData, modifier: Modifier = Modifier) {
             Text(weatherLine, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Spacer(Modifier.height(8.dp))
             OutfitPicture(l)
+            FavoriteButton(l) { favs = Favorites(context).looks(data) }
             Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedButton(enabled = !busy, onClick = { generate(l.occasion) }, modifier = Modifier.weight(1f)) { Text("🔄 " + tr("Otro", "Another", "Anderes")) }
                 Button(modifier = Modifier.weight(1f), onClick = {
@@ -267,6 +283,27 @@ fun GenerateScreen(data: AppData, modifier: Modifier = Modifier) {
             }
             SectionCard { LookList(l) }
             if (reasons.isNotEmpty()) SectionCard(title = tr("Por qué", "Why", "Warum")) { reasons.forEach { Text(it, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(bottom = 4.dp)) } }
+        }
+        SectionCard(title = "⭐ " + tr("Tus favoritos", "Your favourites", "Deine Favoriten")) {
+            if (favs.isEmpty()) Text(tr("Cuando un conjunto te guste, toca «Guardar en favoritos» y aparecerá aquí.", "When you like an outfit, tap «Save to favourites» and it will show here.", "Gefällt dir ein Outfit, tippe auf «Zu Favoriten», dann erscheint es hier."), style = MaterialTheme.typography.bodyMedium)
+            else Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                favs.forEach { f ->
+                    androidx.compose.runtime.key(f.favId) {
+                        Column(Modifier.width(132.dp).clickable(enabled = !busy) { occasion = f.occasion; text = ""; generate(f.occasion, f) }) {
+                            OutfitPicture(f)
+                            Text("${f.occasion.emoji} ${f.occasion.label}", style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(top = 4.dp))
+                            Text(listOfNotNull(f.upper ?: f.base, f.legs).joinToString(" + ") { it.title() }, style = MaterialTheme.typography.labelSmall, maxLines = 2)
+                        }
+                    }
+                }
+            }
+            Spacer(Modifier.height(8.dp))
+            Text(if (trialLeft > 0) "🔁 " + tr("Mes de prueba: quedan $trialLeft días. Se va rotando la ropa para que pruebes conjuntos; después saldrán primero tus favoritos.", "Trial month: $trialLeft days left. Clothes rotate so you can try outfits; after that your favourites come first.", "Testmonat: noch $trialLeft Tage. Die Kleidung rotiert zum Ausprobieren; danach kommen deine Favoriten zuerst.")
+                else tr("Tus favoritos salen primero cuando encajan con la ocasión y el tiempo.", "Your favourites come first when they suit the occasion and the weather.", "Deine Favoriten kommen zuerst, wenn sie zu Anlass und Wetter passen."), style = MaterialTheme.typography.bodySmall)
+            TextButton(onClick = { if (trialLeft > 0) wear.endTrial() else wear.restartTrial(); trialLeft = wear.trialLeft(); last = null }) {
+                Text(if (trialLeft > 0) tr("Terminar ya y priorizar favoritos", "End now and put favourites first", "Jetzt beenden, Favoriten zuerst") else tr("Empezar otro mes de prueba", "Start another trial month", "Neuen Testmonat starten"))
+            }
+            Text("🧺 " + tr("Camisas, camisetas y polos descansan $WASH_DAYS días antes de volver a salir.", "Shirts, T-shirts and polos rest $WASH_DAYS days before coming up again.", "Hemden, T-Shirts und Polos pausieren $WASH_DAYS Tage."), style = MaterialTheme.typography.bodySmall)
         }
         Spacer(Modifier.height(24.dp))
     }

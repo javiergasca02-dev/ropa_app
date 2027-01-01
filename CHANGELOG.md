@@ -24,6 +24,17 @@ Pendiente: traducir el resto de textos.
 - La notificación pasa a ser opcional (desactivada por defecto).
 Pendiente: simplificar el widget y la app.
 
+## [1.9.0] - 2027-01-01
+
+### Añadido
+- **Favoritos**: guarda un conjunto desde el generador o desde la pantalla principal. Aparecen en «Tus favoritos»; al tocar uno se monta con el abrigo que pida el tiempo.
+- **Mes de prueba**: durante 30 días se va rotando la ropa para probar conjuntos distintos. Después salen primero los favoritos. Se puede terminar antes o empezar otro.
+
+### Cambiado
+- Una camisa, camiseta o polo no vuelve a recomendarse hasta pasados diez días, para dar tiempo a lavarla. Pantalones, jerséis, sudaderas y calzado sí se repiten. Si no queda ninguna limpia, sale la que lleva más días y se avisa.
+- En el widget, al tocar la prenda de arriba solo se pasa por las limpias, y se apunta la que dejas puesta.
+- Al volver a casa se mantiene la ropa del día si sirve, sin gastar otra camisa.
+
 ## [1.8.0] - 2027-01-01
 
 ### Añadido

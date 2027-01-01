@@ -310,7 +310,9 @@ class NextCallback : ActionCallback {
         val o = (if (wear.hasOverride(java.time.LocalDate.now())) wear.occasion else null) ?: wearPlan(data, LocalDateTime.now()).occasion
         val ctx = wear.lastContext(o.kind)
         val outfit = wear.outfit(data)
-        val all = Recommender.candidates(data, slot, o, ctx, java.time.LocalDate.now())
+        // Las camisas, camisetas y polos que aún no han tenido tiempo de lavarse no salen (si no queda otra, sí)
+        val mem = wear.memory(java.time.LocalDate.now())
+        val all = Recommender.candidates(data, slot, o, ctx, java.time.LocalDate.now()).let { l -> l.filter { !mem.dirty(it) }.ifEmpty { l } }
         val options: List<Garment?> = when (slot) {
             Slot.UPPER -> listOf<Garment?>(null) + all.sortedBy { it.kind.ordinal * 10 + (it.thickness?.ordinal ?: 0) }
             Slot.COAT -> listOf<Garment?>(null) + all.sortedBy { it.thickness?.ordinal ?: 0 }
@@ -326,10 +328,11 @@ class NextCallback : ActionCallback {
                 // Si lo de debajo no pega con la capa nueva (camisa con sudadera, por ejemplo), se cambia también
                 val u = wear.outfit(data)[Slot.UPPER]; val b = outfit[Slot.BASE]
                 if (b == null || !Recommender.goesOver(b, u) || (u == null && b.id.startsWith("def-"))) {
-                    val bases = Recommender.candidates(data, Slot.BASE, o, ctx, java.time.LocalDate.now())
+                    val bases = Recommender.candidates(data, Slot.BASE, o, ctx, java.time.LocalDate.now()).sortedBy { mem.dirty(it) }
                     wear.set(Slot.BASE, (bases.firstOrNull { Recommender.goesOver(it, u) } ?: genericWardrobe().firstOrNull { it.slot == Slot.BASE && Recommender.goesOver(it, u) })?.id)
                 }
             }
+            wear.relog()
         }
         WearWidget().update(context, glanceId)
     }

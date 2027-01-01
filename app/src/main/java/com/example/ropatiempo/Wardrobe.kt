@@ -301,7 +301,7 @@ suspend fun tomorrowOutfitText(data: AppData, now: LocalDateTime, context: Conte
     val item = dayItems(data, date).firstOrNull() ?: return null
     val plan = WearPlan(WearMode.OUT, item.stops.first().place, item.occasion.kind, item.from, item.to, item.block, "", item.occasion, item.stops, item.bag)
     val ctx = planContext(data, plan) ?: return null
-    val look = Recommender.pick(data, item.occasion, ctx, date, date.toEpochDay().toInt(), wear?.worn(date).orEmpty()) ?: return null
+    val look = Recommender.pick(data, item.occasion, ctx, date, date.toEpochDay().toInt(), wear?.memory(date) ?: Memory()) ?: return null
     return listOfNotNull(look.upper, look.base?.takeIf { look.upper == null || it.kind != GarmentKind.CAMISETA }, look.legs, look.coat).joinToString(" + ") { it.title() }.ifBlank { null }
 }
 
@@ -531,9 +531,13 @@ class WearState(context: Context) {
     fun setOverride(date: LocalDate, l: Look) {
         prefs.edit().putString("ovDate", date.toString()).putString("ovOcc", l.occasion.name).putBoolean("ovTucked", l.tucked)
             .putString("ovIds", l.slots().entries.joinToString(";") { "${it.key.name}=${it.value?.id ?: ""}" }).apply()
-        if (date == LocalDate.now()) { wear(l); log(date, l) }
+        if (date == LocalDate.now()) { wear(l); log(date, "ov", LocalDateTime.now(), l.all) }
     }
-    fun clearOverride() { prefs.edit().remove("ovDate").remove("ovOcc").remove("ovIds").remove("key").apply() }
+    fun clearOverride() {
+        val day = prefs.getString("ovDate", "") ?: ""
+        saveLines(lines().filter { !(it.date.toString() == day && it.tag == "ov") })   // al final no te lo pones: no cuenta para el lavado
+        prefs.edit().remove("ovDate").remove("ovOcc").remove("ovIds").remove("key").apply()
+    }
     fun hasOverride(date: LocalDate) = prefs.getString("ovDate", "") == date.toString()
 
     fun override(date: LocalDate, data: AppData = AppStorage(ctxApp).load()): Pair<Occasion, List<Garment>>? {
@@ -547,25 +551,69 @@ class WearState(context: Context) {
         if (prefs.getString("key", "") != "ov|$date") {
             Slot.values().forEach { s -> set(s, l.firstOrNull { it.slot == s }?.id) }
             prefs.edit().putBoolean("tucked", prefs.getBoolean("ovTucked", false)).putString("occasion", o.name).putString("key", "ov|$date").apply()
+            log(date, "ov", LocalDateTime.now(), l)
             upperManual = false; coatManual = false
         }
         return true
     }
 
     // ---------- Lo que te has puesto estos días, para no repetir ----------
-    private fun log(date: LocalDate, l: Look) {
-        val days = (prefs.getString("worn", "") ?: "").split("\n").filter { it.contains(":") && !it.startsWith("$date:") }.takeLast(9)
-        prefs.edit().putString("worn", (days + "$date:${l.all.joinToString(",") { it.id }}").joinToString("\n")).apply()
+    // Una línea por conjunto: fecha#ocasión#inicio:prendas ("ov" = cambio de planes)
+    private class Line(val date: LocalDate, val tag: String, val start: Long, val ids: List<String>) {
+        override fun toString() = "$date#$tag#$start:${ids.joinToString(",")}"
     }
+    private fun lines(): List<Line> = (prefs.getString("worn", "") ?: "").split("\n").mapNotNull { t ->
+        val h = t.substringBefore(":").split("#")
+        val d = runCatching { LocalDate.parse(h[0]) }.getOrNull() ?: return@mapNotNull null
+        Line(d, h.getOrElse(1) { "" }, h.getOrNull(2)?.toLongOrNull() ?: 0L, t.substringAfter(":").split(",").filter { it.isNotBlank() })
+    }
+    private fun saveLines(l: List<Line>) { prefs.edit().putString("worn", l.takeLast(120).joinToString("\n")).apply() }
+    private fun minutes(t: LocalDateTime) = t.toLocalDate().toEpochDay() * 1440 + t.hour * 60 + t.minute
+
+    // Sustituye lo de hoy que no llegaste a ponerte: la misma ocasión, o un plan que aún no había empezado
+    private fun log(date: LocalDate, tag: String, start: LocalDateTime, l: List<Garment>) {
+        val now = minutes(LocalDateTime.now())
+        saveLines(lines().filter { !(it.date == date && (it.tag == tag || it.start > now)) } + Line(date, tag, minutes(start), l.map { it.id }))
+    }
+
+    // Has cambiado una prenda tocándola en el widget: se apunta la que llevas de verdad
+    fun relog() {
+        val all = lines(); val last = all.lastOrNull { it.date == LocalDate.now() } ?: return
+        saveLines(all.map { if (it === last) Line(it.date, it.tag, it.start, Slot.values().mapNotNull { s -> get(s) }) else it })
+    }
+
     fun worn(date: LocalDate): Map<String, Int> {
         val m = HashMap<String, Int>()
-        (prefs.getString("worn", "") ?: "").split("\n").forEach { line ->
-            val d = runCatching { LocalDate.parse(line.substringBefore(":")) }.getOrNull() ?: return@forEach
-            val ago = (date.toEpochDay() - d.toEpochDay()).toInt()
-            if (ago in 1..7) line.substringAfter(":").split(",").forEach { id -> m[id] = minOf(m[id] ?: 99, ago) }
+        lines().forEach { l ->
+            val ago = (date.toEpochDay() - l.date.toEpochDay()).toInt()
+            if (ago in 1 until WASH_DAYS) l.ids.forEach { id -> m[id] = minOf(m[id] ?: 99, ago) }
+        }
+        // Lo que has reservado para otro día tampoco se gasta antes
+        runCatching { LocalDate.parse(prefs.getString("ovDate", "") ?: "") }.getOrNull()?.let { d ->
+            if (d.isAfter(date)) (prefs.getString("ovIds", "") ?: "").split(";").filter { it.startsWith(Slot.BASE.name + "=") }.forEach { m[it.substringAfter("=")] = 1 }
         }
         return m
     }
+
+    // ---------- Mes de prueba: se va rotando para probar conjuntos; después mandan los favoritos ----------
+    private fun trialStart(): LocalDate = runCatching { LocalDate.parse(prefs.getString("trialStart", "") ?: "") }.getOrNull()
+        ?: LocalDate.now().also { prefs.edit().putString("trialStart", it.toString()).apply() }
+    fun trialLeft(date: LocalDate = LocalDate.now()): Int = (TRIAL_DAYS - (date.toEpochDay() - trialStart().toEpochDay()).toInt()).coerceIn(0, TRIAL_DAYS)
+    fun endTrial() { prefs.edit().putString("trialStart", LocalDate.now().minusDays(TRIAL_DAYS.toLong()).toString()).apply() }
+    fun restartTrial() { prefs.edit().putString("trialStart", LocalDate.now().toString()).apply() }
+
+    fun memory(date: LocalDate): Memory {
+        val start = trialStart()
+        val past = lines().filter { it.date.isBefore(date) && !it.date.isBefore(start) }
+        val looks = past.mapNotNull { l ->
+            val o = runCatching { Occasion.valueOf(l.tag) }.getOrNull() ?: return@mapNotNull null
+            fun of(s: Slot) = l.ids.firstOrNull { id -> slotOf(id) == s } ?: ""
+            listOf(o.name, of(Slot.BASE).takeIf { !it.startsWith("def-") } ?: "", of(Slot.UPPER), of(Slot.LEGS)).joinToString("|")
+        }.toSet()
+        return Memory(worn(date), Favorites(ctxApp).map(), trialLeft(date) > 0, past.flatMap { it.ids }.groupingBy { it }.eachCount(), looks)
+    }
+    private val slots: Map<String, Slot> by lazy { (AppStorage(ctxApp).load().wardrobe + genericWardrobe()).associate { it.id to it.slot } }
+    private fun slotOf(id: String) = slots[id]
 
     // Elige el conjunto del plan una sola vez; después solo lo rehace si cambia el plan o si el pronóstico empeora (más frío o lluvia)
     fun ensure(data: AppData, ctx: DayContext, plan: WearPlan, another: Boolean = false) {
@@ -582,15 +630,45 @@ class WearState(context: Context) {
         var turn = if (same || another) prefs.getInt("turn", 0) else 0
         if (another) turn++
         val shown = if (another) Slot.values().mapNotNull { get(it) }.associateWith { 1 } else emptyMap()
-        val keep = if (same && !another) listOfNotNull(get(Slot.BASE), get(Slot.LEGS), get(Slot.SHOES)).toSet() else emptySet()
-        val l = Recommender.pick(data, plan.occasion, ctx, today, today.toEpochDay().toInt() + turn * 977, worn(today), shown, keep = keep) ?: return
+        // De vuelta en casa sigues con lo que llevabas, sin gastar otra camisa
+        val worn = if (plan.mode != WearMode.HOME) emptySet() else lines().filter { l -> l.date == today && runCatching { Occasion.valueOf(l.tag) }.getOrNull()?.sport != true }.flatMap { it.ids }.toSet()
+        val keep = if (another) emptySet() else if (same) listOfNotNull(get(Slot.BASE), get(Slot.LEGS), get(Slot.SHOES)).toSet() else worn
+        val l = Recommender.pick(data, plan.occasion, ctx, today, today.toEpochDay().toInt() + turn * 977, memory(today), shown, keep = keep) ?: return
         wear(l)
-        if (plan.mode == WearMode.OUT) log(today, l)
+        // En casa también cuenta, salvo el rato de antes de salir
+        val soon = dayItems(data, today).any { it.from.isAfter(LocalDateTime.now()) && it.from.isBefore(LocalDateTime.now().plusHours(4)) }
+        if (plan.mode == WearMode.OUT || (plan.mode == WearMode.HOME && !soon)) log(today, plan.occasion.name, plan.from, l.all)
         prefs.edit().putString("key", key).putInt("cold", cold).putBoolean("rain", rain).putInt("turn", turn).apply()
     }
 
     // El tiempo con el que se eligió (para los toques del widget, que no consultan el pronóstico)
     fun lastContext(kind: PlaceKind) = DayContext(kind, prefs.getFloat("feelMin", 12f).toDouble(), prefs.getFloat("feelMax", 18f).toDouble(), prefs.getInt("rainMax", 0), null, 0.0)
+}
+
+const val TRIAL_DAYS = 30
+
+// ---------- Conjuntos favoritos ----------
+class Favorites(context: Context) {
+    private val prefs = context.applicationContext.getSharedPreferences("ropatiempo_favs", Context.MODE_PRIVATE)
+    // Cada línea: ocasión|base|encima|pantalón|calzado|por dentro
+    private fun lines() = (prefs.getString("list", "") ?: "").split("\n").filter { it.count { c -> c == '|' } == 5 }
+    private fun id(line: String) = line.split("|").take(4).joinToString("|")
+
+    fun map(): Map<String, String> = lines().associate { id(it) to it.split("|")[4] }
+    fun has(l: Look) = l.favId in map()
+    fun toggle(l: Look): Boolean {
+        val add = !has(l)
+        val rest = lines().filter { id(it) != l.favId }
+        prefs.edit().putString("list", (if (add) listOf("${l.favId}|${l.shoes?.id ?: ""}|${if (l.tucked) 1 else 0}") + rest else rest).joinToString("\n")).apply()
+        return add
+    }
+    // Los que se pueden montar con lo que hay ahora en el armario
+    fun looks(data: AppData): List<Look> = lines().mapNotNull { t ->
+        val p = t.split("|")
+        val o = runCatching { Occasion.valueOf(p[0]) }.getOrNull() ?: return@mapNotNull null
+        fun g(i: Int) = data.wardrobe.firstOrNull { it.id == p[i] } ?: genericWardrobe().firstOrNull { it.id == p[i] }
+        if ((1..3).any { p[it].isNotEmpty() && g(it) == null }) null else Look(o, g(1), g(2), null, g(3), g(4), p[5] == "1")
+    }
 }
 
 // Lo que toca llevar ahora: lo calculan igual el widget y la pantalla de hoy
@@ -610,7 +688,7 @@ suspend fun todayLook(context: Context, data: AppData, now: LocalDateTime, anoth
         val cur = wear.outfit(data).values.filterNotNull()
         val seed = (System.currentTimeMillis() / 1000).toInt()
         val current = Look(planned, wear.outfit(data)[Slot.BASE], wear.outfit(data)[Slot.UPPER], null, wear.outfit(data)[Slot.LEGS], wear.outfit(data)[Slot.SHOES], wear.tucked).key
-        (Recommender.pick(data, planned, c, today, seed, wear.worn(today), cur.associate { it.id to 2 }, setOf(current)))?.let { wear.clearOverride(); wear.setOverride(today, it) }
+        (Recommender.pick(data, planned, c, today, seed, wear.memory(today), cur.associate { it.id to 2 }, setOf(current)))?.let { wear.clearOverride(); wear.setOverride(today, it) }
     }
     if (ctx != null) wear.ensure(data, ctx, plan, another && planned == null)
     val manual = wear.hasOverride(now.toLocalDate())

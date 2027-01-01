@@ -269,8 +269,9 @@ fun TodayScreen(
                 Button(onClick = { onOpen(Screen.GENERATE) }, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) { Text(tr("Generar conjunto", "Generate outfit", "Outfit generieren")) }
             } else SectionCard(title = "${t.occasion.emoji} ${t.occasion.label}", subtitle = if (t.manual) tr("Cambio de planes: elegido por ti", "Change of plans: chosen by you", "Planänderung: von dir gewählt") else tr("Lo que toca llevar hoy", "What to wear today", "Was du heute tragen solltest")) {
                 OutfitPicture(look)
+                FavoriteButton(look)
                 Text(look.all.joinToString(" · ") { it.title() }, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 8.dp))
-                t.ctx?.let { c -> Recommender.why(look, c, data.clothing).forEach { Text(it, style = MaterialTheme.typography.bodySmall) } }
+                t.ctx?.let { c -> Recommender.why(look, c, data.clothing, WearState(appContext).memory(java.time.LocalDate.now())).forEach { Text(it, style = MaterialTheme.typography.bodySmall) } }
                 Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedButton(modifier = Modifier.weight(1f), onClick = {
                         scope.launch {

@@ -16,6 +16,25 @@ class Look(
     fun slots(): Map<Slot, Garment?> = mapOf(Slot.BASE to base, Slot.UPPER to upper, Slot.COAT to coat, Slot.LEGS to legs, Slot.SHOES to shoes)
 }
 
+// Días que tienen que pasar para que una camisa, camiseta o polo vuelva a salir (da tiempo a lavarla)
+const val WASH_DAYS = 10
+val Garment.needsWash: Boolean get() = slot == Slot.BASE && !id.startsWith("def-")
+
+// Identifica un conjunto favorito: ocasión, parte de arriba y pantalón (el abrigo depende del tiempo; la camiseta básica que no se ve, no cuenta)
+fun lookId(o: Occasion, base: Garment?, upper: Garment?, legs: Garment?) =
+    listOf(o.name, base?.id?.takeIf { !it.startsWith("def-") } ?: "", upper?.id ?: "", legs?.id ?: "").joinToString("|")
+val Look.favId: String get() = lookId(occasion, base, upper, legs)
+
+// Lo que la app recuerda al recomendar.
+// worn: hace cuántos días te pusiste cada prenda. favs: conjuntos favoritos y su calzado.
+// En el mes de prueba (trial) se rota: cuenta cuántas veces ha salido cada prenda (tried) y qué conjuntos (triedLooks), y los favoritos aún no tienen prioridad
+class Memory(
+    val worn: Map<String, Int> = emptyMap(), val favs: Map<String, String> = emptyMap(),
+    val trial: Boolean = false, val tried: Map<String, Int> = emptyMap(), val triedLooks: Set<String> = emptySet()
+) {
+    fun dirty(g: Garment) = g.needsWash && (worn[g.id] ?: 99) < WASH_DAYS
+}
+
 // Pareja de prendas ya aprobada para unas ocasiones
 class GoodPair(val a: String, val b: String, val occasions: Set<Occasion>)
 
@@ -148,10 +167,10 @@ object Recommender {
         return (h and 0xFFFF) / 65535.0
     }
 
-    // worn: hace cuántos días te pusiste cada prenda. shown: cuántas veces ha salido ya en el generador. keep: prendas que no deben cambiar
+    // shown: cuántas veces ha salido ya en el generador. keep: prendas que no deben cambiar. fixed: conjunto ya elegido (un favorito), solo falta el abrigo
     fun pick(
         data: AppData, o: Occasion, ctx: DayContext, date: LocalDate, seed: Int = 0,
-        worn: Map<String, Int> = emptyMap(), shown: Map<String, Int> = emptyMap(), shownLooks: Set<String> = emptySet(), keep: Set<String> = emptySet()
+        mem: Memory = Memory(), shown: Map<String, Int> = emptyMap(), shownLooks: Set<String> = emptySet(), keep: Set<String> = emptySet(), fixed: Look? = null
     ): Look? {
         val c = data.clothing
         val rainy = ctx.maxRain >= c.rainAbove
@@ -162,7 +181,8 @@ object Recommender {
         fun own(g: Garment, lim: Double): Double {     // lo que aporta cada prenda por sí sola
             var s = noise(seed, g.id) * 0.3
             s -= abs(levelOf(g) - o.level) * (if (g.slot == Slot.SHOES) 0.16 else 0.24)
-            worn[g.id]?.let { s -= (lim * (1 - it / 7.0)).coerceAtLeast(0.0) }
+            mem.worn[g.id]?.let { s -= (lim * (1 - it / 7.0)).coerceAtLeast(0.0) }
+            if (mem.trial) mem.tried[g.id]?.let { s -= 0.35 * lim * it.coerceAtMost(4) }
             shown[g.id]?.let { s -= 0.45 * lim * it }
             if (g.summer && hot) s += 0.15
             if (g.id.startsWith("def-")) s -= 0.5
@@ -196,6 +216,7 @@ object Recommender {
         }
         // Debajo de una sudadera o un cuello alto: una camiseta tuya de diario o una básica
         val tees: Map<Garment, Double> = bases.filterKeys { it.kind == GarmentKind.CAMISETA && !it.id.startsWith("def-") }.ifEmpty { mapOf(TEE to 0.0) }
+        fun clean(m: Map<Garment, Double>) = m.filterKeys { it.id in keep || !mem.dirty(it) }
 
         fun build(legSet: Map<Garment, Double>, upSet: Map<Garment?, Double>, baseSet: Map<Garment, Double>): Look? {
             var best: Look? = null; var bs = -1e9
@@ -203,17 +224,21 @@ object Recommender {
                 // Traje: pantalón, americana y zapatos van siempre juntos
                 val suited = o.suit && Use.TRAJE in l.uses
                 val sh = shoes.filterKeys { !o.suit || (Use.TRAJE in it.uses) == suited || shoes.keys.none { k -> (Use.TRAJE in k.uses) == suited } }
-                val (bestShoe, shoeScore) = sh.entries.map { (g, s) ->
+                val (usualShoe, usualScore) = sh.entries.map { (g, s) ->
                     val cl = lb(g); val lq = lb(l)
                     g to s + 0.35 * match(cl, lq).coerceAtLeast(-0.3) + (if (g.kind == GarmentKind.ZAPATOS && cl.l > 20 && lq.l < 20) -0.4 else 0.0)
                 }.maxByOrNull { it.second } ?: (null to 0.0)
                 for ((u, us) in upSet) {
-                    val under = if (u != null && baseSet.keys.none { goesOver(it, u) }) tees else if (u != null) baseSet.filterKeys { goesOver(it, u) } else baseSet
+                    val under = if (u != null && baseSet.keys.none { goesOver(it, u) }) clean(tees).ifEmpty { mapOf(TEE to 0.0) } else if (u != null) baseSet.filterKeys { goesOver(it, u) } else baseSet
                     for ((b, bsc) in under) {
                         if (!goesOver(b, u)) continue
                         if (u == null && b === TEE) continue
                         val hidden = u != null && b.kind == GarmentKind.CAMISETA
                         val top = u ?: b
+                        val id = lookId(o, b, u, l)
+                        val favShoe = mem.favs[id]
+                        val bestShoe = sh.keys.firstOrNull { it.id == favShoe } ?: usualShoe
+                        val shoeScore = usualScore + (if (favShoe != null && !mem.trial) 3.0 else 0.0) - (if (mem.trial && id in mem.triedLooks) 1.0 else 0.0)
                         var s = ls + shoeScore + us + (if (hidden) bsc * 0.3 + levelGap(u!!, o) else bsc)
                         s += (if (suited) 0.6 * match(lb(b), lb(l)) else (if (o.sport || o == Occasion.CASA) 0.3 else 1.0) * match(lb(top), lb(l))) + approved(top, l) + (if (u != null && !hidden) approved(b, l) * 0.5 else 0.0)
                         if (u != null && !hidden) s += 0.5 * match(lb(b), lb(u)).coerceIn(-0.6, 0.8) - (if (lb(b).l < lb(u).l - 12) 0.5 else 0.0)   // la camisa, más clara que el jersey
@@ -226,7 +251,8 @@ object Recommender {
             }
             return best
         }
-        val b = build(legs, ups, bases) ?: return null
+        // Primero, solo con lo que está limpio; si no queda nada que valga, lo que lleve más días sin usarse
+        val b = fixed ?: build(legs, ups, clean(bases)) ?: (if (shownLooks.isEmpty()) build(legs, ups, bases.mapValues { (g, s) -> if (mem.dirty(g) && g.id !in keep) s - 2.0 + 0.3 * (mem.worn[g.id] ?: 0) else s }) else null) ?: return null
         // El abrigo, el último: que combine con lo de debajo, del grosor que toca y que aguante la lluvia
         val needRainCoat = rainy && ctx.minFeel < 17
         val want = lay.coat ?: if (needRainCoat && !o.kind.let { o == Occasion.CASA }) Thickness.FINO else null
@@ -241,8 +267,13 @@ object Recommender {
     private fun levelGap(u: Garment, o: Occasion) = if (o.work && u.kind == GarmentKind.SUDADERA && o == Occasion.OFICINA) -0.25 else 0.0
 
     // ---------- Por qué este conjunto ----------
-    fun why(l: Look, ctx: DayContext, c: ClothingSettings): List<String> {
+    fun why(l: Look, ctx: DayContext, c: ClothingSettings, mem: Memory = Memory()): List<String> {
         val r = mutableListOf<String>()
+        if (l.favId in mem.favs) r += "⭐ " + tr("Es uno de tus favoritos", "One of your favourites", "Einer deiner Favoriten")
+        l.base?.takeIf { mem.dirty(it) }?.let { g ->
+            val d = mem.worn[g.id] ?: 0
+            r += "🧺 " + tr("${g.title()}: salió hace $d días, puede que no esté lavada", "${g.title()}: suggested $d days ago, it may not be washed", "${g.title()}: vor $d Tagen dran, vielleicht nicht gewaschen")
+        }
         val lo = ctx.minFeel.toInt(); val hi = ctx.maxFeel.toInt()
         val b = l.base; val u = l.upper; val coat = l.coat
         if (coat?.kind == GarmentKind.AMERICANA) {
