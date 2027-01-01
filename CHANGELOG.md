@@ -24,6 +24,24 @@ Pendiente: traducir el resto de textos.
 - La notificación pasa a ser opcional (desactivada por defecto).
 Pendiente: simplificar el widget y la app.
 
+## [1.8.0] - 2027-01-01
+
+### Añadido
+- **Generar conjunto**: escribe qué vas a hacer («voy a una boda», «ceno con mi novia») o elige entre 17 ocasiones, y la app monta un conjunto con tu ropa y el tiempo de ese rato. Cada ocasión tiene su escenario. «Generar otro» da uno distinto.
+- «Me lo pongo» lleva ese conjunto al widget para hoy o para mañana (cambio de planes), y se puede volver a lo automático cuando quieras.
+- «Probar otro tiempo»: para ver qué recomendaría con frío, calor o lluvia.
+- El conjunto se ve montado con las fotos de tus prendas: cuello de la camisa por dentro del jersey, chaleco bajo la americana y calzado a juego. También en el widget (se puede volver al muñeco en Mi armario).
+- Botón «Otro» en el widget para cambiar de conjunto sin abrir la app.
+- Toda la ropa nueva en el catálogo: pantalones, chaquetas, jerséis, sudaderas, polos, camisetas, deporte y calzado.
+- Chalecos, americanas y zapatos como tipos de prenda; usos de gimnasio, correr, rugby, en casa, fin de semana y traje.
+
+### Cambiado
+- Un solo recomendador para el widget, la pantalla de hoy, el aviso de mañana y el generador. Si encadenas planes, se queda con lo más formal y lo más abrigado del día; el deporte va aparte, en la mochila.
+- En el horario eliges qué vas a hacer, no solo el tipo de sitio.
+- Procura no repetir lo que te has puesto en los últimos días.
+- Traje los días 24, 25 y 31 de diciembre, en bodas y en eventos.
+- Al actualizar la app, la ropa nueva y el widget se ponen al día solos.
+
 ## [1.7.2] - 2027-01-01
 Tu ropa real en la app.
 - Catálogo: 22 camisas y 14 pantalones sacados de fotos reales, sobre fondo blanco y con el tono medido en la tela. Sustituyen a los 4 dibujos anteriores. Se añaden solos al abrir la app; si borras uno, no vuelve a aparecer.

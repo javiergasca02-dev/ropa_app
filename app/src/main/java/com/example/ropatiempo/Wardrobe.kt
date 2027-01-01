@@ -602,8 +602,17 @@ suspend fun todayLook(context: Context, data: AppData, now: LocalDateTime, anoth
     val wear = WearState(context)
     val plan = wearPlan(data, now)
     val ctx = if (plan.mode == WearMode.NIGHT) null else kotlinx.coroutines.withTimeoutOrNull(12_000) { planContext(data, plan) }
-    if (another) wear.clearOverride()
-    if (ctx != null) wear.ensure(data, ctx, plan, another)
+    val today = now.toLocalDate()
+    // Con un cambio de planes puesto, «Otro» da otro conjunto para esa misma ocasión
+    val planned = if (another && wear.hasOverride(today)) wear.occasion else null
+    if (planned != null && ctx != null) {
+        val c = ctx.copy(kind = planned.kind)
+        val cur = wear.outfit(data).values.filterNotNull()
+        val seed = (System.currentTimeMillis() / 1000).toInt()
+        val current = Look(planned, wear.outfit(data)[Slot.BASE], wear.outfit(data)[Slot.UPPER], null, wear.outfit(data)[Slot.LEGS], wear.outfit(data)[Slot.SHOES], wear.tucked).key
+        (Recommender.pick(data, planned, c, today, seed, wear.worn(today), cur.associate { it.id to 2 }, setOf(current)))?.let { wear.clearOverride(); wear.setOverride(today, it) }
+    }
+    if (ctx != null) wear.ensure(data, ctx, plan, another && planned == null)
     val manual = wear.hasOverride(now.toLocalDate())
     val occ = if (manual) wear.occasion ?: plan.occasion else plan.occasion
     return TodayLook(plan, occ, ctx, wear.outfit(data), wear.tucked, manual)
