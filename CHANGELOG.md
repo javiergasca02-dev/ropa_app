@@ -24,6 +24,16 @@ Pendiente: traducir el resto de textos.
 - La notificación pasa a ser opcional (desactivada por defecto).
 Pendiente: simplificar el widget y la app.
 
+## [1.7.2] - 2027-01-01
+Tu ropa real en la app.
+- Catálogo: 22 camisas y 14 pantalones sacados de fotos reales, sobre fondo blanco y con el tono medido en la tela. Sustituyen a los 4 dibujos anteriores. Se añaden solos al abrir la app; si borras uno, no vuelve a aparecer.
+- Mangas: la camisa sale con manga larga si llevas jersey o sudadera encima, y con las mangas dobladas si va sola o solo con abrigo. Las de catering y la de traje, siempre largas.
+- Ocasiones de cada prenda (día a día, trabajo, trabajo a veces, catering, eventos, monte, playa) y "Solo con calor", editables en la ficha de Mi armario. Las prendas de verano solo salen con 20° o más de sensación.
+- Nuevos tipos de sitio en los horarios: Catering, Evento / salida formal y Playa.
+- Fuera del trabajo también salen camisas y polos, no solo camisetas, y las prendas rotan más de un día a otro.
+- Aviso en "Tu conjunto ahora" cuando el pantalón deja ver el calcetín.
+Pendiente: probar en el móvil; faltan camisetas, polos, jerséis, abrigos, cortos y calzado.
+
 ## [1.7.1] - 2026-01-01
 - Catálogo: primeras 4 camisas redibujadas sobre fondo blanco (Cloking salvia, La Pinta rosa, Ralph Lauren rosa oxford, Cloking azul vaquera), marcadas para trabajo. Se importan solas al abrir la app.
 - tools/catalogo/camisas.py: generador de las ilustraciones (para añadir más prendas con el mismo estilo).

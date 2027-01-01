@@ -23,8 +23,14 @@ data class ScheduleBlock(
 enum class PlaceKind(val label: String, val emoji: String) {
     TRABAJO("Trabajo / estudio", "💼"),
     CASUAL("Ocio / otros", "🙂"),
-    DEPORTE("Monte / deporte", "🥾")
+    DEPORTE("Monte / deporte", "🥾"),
+    CATERING("Catering", "🍽"),
+    EVENTO("Evento / salida formal", "🎉"),
+    PLAYA("Playa", "🏖")
 }
+
+// Sitios donde hay que ir arreglado: sin deporte, sudaderas ni pantalón corto
+val PlaceKind.formal: Boolean get() = this == PlaceKind.TRABAJO || this == PlaceKind.CATERING || this == PlaceKind.EVENTO
 
 // A qué hora te despiertas según el día
 data class WakeUp(

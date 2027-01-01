@@ -47,6 +47,12 @@ enum class Formality(val label: String, val emoji: String) {
     DEPORTE("Deporte", "🏃"), CASUAL("Casual", "👟"), TRABAJO("Trabajo", "💼")
 }
 
+// Ocasiones en las que se recomienda una prenda (una prenda puede tener varias)
+enum class Use(val label: String, val emoji: String) {
+    DIARIO("Día a día", "🙂"), TRABAJO("Trabajo", "💼"), TRABAJO_A_VECES("Trabajo, a veces", "🗓"),
+    CATERING("Catering", "🍽"), EVENTO("Eventos", "🎉"), MONTE("Monte / deporte", "🥾"), PLAYA("Playa", "🏖")
+}
+
 fun defaultFormality(kind: GarmentKind) = when (kind) {
     GarmentKind.CAMISA, GarmentKind.CUELLO_VUELTO -> Formality.TRABAJO
     GarmentKind.POLO, GarmentKind.JERSEY -> Formality.TRABAJO
@@ -66,6 +72,10 @@ data class Garment(
     val color2: Int? = null,        // color secundario (rayas, estampado, suela...)
     val waterproof: Boolean = false, // aguanta la lluvia (botas, impermeable)
     val reviewed: Boolean = true     // false: detectada de una foto y aún sin revisar
+    val uses: Set<Use> = emptySet(), // vacío: se deduce de la formalidad
+    val summer: Boolean = false,     // tela fina: solo con calor
+    val photo2: String? = null,      // foto con las mangas dobladas, para cuando no se lleva nada encima
+    val note: String = ""            // detalle a tener en cuenta al llevarla
 ) {
     val slot: Slot get() = kind.slot
     fun title(): String {
@@ -116,11 +126,46 @@ fun effectiveWardrobe(data: AppData): List<Garment> {
 
 // ---------- Reglas de qué se puede combinar ----------
 
-// En el trabajo no sale ropa de deporte; haciendo deporte, no sale ropa de trabajo
-fun formalityOk(g: Garment, place: PlaceKind) = when (place) {
-    PlaceKind.TRABAJO -> g.formality != Formality.DEPORTE
-    PlaceKind.DEPORTE -> g.formality != Formality.TRABAJO
-    else -> true
+// Las ocasiones de una prenda; si no se han marcado, según sea de deporte, casual o de trabajo
+fun usesOf(g: Garment): Set<Use> = g.uses.ifEmpty {
+    when (g.formality) {
+        Formality.DEPORTE -> setOf(Use.DIARIO, Use.MONTE, Use.PLAYA)
+        Formality.CASUAL -> setOf(Use.DIARIO, Use.TRABAJO, Use.MONTE, Use.PLAYA)
+        Formality.TRABAJO -> setOf(Use.DIARIO, Use.TRABAJO, Use.EVENTO, Use.PLAYA)
+    }
+}
+
+// ¿Toca esta prenda en este sitio? Lo de "a veces" en el trabajo sale más o menos uno de cada diez días
+fun useOk(g: Garment, place: PlaceKind, date: LocalDate = LocalDate.now()): Boolean {
+    val u = usesOf(g)
+    return when (place) {
+        PlaceKind.TRABAJO -> Use.TRABAJO in u || (Use.TRABAJO_A_VECES in u && date.dayOfYear % 10 == 0)
+        PlaceKind.DEPORTE -> Use.MONTE in u
+        PlaceKind.CATERING -> Use.CATERING in u
+        PlaceKind.EVENTO -> Use.EVENTO in u
+        PlaceKind.PLAYA -> Use.PLAYA in u
+        PlaceKind.CASUAL -> Use.DIARIO in u
+    }
+}
+
+const val SUMMER_FEEL = 20.0   // sensación máxima a partir de la cual salen las prendas de verano
+
+// Prendas genéricas (sin foto) para completar lo que falte
+fun genericWardrobe(): List<Garment> =
+    GarmentKind.values().flatMap { k -> k.thicknesses().map { Garment("def-${k.name}-${it?.name ?: "x"}", k, it) } }
+
+// Tu ropa apropiada para el sitio y el tiempo. Si en una categoría no queda nada, se usa la que no tenga
+// ocasiones marcadas y, si tampoco hay, una genérica: así el conjunto nunca sale incompleto
+fun wardrobeFor(data: AppData, place: PlaceKind, maxFeel: Double?, date: LocalDate = LocalDate.now()): List<Garment> {
+    val all = effectiveWardrobe(data)
+    val season = all.filter { !it.summer || maxFeel == null || maxFeel >= SUMMER_FEEL }
+    return Slot.values().flatMap { s ->
+        val kinds = when (s) { Slot.BASE -> allowedBase(place); else -> null }
+        val own = season.filter { it.slot == s && (kinds == null || it.kind in kinds) }
+        own.filter { useOk(it, place, date) }
+            .ifEmpty { own.filter { it.uses.isEmpty() && (it.formality != Formality.DEPORTE || !place.formal) } }
+            .ifEmpty { if (s == Slot.UPPER || s == Slot.COAT) emptyList() else genericWardrobe().filter { it.slot == s && (kinds == null || it.kind in kinds) } }
+    }
 }
 
 private fun hsv(c: Int): FloatArray { val o = FloatArray(3); android.graphics.Color.colorToHSV(c, o); return o }
@@ -138,11 +183,13 @@ fun colorHarmony(a: Int, b: Int): Double {
 // Puntuación de una prenda frente a lo que ya se lleva puesto (más alto = mejor) y la ocasión
 fun styleScore(g: Garment, others: List<Garment>, place: PlaceKind): Double {
     val h = if (others.isEmpty()) 1.0 else others.map { colorHarmony(g.color, it.color) }.average()
-    val f = if (place == PlaceKind.TRABAJO && g.formality == Formality.TRABAJO) 0.3 else 0.0
+    val f = if (place == PlaceKind.TRABAJO && (g.formality == Formality.TRABAJO || Use.TRABAJO in g.uses)) 0.3 else 0.0
     return h + f
 }
 fun allowedBase(place: PlaceKind): List<GarmentKind> =
     if (place == PlaceKind.TRABAJO) listOf(GarmentKind.POLO, GarmentKind.CAMISA)
+    else if (place.formal) listOf(GarmentKind.CAMISA)
+    else if (place == PlaceKind.DEPORTE) listOf(GarmentKind.CAMISETA, GarmentKind.POLO)
     else listOf(GarmentKind.CAMISETA, GarmentKind.POLO, GarmentKind.CAMISA)
 
 fun allowedUpper(base: GarmentKind?, place: PlaceKind): List<GarmentKind> {
@@ -152,13 +199,17 @@ fun allowedUpper(base: GarmentKind?, place: PlaceKind): List<GarmentKind> {
         GarmentKind.CAMISA -> listOf(GarmentKind.JERSEY, GarmentKind.FORRO)
         else -> listOf(GarmentKind.JERSEY, GarmentKind.CUELLO_VUELTO, GarmentKind.FORRO, GarmentKind.SUDADERA)
     }
-    return if (place == PlaceKind.TRABAJO) all.filter { it != GarmentKind.SUDADERA } else all
+    return when {
+        place == PlaceKind.TRABAJO -> all.filter { it != GarmentKind.SUDADERA }
+        place.formal -> all.filter { it != GarmentKind.SUDADERA && it != GarmentKind.FORRO }
+        else -> all
+    }
 }
 
 enum class Shorts { NO, OPTIONAL, YES }
 
 fun shortsAdvice(ctx: DayContext, c: ClothingSettings): Shorts = when {
-    ctx.place == PlaceKind.TRABAJO -> Shorts.NO
+    ctx.place.formal -> Shorts.NO
     ctx.maxRain >= c.rainAbove -> Shorts.NO
     ctx.maxFeel >= 24 -> Shorts.YES
     ctx.maxFeel >= 21 -> Shorts.OPTIONAL
@@ -167,14 +218,14 @@ fun shortsAdvice(ctx: DayContext, c: ClothingSettings): Shorts = when {
 
 fun allowedLegs(ctx: DayContext, c: ClothingSettings): List<GarmentKind> {
     val l = mutableListOf(GarmentKind.PANTALON)
-    if (ctx.place != PlaceKind.TRABAJO) l += GarmentKind.CHANDAL
+    if (!ctx.place.formal) l += GarmentKind.CHANDAL
     if (shortsAdvice(ctx, c) != Shorts.NO) l += GarmentKind.CORTO
     return l
 }
 
 fun allowedShoes(ctx: DayContext): List<GarmentKind> {
     val l = mutableListOf(GarmentKind.ZAPATILLAS, GarmentKind.BOTAS)
-    if (ctx.place != PlaceKind.TRABAJO && ctx.maxFeel >= 24) l += GarmentKind.SANDALIAS
+    if (!ctx.place.formal && ctx.maxFeel >= 24) l += GarmentKind.SANDALIAS
     return l
 }
 
@@ -293,10 +344,12 @@ object Sensitivity {
     fun reset(c: Context) { p(c).edit().putFloat("sens", 0f).apply() }
 }
 
-fun defaultBaseKind(data: AppData, kind: PlaceKind, date: LocalDate): GarmentKind {
-    val w = effectiveWardrobe(data)
-    val baseKinds = allowedBase(kind).filter { k -> w.any { it.kind == k } }
-    return if (kind == PlaceKind.TRABAJO && baseKinds.isNotEmpty()) baseKinds[date.dayOfYear % baseKinds.size] else GarmentKind.CAMISETA
+// Parte de arriba del día: va rotando entre los tipos que tienes (camisa, polo, camiseta)
+fun defaultBaseKind(w: List<Garment>, kind: PlaceKind, date: LocalDate): GarmentKind {
+    val own = w.filter { it.slot == Slot.BASE && !it.id.startsWith("def-") }
+    val kinds = allowedBase(kind).filter { k -> own.any { it.kind == k } }
+        .ifEmpty { allowedBase(kind).filter { k -> w.any { it.kind == k } } }
+    return if (kinds.isEmpty()) GarmentKind.CAMISETA else kinds[date.dayOfYear % kinds.size]
 }
 
 // La ropa de mañana (para dejarla preparada por la noche), con el tiempo del primer sitio al que vas
@@ -307,8 +360,8 @@ suspend fun tomorrowOutfitText(data: AppData, now: LocalDateTime): String? {
     val from = date.atTime(b.fromHour, 0)
     val plan = WearPlan(WearMode.OUT, place, b.kind, from, maxOf(date.atTime(minOf(b.toHour + 1, 23), 0), from.plusHours(3)), b, "")
     val ctx = planContext(data, plan) ?: return null
-    val w = effectiveWardrobe(data)
-    val baseKind = defaultBaseKind(data, b.kind, date)
+    val w = wardrobeFor(data, b.kind, ctx.maxFeel, date)
+    val baseKind = defaultBaseKind(w, b.kind, date)
     val base = w.firstOrNull { it.kind == baseKind } ?: w.firstOrNull { it.kind in allowedBase(b.kind) }
     val layers = layersFor(ctx.minFeel, data.clothing)
     val up = pickUpper(w, base?.kind, b.kind, layers.upper)
@@ -532,8 +585,11 @@ class WearState(context: Context) {
         set(v) { prefs.edit().putBoolean("coatManual", v).apply() }
 
     fun outfit(data: AppData): Map<Slot, Garment?> {
-        val w = effectiveWardrobe(data)
-        return Slot.values().associateWith { s -> get(s)?.let { id -> w.firstOrNull { it.id == id } } }
+        val w = effectiveWardrobe(data) + genericWardrobe()
+        val o = Slot.values().associateWith { s -> get(s)?.let { id -> w.firstOrNull { it.id == id } } }
+        // Con jersey o sudadera encima, mangas largas; sola o solo con abrigo, mangas dobladas
+        val base = o[Slot.BASE]
+        return if (base?.photo2 != null && o[Slot.UPPER] == null) o + (Slot.BASE to base.copy(photo = base.photo2)) else o
     }
 
     // Si se borra una prenda, se quita del atuendo
@@ -542,17 +598,11 @@ class WearState(context: Context) {
     // Cada día se monta el muñeco solo: base según el sitio, pantalón y zapatos, y la mejor combinación
     // Se monta solo cada vez que cambia el plan (otro día, otro tramo, de salir a casa...)
     fun ensureDefaults(data: AppData, ctx: DayContext, plan: WearPlan) {
-        if (prefs.getString("key", "") == plan.key + "|v3") return
+        if (prefs.getString("key", "") == plan.key + "|v4") return
         val today = LocalDate.now()
         // Solo prendas apropiadas para el sitio (sin ropa de deporte en el trabajo)
-        val all0 = effectiveWardrobe(data)
-        val w = all0.filter { formalityOk(it, ctx.place) }.ifEmpty { all0 }
-        fun pick(kinds: List<GarmentKind>) = kinds.firstNotNullOfOrNull { k -> w.firstOrNull { it.kind == k } }
-        val coats = w.filter { it.kind == GarmentKind.ABRIGO }.mapNotNull { it.thickness }.distinct()
-
-        val baseKinds = allowedBase(ctx.place).filter { k -> w.any { it.kind == k } }
-        val baseKind = if (ctx.place == PlaceKind.TRABAJO && baseKinds.isNotEmpty())
-            baseKinds[today.dayOfYear % baseKinds.size] else GarmentKind.CAMISETA
+        val w = wardrobeFor(data, ctx.place, ctx.maxFeel, today)
+        val baseKind = defaultBaseKind(w, ctx.place, today)
         val legsKind = if (shortsAdvice(ctx, data.clothing) == Shorts.YES) GarmentKind.CORTO else GarmentKind.PANTALON
         val rainy = ctx.maxRain >= data.clothing.rainAbove
         val shoesKind = if (rainy && w.any { it.kind == GarmentKind.BOTAS }) GarmentKind.BOTAS else GarmentKind.ZAPATILLAS
@@ -561,10 +611,10 @@ class WearState(context: Context) {
             val kind = kinds.firstOrNull { k -> w.any { it.kind == k } } ?: return null
             val c = w.filter { it.kind == kind }
             val top = c.maxOf { styleScore(it, with, ctx.place) + (if (rainy && it.waterproof) 0.4 else 0.0) }
-            val bestOnes = c.filter { styleScore(it, with, ctx.place) + (if (rainy && it.waterproof) 0.4 else 0.0) >= top - 0.05 }
+            val bestOnes = c.filter { styleScore(it, with, ctx.place) + (if (rainy && it.waterproof) 0.4 else 0.0) >= top - (if (rotate) 0.2 else 0.05) }
             return if (rotate) bestOnes[today.dayOfYear % bestOnes.size] else bestOnes.first()
         }
-        val legs = best(listOf(legsKind, GarmentKind.PANTALON), emptyList(), true)
+        val legs = best(listOf(legsKind) + (if (ctx.place == PlaceKind.DEPORTE) listOf(GarmentKind.CHANDAL) else emptyList()) + GarmentKind.PANTALON, emptyList(), true)
         val shoes = best(listOf(shoesKind, GarmentKind.ZAPATILLAS), listOfNotNull(legs))
         val base = best(listOf(baseKind) + allowedBase(ctx.place), listOfNotNull(legs, shoes), true)
         set(Slot.LEGS, legs?.id)
@@ -577,6 +627,6 @@ class WearState(context: Context) {
         set(Slot.COAT, pickCoat(w, layers.coat) { styleScore(it, listOfNotNull(upper ?: base, legs), ctx.place) + (if (rainy && it.waterproof) 0.4 else 0.0) }?.id)
         coatManual = false
         upperManual = false
-        prefs.edit().putString("key", plan.key + "|v3").apply()
+        prefs.edit().putString("key", plan.key + "|v4").apply()
     }
 }

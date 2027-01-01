@@ -204,7 +204,8 @@ fun WardrobeScreen(data: AppData, update: (AppData) -> Unit, modifier: Modifier 
         var name by remember(g.id) { mutableStateOf(g.name) }
         var kind by remember(g.id) { mutableStateOf(g.kind) }
         var th by remember(g.id) { mutableStateOf(g.thickness) }
-        var form by remember(g.id) { mutableStateOf(g.formality) }
+        var uses by remember(g.id) { mutableStateOf(usesOf(g)) }
+        var summer by remember(g.id) { mutableStateOf(g.summer) }
         var rain by remember(g.id) { mutableStateOf(g.waterproof) }
         var color by remember(g.id) { mutableStateOf(g.color) }
         var color2 by remember(g.id) { mutableStateOf(g.color2) }
@@ -225,7 +226,7 @@ fun WardrobeScreen(data: AppData, update: (AppData) -> Unit, modifier: Modifier 
                         GarmentKind.values().forEach { k ->
                             FilterChip(selected = kind == k, onClick = {
                                 kind = k; th = k.thicknesses().let { l -> if (th in l) th else l.first() }
-                                if (!g.reviewed) form = defaultFormality(k)
+                                if (!g.reviewed) uses = usesOf(g.copy(kind = k, formality = defaultFormality(k), uses = emptySet()))
                                 rain = rain || k == GarmentKind.BOTAS
                             }, label = { Text(k.label) })
                         }
@@ -237,8 +238,13 @@ fun WardrobeScreen(data: AppData, update: (AppData) -> Unit, modifier: Modifier 
                         }
                     }
                     Text("Sirve para", style = MaterialTheme.typography.labelLarge)
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Formality.values().forEach { f -> FilterChip(selected = form == f, onClick = { form = f }, label = { Text("${f.emoji} ${f.label}") }) }
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Use.values().forEach { u ->
+                            FilterChip(selected = u in uses, onClick = { uses = if (u in uses) uses - u else uses + u }, label = { Text("${u.emoji} ${T(u.label)}") })
+                        }
+                    }
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("Solo con calor (tela fina)", Modifier.weight(1f)); Switch(summer, { summer = it })
                     }
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text("Aguanta la lluvia", Modifier.weight(1f)); Switch(rain, { rain = it })
@@ -256,9 +262,14 @@ fun WardrobeScreen(data: AppData, update: (AppData) -> Unit, modifier: Modifier 
                 }
             },
             confirmButton = {
-                TextButton(onClick = {
+                TextButton(enabled = uses.isNotEmpty(), onClick = {
                     update(data.copy(wardrobe = data.wardrobe.map {
-                        if (it.id == g.id) it.copy(name = name.trim(), kind = kind, thickness = th, formality = form,
+                        if (it.id == g.id) it.copy(name = name.trim(), kind = kind, thickness = th, uses = uses, summer = summer,
+                            formality = when {
+                                uses.any { u -> u == Use.TRABAJO || u == Use.CATERING || u == Use.EVENTO } -> Formality.TRABAJO
+                                Use.MONTE in uses -> Formality.DEPORTE
+                                else -> Formality.CASUAL
+                            },
                             waterproof = rain, color = color, color2 = color2, reviewed = true) else it
                     }))
                     refreshWidget(); editing = null

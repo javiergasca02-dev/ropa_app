@@ -128,7 +128,7 @@ private fun weatherWord(code: Int) = when (code) {
 
 private fun blockHeadline(data: AppData, block: ScheduleBlock, date: java.time.LocalDate): String {
     val place = placeAt(data, date, block.fromHour).name
-    val kind = when (block.kind) { PlaceKind.TRABAJO -> "Trabajo"; PlaceKind.DEPORTE -> "Monte"; else -> "Ocio" }
+    val kind = when (block.kind) { PlaceKind.TRABAJO -> "Trabajo"; PlaceKind.DEPORTE -> "Monte"; PlaceKind.CATERING -> "Catering"; PlaceKind.EVENTO -> "Evento"; PlaceKind.PLAYA -> "Playa"; PlaceKind.CASUAL -> "Ocio" }
     return "${block.kind.emoji} ${T(kind)} $place, " + tr("de ${block.fromHour} a ${block.toHour} h", "${block.fromHour} to ${block.toHour}", "von ${block.fromHour} bis ${block.toHour} Uhr")
 }
 
@@ -158,7 +158,7 @@ private suspend fun loadState(context: Context, refresh: Boolean): WState {
     if (ctx != null) wear.ensureDefaults(data, ctx, plan)
 
     var outfit = wear.outfit(data)
-    val w = effectiveWardrobe(data).let { all -> all.filter { formalityOk(it, plan.kind) }.ifEmpty { all } }
+    val w = wardrobeFor(data, plan.kind, ctx?.maxFeel, now.toLocalDate())
     var missingLine: String? = null
     if (outdoor && ctx != null) {
         // La capa y el abrigo siguen la escalera de temperaturas, salvo lo que hayas cambiado tú con un toque
@@ -305,8 +305,8 @@ class NextCallback : ActionCallback {
         val slot = parameters[SlotKey]?.let { runCatching { Slot.valueOf(it) }.getOrNull() } ?: return
         val data = AppStorage(context).load()
         val wear = WearState(context)
-        val w = effectiveWardrobe(data)
         val plan = wearPlan(data, LocalDateTime.now())
+        val w = wardrobeFor(data, plan.kind, null)
         val outfit = wear.outfit(data)
         val options: List<Garment?> = when (slot) {
             Slot.UPPER -> {

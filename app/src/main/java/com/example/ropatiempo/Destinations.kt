@@ -266,6 +266,7 @@ fun TodayScreen(
                     outfitNow.forEach { g -> GarmentIcon(g, 64.dp) }
                 }
                 Text(outfitNow.joinToString(" · ") { it.title() }, style = MaterialTheme.typography.bodySmall)
+                outfitNow.filter { it.note.isNotBlank() }.forEach { Text(T(it.note), style = MaterialTheme.typography.bodySmall) }
             }
         }
         // 1. Resumen de hoy (y trayectos con lluvia)

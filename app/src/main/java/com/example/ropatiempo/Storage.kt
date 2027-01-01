@@ -98,6 +98,7 @@ class AppStorage(context: Context) {
                 .put("thickness", g.thickness?.name ?: "").put("color", g.color)
                 .put("photo", g.photo ?: "").put("formality", g.formality.name)
                 .put("color2", g.color2 ?: JSONObject.NULL).put("waterproof", g.waterproof).put("reviewed", g.reviewed)
+                .put("uses", JSONArray(g.uses.map { it.name })).put("summer", g.summer).put("photo2", g.photo2 ?: "").put("note", g.note)
         }))
     }
 
@@ -210,7 +211,9 @@ class AppStorage(context: Context) {
                     it.optString("photo", "").ifEmpty { null },
                     runCatching { Formality.valueOf(it.optString("formality")) }.getOrDefault(defaultFormality(kind)),
                     if (it.isNull("color2") || !it.has("color2")) null else it.getInt("color2"),
-                    it.optBoolean("waterproof", false), it.optBoolean("reviewed", true)
+                    it.optBoolean("waterproof", false), it.optBoolean("reviewed", true),
+                    usesFrom(it.optJSONArray("uses")), it.optBoolean("summer", false),
+                    it.optString("photo2", "").ifEmpty { null }, it.optString("note", "")
                 )
             }.getOrNull()
         } ?: emptyList()).filterNotNull()
@@ -229,3 +232,6 @@ fun decodePath(s: String): List<Pair<Double, Double>> =
         val lo = parts.getOrNull(1)?.toDoubleOrNull()
         if (parts.size == 2 && la != null && lo != null) la to lo else null
     }
+// Ocasiones guardadas de una prenda (se ignoran las que no se reconozcan)
+fun usesFrom(a: JSONArray?): Set<Use> =
+    (0 until (a?.length() ?: 0)).mapNotNull { i -> runCatching { Use.valueOf(a!!.getString(i)) }.getOrNull() }.toSet()

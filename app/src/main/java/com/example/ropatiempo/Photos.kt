@@ -167,24 +167,35 @@ object Photos {
             waterproof = k == GarmentKind.BOTAS, reviewed = false)
     }
 
-    // Catálogo de prendas ya preparadas que viene con la app (assets/catalog/catalog.json); se importa una vez
+    // Catálogo de prendas ya preparadas que viene con la app (assets/catalog/catalog.json).
+    // Cada prenda se añade una sola vez (si la borras no vuelve) y se actualiza cuando sube la versión del catálogo.
     fun importCatalog(context: Context, data: AppData): AppData {
-        val json = runCatching { context.assets.open("catalog/catalog.json").bufferedReader().readText() }.getOrNull() ?: return data
-        val arr = runCatching { JSONArray(json) }.getOrNull() ?: return data
-        val have = data.wardrobe.map { it.id }.toSet()
-        val added = (0 until arr.length()).mapNotNull { i ->
+        val root = runCatching {
+            org.json.JSONObject(context.assets.open("catalog/catalog.json").bufferedReader().readText())
+        }.getOrNull() ?: return data
+        val version = root.optInt("version", 1)
+        val prefs = context.getSharedPreferences("ropatiempo_catalog", Context.MODE_PRIVATE)
+        if (prefs.getInt("version", 0) >= version) return data
+        val seen = prefs.getStringSet("seen", emptySet()).orEmpty()
+        val arr = root.optJSONArray("items") ?: JSONArray()
+        val items = (0 until arr.length()).mapNotNull { i ->
             runCatching {
                 val o = arr.getJSONObject(i)
-                val id = "cat-" + o.getString("id")
-                if (id in have) return@runCatching null
                 val kind = GarmentKind.valueOf(o.getString("kind"))
-                Garment(id, kind, o.optString("thickness").takeIf { it.isNotEmpty() }?.let { Thickness.valueOf(it) } ?: kind.thicknesses().first(),
-                    android.graphics.Color.parseColor(o.getString("color")), o.optString("name", ""), o.optString("photo").ifEmpty { null },
+                Garment("cat-" + o.getString("id"), kind,
+                    o.optString("thickness").takeIf { it.isNotEmpty() }?.let { Thickness.valueOf(it) } ?: kind.thicknesses().first(),
+                    Color.parseColor(o.getString("color")), o.optString("name", ""), o.optString("photo").ifEmpty { null },
                     runCatching { Formality.valueOf(o.optString("formality")) }.getOrDefault(defaultFormality(kind)),
-                    o.optString("color2").takeIf { it.isNotEmpty() }?.let { android.graphics.Color.parseColor(it) },
-                    o.optBoolean("waterproof", false), true)
+                    o.optString("color2").takeIf { it.isNotEmpty() }?.let { Color.parseColor(it) },
+                    o.optBoolean("waterproof", false), true,
+                    usesFrom(o.optJSONArray("uses")), o.optBoolean("summer", false),
+                    o.optString("photo2").ifEmpty { null }, o.optString("note", ""))
             }.getOrNull()
         }
-        return if (added.isEmpty()) data else data.copy(wardrobe = data.wardrobe + added)
+        val byId = items.associateBy { it.id }
+        val have = data.wardrobe.map { it.id }.toSet()
+        prefs.edit().putInt("version", version).putStringSet("seen", seen + byId.keys).apply()
+        cache.clear()
+        return data.copy(wardrobe = data.wardrobe.map { byId[it.id] ?: it } + items.filter { it.id !in have && it.id !in seen })
     }
 }
