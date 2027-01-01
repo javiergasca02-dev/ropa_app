@@ -24,11 +24,14 @@ enum class GarmentKind(
     CUELLO_VUELTO("Cuello vuelto", Slot.UPPER, R.drawable.g_cuello, true),
     FORRO("Forro polar", Slot.UPPER, R.drawable.g_forro, true),
     SUDADERA("Sudadera", Slot.UPPER, R.drawable.g_sudadera, true),
+    CHALECO("Chaleco", Slot.UPPER, R.drawable.g_forro, false),
     ABRIGO("Abrigo", Slot.COAT, R.drawable.g_abrigo, true),
+    AMERICANA("Americana", Slot.COAT, R.drawable.g_abrigo, false),
     PANTALON("Pantalón largo", Slot.LEGS, R.drawable.g_pantalon, false),
     CHANDAL("Chándal", Slot.LEGS, R.drawable.g_chandal, false),
     CORTO("Pantalón corto", Slot.LEGS, R.drawable.g_corto, false),
     ZAPATILLAS("Zapatillas", Slot.SHOES, R.drawable.g_calzado, false),
+    ZAPATOS("Zapatos", Slot.SHOES, R.drawable.g_calzado, false),
     BOTAS("Botas / impermeable", Slot.SHOES, R.drawable.g_botas, false),
     SANDALIAS("Sandalias", Slot.SHOES, R.drawable.g_sandalias, false)
 }
@@ -50,12 +53,14 @@ enum class Formality(val label: String, val emoji: String) {
 // Ocasiones en las que se recomienda una prenda (una prenda puede tener varias)
 enum class Use(val label: String, val emoji: String) {
     DIARIO("Día a día", "🙂"), TRABAJO("Trabajo", "💼"), TRABAJO_A_VECES("Trabajo, a veces", "🗓"),
-    CATERING("Catering", "🍽"), EVENTO("Eventos", "🎉"), MONTE("Monte / deporte", "🥾"), PLAYA("Playa", "🏖")
+    CATERING("Catering", "🍽"), EVENTO("Eventos", "🎉"), MONTE("Monte / deporte", "🥾"), PLAYA("Playa", "🏖"),
+    GIMNASIO("Gimnasio", "🏋️"), CORRER("Correr", "🏃"), RUGBY("Rugby", "🏉"), CASA("En casa", "🏠"),
+    FINDE("Solo fin de semana", "📅"), TRAJE("Solo con traje", "🤵")
 }
 
 fun defaultFormality(kind: GarmentKind) = when (kind) {
     GarmentKind.CAMISA, GarmentKind.CUELLO_VUELTO -> Formality.TRABAJO
-    GarmentKind.POLO, GarmentKind.JERSEY -> Formality.TRABAJO
+    GarmentKind.POLO, GarmentKind.JERSEY, GarmentKind.AMERICANA, GarmentKind.ZAPATOS -> Formality.TRABAJO
     GarmentKind.CHANDAL, GarmentKind.FORRO -> Formality.DEPORTE
     else -> Formality.CASUAL
 }
@@ -75,7 +80,12 @@ data class Garment(
     val uses: Set<Use> = emptySet(), // vacío: se deduce de la formalidad
     val summer: Boolean = false,     // tela fina: solo con calor
     val photo2: String? = null,      // foto con las mangas dobladas, para cuando no se lleva nada encima
-    val note: String = ""            // detalle a tener en cuenta al llevarla
+    val note: String = "",           // detalle a tener en cuenta al llevarla
+    val under: GarmentKind? = null,  // capa: qué va debajo (camisa a la vista o camiseta escondida)
+    val warm: Boolean = false,       // de las más abrigadas (parka forrada, camiseta térmica)
+    val hood: Boolean = false,       // con capucha
+    val level: Int = -1,             // lo arreglada que es, de 0 (deporte) a 4 (traje); -1: según el tipo
+    val edited: Boolean = false      // la has retocado tú: el catálogo ya no la cambia
 ) {
     val slot: Slot get() = kind.slot
     fun title(): String {
@@ -107,6 +117,8 @@ fun insulation(kind: GarmentKind, t: Thickness?): Double {
         GarmentKind.CUELLO_VUELTO -> 5.5
         GarmentKind.FORRO -> if (grueso) 8.0 else 4.5
         GarmentKind.SUDADERA -> if (grueso) 6.5 else 3.5
+        GarmentKind.CHALECO -> 4.0
+        GarmentKind.AMERICANA -> 4.0
         GarmentKind.ABRIGO -> if (grueso) 12.0 else 6.0
         else -> 0.0
     }
@@ -129,22 +141,9 @@ fun effectiveWardrobe(data: AppData): List<Garment> {
 // Las ocasiones de una prenda; si no se han marcado, según sea de deporte, casual o de trabajo
 fun usesOf(g: Garment): Set<Use> = g.uses.ifEmpty {
     when (g.formality) {
-        Formality.DEPORTE -> setOf(Use.DIARIO, Use.MONTE, Use.PLAYA)
-        Formality.CASUAL -> setOf(Use.DIARIO, Use.TRABAJO, Use.MONTE, Use.PLAYA)
+        Formality.DEPORTE -> setOf(Use.DIARIO, Use.MONTE, Use.PLAYA, Use.GIMNASIO, Use.CORRER, Use.RUGBY, Use.CASA)
+        Formality.CASUAL -> setOf(Use.DIARIO, Use.TRABAJO, Use.MONTE, Use.PLAYA, Use.CASA)
         Formality.TRABAJO -> setOf(Use.DIARIO, Use.TRABAJO, Use.EVENTO, Use.PLAYA)
-    }
-}
-
-// ¿Toca esta prenda en este sitio? Lo de "a veces" en el trabajo sale más o menos uno de cada diez días
-fun useOk(g: Garment, place: PlaceKind, date: LocalDate = LocalDate.now()): Boolean {
-    val u = usesOf(g)
-    return when (place) {
-        PlaceKind.TRABAJO -> Use.TRABAJO in u || (Use.TRABAJO_A_VECES in u && date.dayOfYear % 10 == 0)
-        PlaceKind.DEPORTE -> Use.MONTE in u
-        PlaceKind.CATERING -> Use.CATERING in u
-        PlaceKind.EVENTO -> Use.EVENTO in u
-        PlaceKind.PLAYA -> Use.PLAYA in u
-        PlaceKind.CASUAL -> Use.DIARIO in u
     }
 }
 
@@ -154,58 +153,6 @@ const val SUMMER_FEEL = 20.0   // sensación máxima a partir de la cual salen l
 fun genericWardrobe(): List<Garment> =
     GarmentKind.values().flatMap { k -> k.thicknesses().map { Garment("def-${k.name}-${it?.name ?: "x"}", k, it) } }
 
-// Tu ropa apropiada para el sitio y el tiempo. Si en una categoría no queda nada, se usa la que no tenga
-// ocasiones marcadas y, si tampoco hay, una genérica: así el conjunto nunca sale incompleto
-fun wardrobeFor(data: AppData, place: PlaceKind, maxFeel: Double?, date: LocalDate = LocalDate.now()): List<Garment> {
-    val all = effectiveWardrobe(data)
-    val season = all.filter { !it.summer || maxFeel == null || maxFeel >= SUMMER_FEEL }
-    return Slot.values().flatMap { s ->
-        val kinds = when (s) { Slot.BASE -> allowedBase(place); else -> null }
-        val own = season.filter { it.slot == s && (kinds == null || it.kind in kinds) }
-        own.filter { useOk(it, place, date) }
-            .ifEmpty { own.filter { it.uses.isEmpty() && (it.formality != Formality.DEPORTE || !place.formal) } }
-            .ifEmpty { if (s == Slot.UPPER || s == Slot.COAT) emptyList() else genericWardrobe().filter { it.slot == s && (kinds == null || it.kind in kinds) } }
-    }
-}
-
-private fun hsv(c: Int): FloatArray { val o = FloatArray(3); android.graphics.Color.colorToHSV(c, o); return o }
-private fun isNeutral(c: Int): Boolean { val h = hsv(c); return h[1] < 0.22f || h[2] < 0.22f || (h[0] in 195f..235f && h[2] < 0.55f) }
-
-// Cómo combinan dos colores (0 = chocan, 1 = combinan seguro): neutros (blanco, negro, gris, beige, marino, vaquero) con todo
-fun colorHarmony(a: Int, b: Int): Double {
-    val na = isNeutral(a); val nb = isNeutral(b)
-    if (na && nb) return 1.0
-    if (na || nb) return 0.85
-    val d = abs(hsv(a)[0] - hsv(b)[0]).let { if (it > 180f) 360f - it else it }
-    return when { d < 25f -> 0.7; d in 150f..180f -> 0.55; else -> 0.1 }
-}
-
-// Puntuación de una prenda frente a lo que ya se lleva puesto (más alto = mejor) y la ocasión
-fun styleScore(g: Garment, others: List<Garment>, place: PlaceKind): Double {
-    val h = if (others.isEmpty()) 1.0 else others.map { colorHarmony(g.color, it.color) }.average()
-    val f = if (place == PlaceKind.TRABAJO && (g.formality == Formality.TRABAJO || Use.TRABAJO in g.uses)) 0.3 else 0.0
-    return h + f
-}
-fun allowedBase(place: PlaceKind): List<GarmentKind> =
-    if (place == PlaceKind.TRABAJO) listOf(GarmentKind.POLO, GarmentKind.CAMISA)
-    else if (place.formal) listOf(GarmentKind.CAMISA)
-    else if (place == PlaceKind.DEPORTE) listOf(GarmentKind.CAMISETA, GarmentKind.POLO)
-    else listOf(GarmentKind.CAMISETA, GarmentKind.POLO, GarmentKind.CAMISA)
-
-fun allowedUpper(base: GarmentKind?, place: PlaceKind): List<GarmentKind> {
-    val all = when (base) {
-        GarmentKind.CAMISETA -> listOf(GarmentKind.FORRO, GarmentKind.SUDADERA)
-        GarmentKind.POLO -> listOf(GarmentKind.JERSEY, GarmentKind.CUELLO_VUELTO, GarmentKind.FORRO, GarmentKind.SUDADERA)
-        GarmentKind.CAMISA -> listOf(GarmentKind.JERSEY, GarmentKind.FORRO)
-        else -> listOf(GarmentKind.JERSEY, GarmentKind.CUELLO_VUELTO, GarmentKind.FORRO, GarmentKind.SUDADERA)
-    }
-    return when {
-        place == PlaceKind.TRABAJO -> all.filter { it != GarmentKind.SUDADERA }
-        place.formal -> all.filter { it != GarmentKind.SUDADERA && it != GarmentKind.FORRO }
-        else -> all
-    }
-}
-
 enum class Shorts { NO, OPTIONAL, YES }
 
 fun shortsAdvice(ctx: DayContext, c: ClothingSettings): Shorts = when {
@@ -214,19 +161,6 @@ fun shortsAdvice(ctx: DayContext, c: ClothingSettings): Shorts = when {
     ctx.maxFeel >= 24 -> Shorts.YES
     ctx.maxFeel >= 21 -> Shorts.OPTIONAL
     else -> Shorts.NO
-}
-
-fun allowedLegs(ctx: DayContext, c: ClothingSettings): List<GarmentKind> {
-    val l = mutableListOf(GarmentKind.PANTALON)
-    if (!ctx.place.formal) l += GarmentKind.CHANDAL
-    if (shortsAdvice(ctx, c) != Shorts.NO) l += GarmentKind.CORTO
-    return l
-}
-
-fun allowedShoes(ctx: DayContext): List<GarmentKind> {
-    val l = mutableListOf(GarmentKind.ZAPATILLAS, GarmentKind.BOTAS)
-    if (!ctx.place.formal && ctx.maxFeel >= 24) l += GarmentKind.SANDALIAS
-    return l
 }
 
 // ---------- Contexto del día ----------
@@ -241,7 +175,10 @@ class WearPlan(
     val from: LocalDateTime,
     val to: LocalDateTime,
     val block: ScheduleBlock?,
-    val key: String
+    val key: String,
+    val occasion: Occasion = Occasion.PASEO,
+    val stops: List<StopAt> = emptyList(),      // todos los sitios del plan: manda el más frío
+    val bag: List<Occasion> = emptyList()       // deporte que cae dentro: esa ropa va en la mochila
 )
 
 fun ClothingSettings.wakeHourFor(date: LocalDate): Int? =
@@ -289,18 +226,25 @@ fun wearPlan(data: AppData, now: LocalDateTime): WearPlan {
     // Por la mañana el pijama se quita a la hora de despertarse definida; si no, con tu primera alarma del reloj
     val alarm = if (data.clothing.wakeHourFor(date) == null) alarmTimeOn(ropaContext, date) else null
     val sleeping = if (alarm != null) now.isBefore(alarm) else hour < pajamaEndHour(data, date)
-    if (hour >= pj || sleeping)
+    // Cambio de planes: lo que has elegido a mano manda hasta que acabe el día
+    val wear = ropaContext?.let { WearState(it) }
+    val chosen = if (wear?.hasOverride(date) == true && !sleeping) wear.override(date, data)?.first else null
+    if (chosen != null)
+        return WearPlan(WearMode.OUT, placeAt(data, date, hour), chosen.kind, hourStart, hourStart.plusHours(4), null, "ov|$date", chosen)
+    val item = currentItem(dayItems(data, date), now)
+    val going = item != null && !now.isBefore(item.from.minusHours(2))
+    // Con una cena o un plan de noche no toca el pijama todavía
+    if (sleeping || (hour >= pj && !going))
         return WearPlan(WearMode.NIGHT, home, PlaceKind.CASUAL, hourStart, hourStart.plusHours(1), null, "$date|NIGHT")
-    // Se sale dos horas antes del primer tramo que queda; hasta entonces y entre tramos, en casa
-    val block = blocksOn(data, date).firstOrNull { it.toHour > hour }
-    if (block != null && hour >= block.fromHour - 2) {
-        val from = maxOf(hourStart, date.atTime(block.fromHour, 0))
-        // La ventana llega una hora más allá del final del tramo: es la vuelta a casa
-        val to = maxOf(date.atTime(minOf(block.toHour + 1, 23), 0), from.plusHours(3))
-        return WearPlan(WearMode.OUT, placeAt(data, date, block.fromHour), block.kind, from, to, block, "$date|OUT|${block.id}")
-    }
+    // Se sale dos horas antes del primer plan que queda; hasta entonces y entre planes, en casa.
+    // La ropa se decide para todo el plan (también lo que ya ha pasado), así no cambia a mitad de la jornada
+    if (item != null && going)
+        return WearPlan(WearMode.OUT, item.stops.firstOrNull { now.isBefore(it.to.minusHours(1)) }?.place ?: item.stops.first().place, item.occasion.kind,
+            item.from, maxOf(item.to, item.from.plusHours(3)), item.block, "$date|OUT|${item.from.hour}|${item.block.id}", item.occasion, item.stops, item.bag)
     val to = maxOf(date.atTime(minOf(pj, 23), 0), hourStart.plusHours(3))
-    return WearPlan(WearMode.HOME, home, PlaceKind.CASUAL, hourStart, to, null, "$date|HOME")
+    val festive = Occasions.isHoliday(date) && data.wardrobe.any { it.kind == GarmentKind.AMERICANA }
+    val o = if (festive) Occasion.NAVIDAD else Occasion.PASEO
+    return WearPlan(WearMode.HOME, home, o.kind, hourStart, to, null, "$date|HOME", o)
 }
 
 class DayContext(
@@ -323,15 +267,20 @@ fun dayContextOf(h: List<HourForecast>, kind: PlaceKind, rainAbove: Int): DayCon
         h.first().feelsLike, h.last().feelsLike, h.last().time)
 }
 
-// Tiempo en el sitio y las horas del plan
+// Tiempo en los sitios y las horas del plan (se queda con lo más frío y lo más lluvioso de todos)
 suspend fun planContext(data: AppData, plan: WearPlan): DayContext? {
-    val all = runCatching { weatherFor(plan.place).all }.getOrNull() ?: return null
-    var h = all.filter { !it.dateTime.isBefore(plan.from) && it.dateTime.isBefore(plan.to) }
-    if (h.isEmpty()) h = all.filter { !it.dateTime.isBefore(plan.from) }.take(3)
-    // Tu sensibilidad personal (frío/calor) corrige la sensación térmica
+    val stops = plan.stops.ifEmpty { listOf(StopAt(plan.place, plan.from, plan.to)) }
+    val h = stops.flatMap { st ->
+        val all = runCatching { weatherFor(st.place).all }.getOrNull() ?: return null
+        all.filter { !it.dateTime.isBefore(st.from) && it.dateTime.isBefore(st.to) }.ifEmpty { all.filter { !it.dateTime.isBefore(st.from) }.take(3) }
+    }
+    return contextOf(data, h, plan.kind)
+}
+
+// Tu sensibilidad personal (frío/calor) corrige la sensación térmica
+fun contextOf(data: AppData, hours: List<HourForecast>, kind: PlaceKind): DayContext? {
     val sens = Sensitivity.get(ropaContext)
-    if (sens != 0.0) h = h.map { it.copy(feelsLike = it.feelsLike - sens) }
-    return dayContextOf(h, plan.kind, data.clothing.rainAbove)
+    return dayContextOf(if (sens == 0.0) hours else hours.map { it.copy(feelsLike = it.feelsLike - sens) }, kind, data.clothing.rainAbove)
 }
 
 // "Hoy pasé frío / calor": se guarda cuánto corregir la sensación térmica (entre -6° y +6°)
@@ -344,29 +293,16 @@ object Sensitivity {
     fun reset(c: Context) { p(c).edit().putFloat("sens", 0f).apply() }
 }
 
-// Parte de arriba del día: va rotando entre los tipos que tienes (camisa, polo, camiseta)
-fun defaultBaseKind(w: List<Garment>, kind: PlaceKind, date: LocalDate): GarmentKind {
-    val own = w.filter { it.slot == Slot.BASE && !it.id.startsWith("def-") }
-    val kinds = allowedBase(kind).filter { k -> own.any { it.kind == k } }
-        .ifEmpty { allowedBase(kind).filter { k -> w.any { it.kind == k } } }
-    return if (kinds.isEmpty()) GarmentKind.CAMISETA else kinds[date.dayOfYear % kinds.size]
-}
-
-// La ropa de mañana (para dejarla preparada por la noche), con el tiempo del primer sitio al que vas
-suspend fun tomorrowOutfitText(data: AppData, now: LocalDateTime): String? {
+// El conjunto de mañana, con la misma recomendación que se usará mañana
+suspend fun tomorrowOutfitText(data: AppData, now: LocalDateTime, context: Context?): String? {
     val date = now.toLocalDate().plusDays(1)
-    val b = blocksOn(data, date).firstOrNull() ?: return null
-    val place = placeAt(data, date, b.fromHour)
-    val from = date.atTime(b.fromHour, 0)
-    val plan = WearPlan(WearMode.OUT, place, b.kind, from, maxOf(date.atTime(minOf(b.toHour + 1, 23), 0), from.plusHours(3)), b, "")
+    val wear = context?.let { WearState(it) }
+    wear?.override(date)?.let { (_, l) -> return l.joinToString(" + ") { g -> g.title() }.ifBlank { null } }
+    val item = dayItems(data, date).firstOrNull() ?: return null
+    val plan = WearPlan(WearMode.OUT, item.stops.first().place, item.occasion.kind, item.from, item.to, item.block, "", item.occasion, item.stops, item.bag)
     val ctx = planContext(data, plan) ?: return null
-    val w = wardrobeFor(data, b.kind, ctx.maxFeel, date)
-    val baseKind = defaultBaseKind(w, b.kind, date)
-    val base = w.firstOrNull { it.kind == baseKind } ?: w.firstOrNull { it.kind in allowedBase(b.kind) }
-    val layers = layersFor(ctx.minFeel, data.clothing)
-    val up = pickUpper(w, base?.kind, b.kind, layers.upper)
-    val co = pickCoat(w, layers.coat)
-    return listOfNotNull(base, up, co).joinToString(" + ") { garmentName(it.kind, it.thickness) }.ifBlank { null }
+    val look = Recommender.pick(data, item.occasion, ctx, date, date.toEpochDay().toInt(), wear?.worn(date).orEmpty()) ?: return null
+    return listOfNotNull(look.upper, look.base?.takeIf { look.upper == null || it.kind != GarmentKind.CAMISETA }, look.legs, look.coat).joinToString(" + ") { it.title() }.ifBlank { null }
 }
 
 // Resumen del tiempo de mañana en el primer sitio al que vas (o en casa)
@@ -548,26 +484,10 @@ fun layersFor(feel: Double, c: ClothingSettings): Layers = when {
     else -> Layers(Thickness.GRUESO, Thickness.GRUESO)
 }
 
-// Capa de arriba del grosor pedido; si no la tienes de ese grosor, la más parecida
-fun pickUpper(w: List<Garment>, base: GarmentKind?, place: PlaceKind, th: Thickness?, score: (Garment) -> Double = { 0.0 }): Garment? {
-    if (th == null) return null
-    val allowed = allowedUpper(base, place)
-    val order = listOf(GarmentKind.JERSEY, GarmentKind.SUDADERA, GarmentKind.FORRO, GarmentKind.CUELLO_VUELTO).filter { it in allowed }
-    val cands = order.flatMap { k -> w.filter { it.kind == k } }
-    // Del grosor pedido, la que mejor combine con lo demás
-    return cands.filter { it.thickness == th }.maxByOrNull(score)
-        ?: cands.filter { it.kind != GarmentKind.CUELLO_VUELTO }.maxByOrNull(score) ?: cands.firstOrNull()
-}
-
-fun pickCoat(w: List<Garment>, th: Thickness?, score: (Garment) -> Double = { 0.0 }): Garment? {
-    if (th == null) return null
-    val l = w.filter { it.kind == GarmentKind.ABRIGO }
-    return l.filter { it.thickness == th }.maxByOrNull(score) ?: l.maxByOrNull(score)
-}
-
 // ---------- Lo que llevas puesto ----------
 class WearState(context: Context) {
-    private val prefs = context.applicationContext
+    private val ctxApp = context.applicationContext
+    private val prefs = ctxApp
         .getSharedPreferences("ropatiempo_outfit", Context.MODE_PRIVATE)
 
     fun get(slot: Slot): String? = prefs.getString("slot_${slot.name}", null)?.ifEmpty { null }
@@ -584,49 +504,107 @@ class WearState(context: Context) {
         get() = prefs.getBoolean("coatManual", false)
         set(v) { prefs.edit().putBoolean("coatManual", v).apply() }
 
+    private fun find(data: AppData, id: String): Garment? =
+        data.wardrobe.firstOrNull { it.id == id } ?: genericWardrobe().firstOrNull { it.id == id }
+
+    val tucked: Boolean get() = prefs.getBoolean("tucked", false)
+    val occasion: Occasion? get() = runCatching { Occasion.valueOf(prefs.getString("occasion", "") ?: "") }.getOrNull()
+
     fun outfit(data: AppData): Map<Slot, Garment?> {
-        val w = effectiveWardrobe(data) + genericWardrobe()
-        val o = Slot.values().associateWith { s -> get(s)?.let { id -> w.firstOrNull { it.id == id } } }
-        // Con jersey o sudadera encima, mangas largas; sola o solo con abrigo, mangas dobladas
+        val o = Slot.values().associateWith { s -> get(s)?.let { find(data, it) } }
+        // Con jersey encima o la camisa por dentro, mangas estiradas; si no, dobladas
         val base = o[Slot.BASE]
-        return if (base?.photo2 != null && o[Slot.UPPER] == null) o + (Slot.BASE to base.copy(photo = base.photo2)) else o
+        return if (base?.photo2 != null && o[Slot.UPPER] == null && !tucked) o + (Slot.BASE to base.copy(photo = base.photo2)) else o
     }
 
     // Si se borra una prenda, se quita del atuendo
     fun forget(id: String) { Slot.values().forEach { if (get(it) == id) set(it, null) } }
 
-    // Cada día se monta el muñeco solo: base según el sitio, pantalón y zapatos, y la mejor combinación
-    // Se monta solo cada vez que cambia el plan (otro día, otro tramo, de salir a casa...)
-    fun ensureDefaults(data: AppData, ctx: DayContext, plan: WearPlan) {
-        if (prefs.getString("key", "") == plan.key + "|v4") return
-        val today = LocalDate.now()
-        // Solo prendas apropiadas para el sitio (sin ropa de deporte en el trabajo)
-        val w = wardrobeFor(data, ctx.place, ctx.maxFeel, today)
-        val baseKind = defaultBaseKind(w, ctx.place, today)
-        val legsKind = if (shortsAdvice(ctx, data.clothing) == Shorts.YES) GarmentKind.CORTO else GarmentKind.PANTALON
-        val rainy = ctx.maxRain >= data.clothing.rainAbove
-        val shoesKind = if (rainy && w.any { it.kind == GarmentKind.BOTAS }) GarmentKind.BOTAS else GarmentKind.ZAPATILLAS
-        // Se elige por orden: pantalón, zapatos, base, capa y abrigo, cada uno combinando con lo ya elegido
-        fun best(kinds: List<GarmentKind>, with: List<Garment>, rotate: Boolean = false): Garment? {
-            val kind = kinds.firstOrNull { k -> w.any { it.kind == k } } ?: return null
-            val c = w.filter { it.kind == kind }
-            val top = c.maxOf { styleScore(it, with, ctx.place) + (if (rainy && it.waterproof) 0.4 else 0.0) }
-            val bestOnes = c.filter { styleScore(it, with, ctx.place) + (if (rainy && it.waterproof) 0.4 else 0.0) >= top - (if (rotate) 0.2 else 0.05) }
-            return if (rotate) bestOnes[today.dayOfYear % bestOnes.size] else bestOnes.first()
-        }
-        val legs = best(listOf(legsKind) + (if (ctx.place == PlaceKind.DEPORTE) listOf(GarmentKind.CHANDAL) else emptyList()) + GarmentKind.PANTALON, emptyList(), true)
-        val shoes = best(listOf(shoesKind, GarmentKind.ZAPATILLAS), listOfNotNull(legs))
-        val base = best(listOf(baseKind) + allowedBase(ctx.place), listOfNotNull(legs, shoes), true)
-        set(Slot.LEGS, legs?.id)
-        set(Slot.SHOES, shoes?.id)
-        set(Slot.BASE, base?.id)
-
-        val layers = layersFor(ctx.minFeel, data.clothing)
-        val upper = pickUpper(w, base?.kind, ctx.place, layers.upper) { styleScore(it, listOfNotNull(base, legs), ctx.place) }
-        set(Slot.UPPER, upper?.id)
-        set(Slot.COAT, pickCoat(w, layers.coat) { styleScore(it, listOfNotNull(upper ?: base, legs), ctx.place) + (if (rainy && it.waterproof) 0.4 else 0.0) }?.id)
+    fun wear(l: Look) {
+        l.slots().forEach { (s, g) -> set(s, g?.id) }
+        prefs.edit().putBoolean("tucked", l.tucked).putString("occasion", l.occasion.name).apply()
         coatManual = false
         upperManual = false
-        prefs.edit().putString("key", plan.key + "|v4").apply()
     }
+
+    // ---------- Cambio de planes: un conjunto elegido a mano para un día ----------
+    fun setOverride(date: LocalDate, l: Look) {
+        prefs.edit().putString("ovDate", date.toString()).putString("ovOcc", l.occasion.name).putBoolean("ovTucked", l.tucked)
+            .putString("ovIds", l.slots().entries.joinToString(";") { "${it.key.name}=${it.value?.id ?: ""}" }).apply()
+        if (date == LocalDate.now()) { wear(l); log(date, l) }
+    }
+    fun clearOverride() { prefs.edit().remove("ovDate").remove("ovOcc").remove("ovIds").remove("key").apply() }
+    fun hasOverride(date: LocalDate) = prefs.getString("ovDate", "") == date.toString()
+
+    fun override(date: LocalDate, data: AppData = AppStorage(ctxApp).load()): Pair<Occasion, List<Garment>>? {
+        if (!hasOverride(date)) return null
+        val o = runCatching { Occasion.valueOf(prefs.getString("ovOcc", "") ?: "") }.getOrNull() ?: return null
+        val l = (prefs.getString("ovIds", "") ?: "").split(";").mapNotNull { p -> find(data, p.substringAfter("=", "")) }
+        return if (l.isEmpty()) null else o to l
+    }
+    private fun applyOverride(data: AppData, date: LocalDate): Boolean {
+        val (o, l) = override(date, data) ?: return false
+        if (prefs.getString("key", "") != "ov|$date") {
+            Slot.values().forEach { s -> set(s, l.firstOrNull { it.slot == s }?.id) }
+            prefs.edit().putBoolean("tucked", prefs.getBoolean("ovTucked", false)).putString("occasion", o.name).putString("key", "ov|$date").apply()
+            upperManual = false; coatManual = false
+        }
+        return true
+    }
+
+    // ---------- Lo que te has puesto estos días, para no repetir ----------
+    private fun log(date: LocalDate, l: Look) {
+        val days = (prefs.getString("worn", "") ?: "").split("\n").filter { it.contains(":") && !it.startsWith("$date:") }.takeLast(9)
+        prefs.edit().putString("worn", (days + "$date:${l.all.joinToString(",") { it.id }}").joinToString("\n")).apply()
+    }
+    fun worn(date: LocalDate): Map<String, Int> {
+        val m = HashMap<String, Int>()
+        (prefs.getString("worn", "") ?: "").split("\n").forEach { line ->
+            val d = runCatching { LocalDate.parse(line.substringBefore(":")) }.getOrNull() ?: return@forEach
+            val ago = (date.toEpochDay() - d.toEpochDay()).toInt()
+            if (ago in 1..7) line.substringAfter(":").split(",").forEach { id -> m[id] = minOf(m[id] ?: 99, ago) }
+        }
+        return m
+    }
+
+    // Elige el conjunto del plan una sola vez; después solo lo rehace si cambia el plan o si el pronóstico empeora (más frío o lluvia)
+    fun ensure(data: AppData, ctx: DayContext, plan: WearPlan, another: Boolean = false) {
+        val today = LocalDate.now()
+        prefs.edit().putFloat("feelMin", ctx.minFeel.toFloat()).putFloat("feelMax", ctx.maxFeel.toFloat()).putInt("rainMax", ctx.maxRain).apply()
+        if (!another && applyOverride(data, today)) return
+        val key = plan.key + "|" + plan.occasion.name + "|v6"
+        val lay = Recommender.layers(plan.occasion, ctx, data.clothing)
+        val cold = (lay.upper?.let { it.ordinal + 1 } ?: 0) + (lay.coat?.let { 4 * (it.ordinal + 1) } ?: 0)
+        val rain = ctx.maxRain >= data.clothing.rainAbove
+        val same = prefs.getString("key", "") == key
+        if (!another && same && cold <= prefs.getInt("cold", 0) && (!rain || prefs.getBoolean("rain", false))) return
+        if (!another && same && (upperManual || coatManual)) return
+        var turn = if (same || another) prefs.getInt("turn", 0) else 0
+        if (another) turn++
+        val shown = if (another) Slot.values().mapNotNull { get(it) }.associateWith { 1 } else emptyMap()
+        val keep = if (same && !another) listOfNotNull(get(Slot.BASE), get(Slot.LEGS), get(Slot.SHOES)).toSet() else emptySet()
+        val l = Recommender.pick(data, plan.occasion, ctx, today, today.toEpochDay().toInt() + turn * 977, worn(today), shown, keep = keep) ?: return
+        wear(l)
+        if (plan.mode == WearMode.OUT) log(today, l)
+        prefs.edit().putString("key", key).putInt("cold", cold).putBoolean("rain", rain).putInt("turn", turn).apply()
+    }
+
+    // El tiempo con el que se eligió (para los toques del widget, que no consultan el pronóstico)
+    fun lastContext(kind: PlaceKind) = DayContext(kind, prefs.getFloat("feelMin", 12f).toDouble(), prefs.getFloat("feelMax", 18f).toDouble(), prefs.getInt("rainMax", 0), null, 0.0)
+}
+
+// Lo que toca llevar ahora: lo calculan igual el widget y la pantalla de hoy
+class TodayLook(val plan: WearPlan, val occasion: Occasion, val ctx: DayContext?, val outfit: Map<Slot, Garment?>, val tucked: Boolean, val manual: Boolean) {
+    fun look() = Look(occasion, outfit[Slot.BASE], outfit[Slot.UPPER], outfit[Slot.COAT], outfit[Slot.LEGS], outfit[Slot.SHOES], tucked)
+}
+
+suspend fun todayLook(context: Context, data: AppData, now: LocalDateTime, another: Boolean = false): TodayLook {
+    val wear = WearState(context)
+    val plan = wearPlan(data, now)
+    val ctx = if (plan.mode == WearMode.NIGHT) null else kotlinx.coroutines.withTimeoutOrNull(12_000) { planContext(data, plan) }
+    if (another) wear.clearOverride()
+    if (ctx != null) wear.ensure(data, ctx, plan, another)
+    val manual = wear.hasOverride(now.toLocalDate())
+    val occ = if (manual) wear.occasion ?: plan.occasion else plan.occasion
+    return TodayLook(plan, occ, ctx, wear.outfit(data), wear.tucked, manual)
 }

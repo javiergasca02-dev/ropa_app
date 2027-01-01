@@ -42,7 +42,7 @@ class AppStorage(context: Context) {
                 .put("from", b.fromHour).put("to", b.toHour).put("placeId", b.placeId)
                 .put("preferred", b.preferredId).put("backup", b.backupId)
                 .put("outRoute", b.outRouteId ?: "").put("backRoute", b.backRouteId ?: "")
-                .put("kind", b.kind.name).put("fromMin", b.fromMinute)
+                .put("kind", b.kind.name).put("fromMin", b.fromMinute).put("occasion", b.occasion?.name ?: "")
         }))
         put("wakeUps", JSONArray(d.wakeUps.map { w ->
             JSONObject().put("days", daysToJson(w.days))
@@ -99,6 +99,7 @@ class AppStorage(context: Context) {
                 .put("photo", g.photo ?: "").put("formality", g.formality.name)
                 .put("color2", g.color2 ?: JSONObject.NULL).put("waterproof", g.waterproof).put("reviewed", g.reviewed)
                 .put("uses", JSONArray(g.uses.map { it.name })).put("summer", g.summer).put("photo2", g.photo2 ?: "").put("note", g.note)
+                .put("under", g.under?.name ?: "").put("warm", g.warm).put("hood", g.hood).put("level", g.level).put("edited", g.edited)
         }))
     }
 
@@ -116,7 +117,8 @@ class AppStorage(context: Context) {
                 it.optString("outRoute", "").ifEmpty { null },
                 it.optString("backRoute", "").ifEmpty { null },
                 runCatching { PlaceKind.valueOf(it.optString("kind", "CASUAL")) }.getOrDefault(PlaceKind.CASUAL),
-                it.optInt("fromMin", 0)
+                it.optInt("fromMin", 0),
+                runCatching { Occasion.valueOf(it.optString("occasion")) }.getOrNull()
             )
         },
         wakeUps = j.getJSONArray("wakeUps").mapObjects {
@@ -213,7 +215,9 @@ class AppStorage(context: Context) {
                     if (it.isNull("color2") || !it.has("color2")) null else it.getInt("color2"),
                     it.optBoolean("waterproof", false), it.optBoolean("reviewed", true),
                     usesFrom(it.optJSONArray("uses")), it.optBoolean("summer", false),
-                    it.optString("photo2", "").ifEmpty { null }, it.optString("note", "")
+                    it.optString("photo2", "").ifEmpty { null }, it.optString("note", ""),
+                    runCatching { GarmentKind.valueOf(it.optString("under")) }.getOrNull(), it.optBoolean("warm", false),
+                    it.optBoolean("hood", false), it.optInt("level", -1), it.optBoolean("edited", false)
                 )
             }.getOrNull()
         } ?: emptyList()).filterNotNull()

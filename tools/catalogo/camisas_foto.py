@@ -4,6 +4,7 @@ import sys, numpy as np, cv2
 from scipy.interpolate import RBFInterpolator, LinearNDInterpolator
 from camisas_puntos import P
 K = 1.6; N = int(1000*K)
+ULTIMA = {}
 def remuestrea(pts, n):
     p = np.array(pts, float); d = np.r_[0, np.cumsum(np.hypot(*np.diff(p, axis=0).T))]; d /= d[-1]
     if len(p) > 2:
@@ -269,6 +270,7 @@ def camisa(im, q, doblada=False, _cache={}):
     trazo(z,sis-[3.6,0],.16 if not osc else -.25,1,0,True); z = z*z[:,::-1]; c = np.clip(c*z[...,None],0,255)
     des = np.float32([[1,0,0],[0,1,28*K]]); mv = lambda t: cv2.warpAffine(t, des, (N,N)); c,mc,s,ms = map(mv,(c,mc,s,ms)); s2, ms2 = s[:,::-1], ms[:,::-1]
     tot = np.clip(np.maximum(mc,np.maximum(ms,ms2)),0,1)
+    ULTIMA['mascara'] = tot.copy()      # silueta, para montar conjuntos
     bg = np.full((N,N,3),255,np.float32); sh = cv2.GaussianBlur(np.roll(tot,int(7*K),0),(0,0),9*K); bg -= (sh*34)[...,None]
     for l, m in ((s,ms),(s2,ms2)): bg = bg*(1-m[...,None])+l*m[...,None]
     somb = cv2.GaussianBlur(mc,(0,0),2.2*K)*np.maximum(ms,ms2); bg *= (1-.26*kk*somb)[...,None]

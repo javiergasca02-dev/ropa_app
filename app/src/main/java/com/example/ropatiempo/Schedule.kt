@@ -84,7 +84,7 @@ fun ScheduleScreen(data: AppData, onChange: (AppData) -> Unit, modifier: Modifie
                     "${daysLabel(b.days)}  ·  ${fmtTime(b.fromHour * 60 + b.fromMinute)} – ${fmtTime(b.toHour * 60)}",
                     style = MaterialTheme.typography.titleMedium
                 )
-                Text("${placeName(b.placeId)}  ·  ${b.kind.emoji} ${b.kind.label}")
+                Text("${placeName(b.placeId)}  ·  ${(b.occasion ?: defaultOccasion(b.kind)).let { "${it.emoji} ${it.label}" }}")
                 Row {
                     TextButton(onClick = { editingBlock = b }) { Text("Editar") }
                     TextButton(onClick = {
@@ -200,7 +200,7 @@ fun BlockDialog(
     var to by remember { mutableStateOf(initial?.toHour ?: 16) }
     val from = fromMin / 60
     var placeId by remember { mutableStateOf(initial?.placeId ?: places.first().id) }
-    var kind by remember { mutableStateOf(initial?.kind ?: PlaceKind.CASUAL) }
+    var occasion by remember { mutableStateOf(initial?.let { it.occasion ?: defaultOccasion(it.kind) } ?: Occasion.PASEO) }
     val valid = days.isNotEmpty() && fromMin < to * 60
 
     AlertDialog(
@@ -228,15 +228,15 @@ fun BlockDialog(
                         )
                     }
                 }
-                Text("Tipo de sitio (decide qué ropa se recomienda)")
+                Text(tr("Qué vas a hacer (decide la ropa)", "What you will be doing (decides the clothes)", "Was du machst (bestimmt die Kleidung)"))
                 Row(
                     Modifier.horizontalScroll(rememberScrollState()),
                     horizontalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
-                    PlaceKind.values().forEach { k ->
+                    Occasion.values().filter { it != Occasion.NAVIDAD && it != Occasion.CASA }.forEach { k ->
                         FilterChip(
-                            selected = k == kind,
-                            onClick = { kind = k },
+                            selected = k == occasion,
+                            onClick = { occasion = k },
                             label = { Text("${k.emoji} ${k.label}") }
                         )
                     }
@@ -255,7 +255,7 @@ fun BlockDialog(
                     ScheduleBlock(
                         initial?.id ?: UUID.randomUUID().toString(),
                         days, fromMin / 60, to, placeId, null, null,
-                        initial?.outRouteId, initial?.backRouteId, kind, fromMin % 60
+                        initial?.outRouteId, initial?.backRouteId, occasion.kind, fromMin % 60, occasion
                     )
                 )
             }) { Text("Guardar") }

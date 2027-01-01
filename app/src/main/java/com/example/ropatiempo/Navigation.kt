@@ -25,6 +25,7 @@ import androidx.compose.ui.unit.dp
 
 enum class Screen {
     MAIN,
+    GENERATE,
     MANAGE,
     PLACE_DETAIL,
     ADD_DESTINATION,
@@ -45,6 +46,7 @@ enum class Screen {
 
 fun Screen.title(): String = when (this) {
     Screen.MAIN -> ""
+    Screen.GENERATE -> tr("¿Qué vas a hacer?","What are you up to?","Was hast du vor?")
     Screen.MANAGE -> tr("Destinos","Destinations","Reiseziele")
     Screen.PLACE_DETAIL -> ""
     Screen.ADD_DESTINATION -> tr("Añadir destino","Add destination","Ziel hinzufügen")
@@ -65,7 +67,7 @@ fun Screen.title(): String = when (this) {
 // A qué pantalla se vuelve con "atrás" (null en la principal)
 fun Screen.parent(): Screen? = when (this) {
     Screen.MAIN -> null
-    Screen.MANAGE, Screen.CONFIG, Screen.TRIP, Screen.GUIDE -> Screen.MAIN
+    Screen.MANAGE, Screen.CONFIG, Screen.TRIP, Screen.GUIDE, Screen.GENERATE -> Screen.MAIN
     Screen.PLACE_DETAIL, Screen.ADD_DESTINATION -> Screen.MANAGE
     else -> Screen.CONFIG
 }
@@ -91,7 +93,7 @@ fun ScreenHeader(
 
 // Cabecera de la pantalla principal, con el menú desplegable arriba a la derecha
 @Composable
-fun MainHeader(onManage: () -> Unit, onConfig: () -> Unit, onTrip: () -> Unit = {}, onGuide: () -> Unit = {}) {
+fun MainHeader(onManage: () -> Unit, onConfig: () -> Unit, onTrip: () -> Unit = {}, onGuide: () -> Unit = {}, onGenerate: () -> Unit = {}) {
     var open by remember { mutableStateOf(false) }
     Row(
         Modifier.fillMaxWidth().padding(start = 20.dp, end = 12.dp, top = 8.dp, bottom = 4.dp),
@@ -101,6 +103,7 @@ fun MainHeader(onManage: () -> Unit, onConfig: () -> Unit, onTrip: () -> Unit = 
         Box {
             FilledTonalIconButton(onClick = { open = true }) { Text("☰", style = MaterialTheme.typography.titleMedium) }
             DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+                DropdownMenuItem(text = { Text("✨ " + tr("Generar conjunto","Generate outfit","Outfit generieren")) }, onClick = { open = false; onGenerate() })
                 DropdownMenuItem(text = { Text("🚗 " + tr("Próximo trayecto","Next trip","Nächste Fahrt")) }, onClick = { open = false; onTrip() })
                 DropdownMenuItem(text = { Text("📍 " + tr("Destinos","Destinations","Reiseziele")) }, onClick = { open = false; onManage() })
                 DropdownMenuItem(text = { Text("❓ " + tr("Guía rápida","Quick guide","Kurzanleitung")) }, onClick = { open = false; onGuide() })

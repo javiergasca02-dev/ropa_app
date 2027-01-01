@@ -3,6 +3,7 @@ package com.example.ropatiempo
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import androidx.glance.appwidget.updateAll
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -32,5 +33,21 @@ class AlarmReceiver : BroadcastReceiver() {
 class BootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         WakeScheduler.reconcile(context)
+        // Al actualizar la app entra la ropa nueva del catálogo y el widget se rehace sin tener que abrirla
+        val pending = goAsync()
+        CoroutineScope(Dispatchers.Default).launch {
+            try {
+                withTimeoutOrNull(50_000) {
+                    runCatching {
+                        val storage = AppStorage(context)
+                        storage.save(Photos.importCatalog(context, storage.load()))
+                        WidgetFlags.forceRefresh = true
+                        WearWidget().updateAll(context)
+                    }
+                }
+            } finally {
+                pending.finish()
+            }
+        }
     }
 }

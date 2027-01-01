@@ -16,7 +16,8 @@ data class ScheduleBlock(
     val outRouteId: String? = null,    // ruta de ida
     val backRouteId: String? = null,   // ruta de vuelta
     val kind: PlaceKind = PlaceKind.CASUAL,  // tipo de sitio: condiciona la ropa recomendada
-    val fromMinute: Int = 0                  // minutos de la hora de llegada (8:30 → fromHour 8, fromMinute 30)
+    val fromMinute: Int = 0,                 // minutos de la hora de llegada (8:30 → fromHour 8, fromMinute 30)
+    val occasion: Occasion? = null           // qué vas a hacer; si falta, se deduce del tipo de sitio
 )
 
 // Tipo de sitio al que vas (decide qué ropa es adecuada)

@@ -34,8 +34,15 @@ dockersaz=dict(id='pantalon-dockers-azul',sup=[(888,120),(1000,152),(1090,128),(
  lab=(22,1.5,-11),tipo='recto',ancho=2,bragueta=1,boton='#1b2233'),
 hmgris=dict(id='pantalon-hm-gris',sup=[(850,262),(930,267),(1040,257),(1130,232),(1190,196)],inf=[(850,315),(940,318),(1060,310),(1130,290),(1215,262)],ext=[(1215,262),(1250,380),(1288,560),(1318,700),(1367,900),(1407,1050),(1437,1180),(1472,1350),(1497,1500),(1527,1680),(1572,1900),(1607,2060),(1635,2195)],cen=[(847,315),(848,480),(856,600),(850,680),(832,745)],int=[(832,745),(868,900),(903,1030),(953,1180),(1003,1330),(1043,1480),(1088,1650),(1133,1830),(1183,2010),(1223,2195)],
  lab=(47,0,-4),tipo='recto',ancho=0,bragueta=1,boton='#25272c',liso=[(560,415,672,680,.25)],reloj=1,lim=.16),
+puma=dict(id='pantalon-puma-marino',sup=[(770,348),(833,330),(1000,292),(1138,246)],inf=[(770,413),(900,392),(1067,333),(1150,287)],ext=[(1150,287),(1208,433),(1250,600),(1308,800),(1353,1000),(1392,1233),(1447,1467),(1508,1717),(1577,2020)],cen=[(770,417),(767,600),(762,800),(758,933)],int=[(758,933),(867,1050),(942,1217),(1017,1433),(1092,1633),(1167,1833),(1237,2097)],
+ lab=(18,-1,-7),tipo='recto',ancho=8,logo=(1085,640,1230,765),lbox=(600,695,215,305),goma=1,mi=.06),
+hackettp=dict(id='pantalon-hackett-marino',sup=[(842,320),(900,306),(1000,284),(1183,258)],inf=[(843,368),(900,358),(1005,350),(1202,312)],ext=[(1202,312),(1240,520),(1272,780),(1298,950),(1330,1250),(1364,1500),(1394,1750),(1413,1900),(1423,2092)],cen=[(845,368),(846,560),(847,700),(852,850),(872,945)],int=[(872,945),(907,1050),(947,1250),(982,1450),(1013,1650),(1048,1850),(1088,2126)],
+ lab=(20,2,-10),tipo='recto',ancho=-6,bragueta=1,raya=1,mi=.07,bols=205,liso=[(588,125,705,275,.3)]),
+spcargo=dict(id='pantalon-springfield-cargo-gris',sup=[(828,288),(1010,265),(1100,240),(1178,210)],inf=[(825,350),(1010,345),(1100,325),(1196,285)],ext=[(1196,285),(1240,430),(1285,610),(1315,700),(1330,800),(1345,950),(1353,1100),(1365,1250),(1390,1500),(1415,1700),(1445,1950),(1468,2130)],cen=[(825,350),(815,480),(800,590),(785,690)],int=[(785,690),(830,830),(870,930),(915,1090),(965,1250),(1000,1420),(1025,1600),(1065,1800),(1095,1980),(1110,2140)],
+ mi=.07,lab=(32,0,-3),tipo='recto',ancho=0,bragueta=1,boton='#23252a',lim=.2,bols=200,liso=[(560,190,720,475,.25)],bolsillo=(603,703,280,322,468)),
 )
 
+ULTIMA = {}
 def malla(src_a, src_b, dst_a, dst_b, nu, nv, m=.0, m0=None):
     a, b, c, d = curva(src_a,nu), curva(src_b,nu), curva(dst_a,nu), curva(dst_b,nu); v = np.linspace(0,1,nv)[None,:,None]; m0 = m if m0 is None else m0; vs = m0+(1-m-m0)*v
     return a[:,None]*(1-vs)+b[:,None]*vs, c[:,None]*(1-v)+d[:,None]*v
@@ -70,6 +77,7 @@ def prenda(im, q):
     if 'logo' in q:       # el bordado solo va en una pierna: en la otra se tapa con tela de al lado
         x0,y0,x1,y1 = q['logo']; s2 = src.copy(); h = y1-y0; a = np.zeros(src.shape[:2],np.float32); a[y0:y1,x0:x1] = 1; a = cv2.GaussianBlur(a,(0,0),7)[...,None]
         s2 = (src*(1-a)+np.roll(src,-(h+30),0)*a).astype(np.uint8); izq,_ = monta(s2)
+    LB = q.get('lbox',(600,690,185,270))
     def luz(o, logo=False, lado=0):
         lab = cv2.cvtColor(np.clip(o,0,255).astype(np.float32)/255, cv2.COLOR_BGR2LAB); w = mk.copy(); col = q['lab']
         g = lambda c, s: cv2.GaussianBlur(c*w,(0,0),s*K)/(cv2.GaussianBlur(w,(0,0),s*K)+1e-4)
@@ -87,7 +95,7 @@ def prenda(im, q):
         for sx_,sy_,am in ((7,60,1.5),(18,95,2.2),(30,45,1.3)):
             r_ = cv2.resize(rng.standard_normal((N//4,N//4)).astype(np.float32),(N,N)); r_ = cv2.GaussianBlur(r_,(0,0),sigmaX=sx_*K,sigmaY=sy_*K); cae += am*r_/r_.std()
         out = col[0]+14*esc*np.tanh(d*1.0/(14*esc))*ate+5*esc*np.tanh(pb*.22/(5*esc))*ate+cae*esc*.8; res = lab.copy(); blanco = np.zeros_like(L); d = d0
-        if 'logo' in q and logo: blanco = np.clip((d-22)/10,0,1); blanco = cv2.GaussianBlur(blanco,(0,0),.7)*((xs>600)&(xs<690)&(ys>185)&(ys<270))
+        if 'logo' in q and logo: blanco = np.clip((d-22)/10,0,1); blanco = cv2.GaussianBlur(blanco,(0,0),.7)*((xs>LB[0])&(xs<LB[1])&(ys>LB[2])&(ys<LB[3]))
         res[...,0] = np.clip(np.where(out>92,92+5*np.tanh((out-92)/5),out),2,97)*(1-blanco)+blanco*92
         for c in (1,2): z = lab[...,c]; res[...,c] = ((z-g(z,5))*.08+col[c])*(1-blanco)
         return np.clip(cv2.cvtColor(res,cv2.COLOR_LAB2BGR)*255,0,255)
@@ -107,6 +115,15 @@ def prenda(im, q):
         t_ = z.copy(); e = s_*6
         for p,f_,an_,bl_ in (([(508,yc-6),(560,yc-22-e),(625,yc-20-e)],.085,5,5),([(510,yc+14),(560,yc+22+e),(612,yc+52+e)],.075,5,5),([(512,yc+44),(548,yc+74),(590,yc+128+2*e)],.055,6,6),([(535,598+2*e),(585,612+e),(640,604-e)],.05,7,7),([(550,655-e),(600,640+e),(660,662)],.04,8,7)): trazo(t_,p,f_*kk*.9,an_,bl_); trazo(t_,[(a_+1,b_+9) for a_,b_ in p],-f_*.35,an_,bl_)
         zz.append(t_)
+    if 'bolsillo' in q:    # bolsillo cargo: cartera con botón, fuelle central y pespuntes
+        a0,a1,b0,bf,b1 = q['bolsillo']
+        for t_ in zz:
+            trazo(t_,[(a0+4,bf),(a0+5,b1),(a1-6,b1+2)],.34,1.2,.5); trazo(t_,[(a0+1,bf+3),(a0+1,b1+4),(a1-6,b1+6)],.16,5,3); trazo(t_,[(a0+8,bf+2),(a0+9,b1-4),(a1-6,b1-2)],.14,1,0,True)
+            trazo(t_,[((a0+a1)/2+2,bf+2),((a0+a1)/2+3,b1)],.30,1.3,.5); trazo(t_,[((a0+a1)/2-2,bf+2),((a0+a1)/2-1,b1)],-.12,2.5,1.5)
+            trazo(t_,[(a0,b0),(a1,b0-4)],.34,1.2,.5); trazo(t_,[(a0,b0),(a0+2,bf),(a1,bf-2)],.42,1.4,.5); trazo(t_,[(a0-1,bf+4),(a1,bf+2)],.26,6,3); trazo(t_,[(a0+4,b0+2),(a0+5,bf-4),(a1,bf-6)],.14,1,0,True); trazo(t_,[(a0+17,bf-14),(a0+18,bf-14)],.35,8,.8)
+    if q.get('raya'):      # raya planchada del pantalón de traje
+        for t_ in zz:
+            l_ = curva([(590,yb+62),(596,yc+20),(606,560),(614,yh-3)],80); trazo(t_,l_,.30,1.1,.6); trazo(t_,l_+[3,0],-.20,2.4,1.6); trazo(t_,l_-[5,0],.10,6,4)
     R = R*(vol*zz[0])[...,None]; Lz = Lz*(vol*zz[1])[...,None]
     m2 = mk[:,::-1]; tot = np.maximum(mk,m2); o = np.zeros((N,N,3),np.float32); o[mk>0] = R[mk>0]; c = int(500*K); o[:,:c] = np.where(m2[:,:c,None]>0, Lz[:,::-1][:,:c], o[:,:c])
     if q.get('bragueta'):
@@ -127,6 +144,7 @@ def prenda(im, q):
         o = o*sh[...,None]; br = cv2.GaussianBlur(cor,(0,0),1.3*K)[...,None]; o = o*(1-cor[...,None])+cc*(.62+.42*br)*cor[...,None]
     for (xa) in (500,): cv2.ellipse(tot,(c,int(50*K)),(1,1),0,0,360,0,-1)
     a = cv2.GaussianBlur(cv2.erode(tot,np.ones((3,3),np.uint8)),(0,0),.9); ex = cv2.dilate(o,np.ones((5,5),np.uint8)); o[tot==0] = ex[tot==0]
+    ULTIMA['mascara'] = tot.copy()      # silueta, para montar conjuntos
     bg = np.full((N,N,3),255,np.float32); so = cv2.GaussianBlur(np.roll(tot,int(6*K),0),(0,0),8*K); bg -= (so*36)[...,None]
     bg = bg*(1-a[...,None])+o*a[...,None]; r = cv2.resize(np.clip(bg,0,255).astype('uint8'),(1000,1000),interpolation=cv2.INTER_AREA)
     return cv2.addWeighted(r,1.25,cv2.GaussianBlur(r,(0,0),1.2),-.25,0)

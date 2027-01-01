@@ -39,6 +39,7 @@ import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import androidx.compose.ui.graphics.Color
+import androidx.glance.appwidget.updateAll
 
 // Fila de un destino: emoticono del tiempo actual, nombre, y a la derecha máxima/mínima y lluvia
 @Composable
@@ -230,17 +231,17 @@ fun TodayScreen(
         }.toMap()
     }
 
-    val outfitNow = remember(data) {
-        val o = WearState(appContext).outfit(data)
-        listOf(Slot.BASE, Slot.UPPER, Slot.COAT, Slot.LEGS, Slot.SHOES).mapNotNull { o[it] }
-    }
+    // El conjunto de hoy: el mismo que enseña el widget
+    val scope = rememberCoroutineScope()
+    var today by remember { mutableStateOf<TodayLook?>(null) }
+    LaunchedEffect(data) { today = runCatching { todayLook(appContext, data, LocalDateTime.now()) }.getOrNull() }
 
     val listState = androidx.compose.foundation.lazy.rememberLazyListState()
     // Desde el widget: bajar hasta las incidencias (la última tarjeta)
     LaunchedEffect(focusIncidents, groups.size) {
         if (focusIncidents > 0) {
             kotlinx.coroutines.delay(300)
-            listState.animateScrollToItem((if (commuteLine != null) 1 else 0) + (if (outfitNow.isNotEmpty()) 1 else 0) + 2 + groups.size)
+            listState.animateScrollToItem((if (commuteLine != null) 1 else 0) + 3 + groups.size)
         }
     }
 
@@ -259,14 +260,26 @@ fun TodayScreen(
                 }
             }
         }
-        // Lo que llevas ahora, con las fotos de tus prendas
-        if (outfitNow.isNotEmpty()) item {
-            SectionCard(title = "👕 " + tr("Tu conjunto ahora", "Your outfit now", "Dein Outfit jetzt")) {
-                androidx.compose.foundation.layout.Row(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
-                    outfitNow.forEach { g -> GarmentIcon(g, 64.dp) }
+        // Lo que toca llevar, montado con tus prendas, y el acceso al generador
+        item {
+            val t = today
+            val look = t?.look()
+            if (t == null || t.plan.mode == WearMode.NIGHT || look == null || look.all.isEmpty()) SectionCard(title = "✨ " + tr("¿Qué vas a hacer?", "What are you up to?", "Was hast du vor?")) {
+                Text(tr("Dime el plan y te monto un conjunto con tu ropa y el tiempo que va a hacer.", "Tell me the plan and I'll put together an outfit from your clothes and the forecast.", "Sag mir, was du vorhast, und ich stelle ein Outfit zusammen."), style = MaterialTheme.typography.bodyMedium)
+                Button(onClick = { onOpen(Screen.GENERATE) }, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) { Text(tr("Generar conjunto", "Generate outfit", "Outfit generieren")) }
+            } else SectionCard(title = "${t.occasion.emoji} ${t.occasion.label}", subtitle = if (t.manual) tr("Cambio de planes: elegido por ti", "Change of plans: chosen by you", "Planänderung: von dir gewählt") else tr("Lo que toca llevar hoy", "What to wear today", "Was du heute tragen solltest")) {
+                OutfitPicture(look)
+                Text(look.all.joinToString(" · ") { it.title() }, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 8.dp))
+                t.ctx?.let { c -> Recommender.why(look, c, data.clothing).forEach { Text(it, style = MaterialTheme.typography.bodySmall) } }
+                Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedButton(modifier = Modifier.weight(1f), onClick = {
+                        scope.launch {
+                            today = runCatching { todayLook(appContext, data, LocalDateTime.now(), another = true) }.getOrNull() ?: today
+                            runCatching { WearWidget().updateAll(appContext) }
+                        }
+                    }) { Text("🔄 " + tr("Otro", "Another", "Anderes")) }
+                    Button(modifier = Modifier.weight(1f), onClick = { onOpen(Screen.GENERATE) }) { Text("✨ " + tr("Cambio de planes", "Change of plans", "Planänderung"), maxLines = 1) }
                 }
-                Text(outfitNow.joinToString(" · ") { it.title() }, style = MaterialTheme.typography.bodySmall)
-                outfitNow.filter { it.note.isNotBlank() }.forEach { Text(T(it.note), style = MaterialTheme.typography.bodySmall) }
             }
         }
         // 1. Resumen de hoy (y trayectos con lluvia)

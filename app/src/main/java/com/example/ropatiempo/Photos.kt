@@ -31,6 +31,18 @@ object Photos {
     private val cache = HashMap<String, Bitmap?>()
 
     // Miniatura o imagen completa de una prenda (null si no tiene foto)
+    // Parejas aprobadas del catálogo, para el recomendador
+    fun loadPairs(context: Context) {
+        if (Recommender.pairs.isNotEmpty()) return
+        runCatching {
+            val a = org.json.JSONObject(context.assets.open("catalog/catalog.json").bufferedReader().use { it.readText() }).optJSONArray("pairs") ?: return
+            Recommender.pairs = (0 until a.length()).map { i ->
+                val o = a.getJSONObject(i); val oc = o.getJSONArray("oc")
+                GoodPair(o.getString("a"), o.getString("b"), (0 until oc.length()).mapNotNull { k -> runCatching { Occasion.valueOf(oc.getString(k)) }.getOrNull() }.toSet())
+            }
+        }
+    }
+
     fun load(context: Context, name: String?, maxSide: Int = 256): Bitmap? {
         if (name == null) return null
         return cache.getOrPut("$name@$maxSide") {
@@ -189,13 +201,25 @@ object Photos {
                     o.optString("color2").takeIf { it.isNotEmpty() }?.let { Color.parseColor(it) },
                     o.optBoolean("waterproof", false), true,
                     usesFrom(o.optJSONArray("uses")), o.optBoolean("summer", false),
-                    o.optString("photo2").ifEmpty { null }, o.optString("note", ""))
+                    o.optString("photo2").ifEmpty { null }, o.optString("note", ""),
+                    runCatching { GarmentKind.valueOf(o.optString("under")) }.getOrNull(), o.optBoolean("warm", false),
+                    o.optBoolean("hood", false), o.optInt("level", -1))
             }.getOrNull()
         }
         val byId = items.associateBy { it.id }
         val have = data.wardrobe.map { it.id }.toSet()
+        // Ocasiones que tenía cada prenda en la versión anterior: si las tuyas son otras es que las cambiaste, y se respetan
+        val before = (0 until arr.length()).associate { i ->
+            val o = arr.getJSONObject(i); ("cat-" + o.optString("id")) to usesFrom(o.optJSONArray("prevUses") ?: o.optJSONArray("uses"))
+        }
+        fun merge(mine: Garment): Garment {
+            val n = byId[mine.id] ?: return mine
+            return n.copy(name = mine.name.ifBlank { n.name }, kind = mine.kind, thickness = mine.thickness, color = mine.color, color2 = mine.color2, formality = mine.formality,
+                waterproof = mine.waterproof, summer = mine.summer, edited = mine.edited, uses = if (!mine.edited && mine.uses == before[mine.id]) n.uses else mine.uses)
+        }
+        WearState(context).resetKey()
         prefs.edit().putInt("version", version).putStringSet("seen", seen + byId.keys).apply()
         cache.clear()
-        return data.copy(wardrobe = data.wardrobe.map { byId[it.id] ?: it } + items.filter { it.id !in have && it.id !in seen })
+        return data.copy(wardrobe = data.wardrobe.map { merge(it) } + items.filter { it.id !in have && it.id !in seen })
     }
 }

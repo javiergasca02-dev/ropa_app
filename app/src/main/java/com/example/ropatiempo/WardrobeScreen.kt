@@ -172,6 +172,10 @@ fun WardrobeScreen(data: AppData, update: (AppData) -> Unit, modifier: Modifier 
                 "con la recomendación del día, la lluvia y las incidencias de tus trayectos.",
             style = MaterialTheme.typography.bodySmall
         )
+        var photos by remember { mutableStateOf(WidgetStyle.photos(context)) }
+        SwitchRow(tr("Ver mi ropa real en el widget", "Show my real clothes on the widget", "Meine echte Kleidung im Widget zeigen"), photos, tr("Si lo apagas, vuelve el muñeco dibujado", "Turn it off to bring back the cartoon figure", "Ausschalten, um die gezeichnete Figur zurückzuholen")) {
+            photos = it; WidgetStyle.setPhotos(context, it); refreshWidget()
+        }
         Button(onClick = {
             val mgr = context.getSystemService(AppWidgetManager::class.java)
             if (mgr.isRequestPinAppWidgetSupported) {
@@ -267,10 +271,10 @@ fun WardrobeScreen(data: AppData, update: (AppData) -> Unit, modifier: Modifier 
                         if (it.id == g.id) it.copy(name = name.trim(), kind = kind, thickness = th, uses = uses, summer = summer,
                             formality = when {
                                 uses.any { u -> u == Use.TRABAJO || u == Use.CATERING || u == Use.EVENTO } -> Formality.TRABAJO
-                                Use.MONTE in uses -> Formality.DEPORTE
+                                uses.any { u -> u == Use.MONTE || u == Use.GIMNASIO || u == Use.CORRER || u == Use.RUGBY } && Use.DIARIO !in uses -> Formality.DEPORTE
                                 else -> Formality.CASUAL
                             },
-                            waterproof = rain, color = color, color2 = color2, reviewed = true) else it
+                            waterproof = rain, color = color, color2 = color2, reviewed = true, edited = true) else it
                     }))
                     refreshWidget(); editing = null
                 }) { Text("Guardar") }

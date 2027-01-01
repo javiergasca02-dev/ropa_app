@@ -1,468 +1,1578 @@
 {
- "version": 2,
- "items": [
-  {
-   "id": "camisa-cloking-azul",
-   "kind": "CAMISA",
-   "color": "#ABBECF",
-   "name": "Camisa Cloking azul",
-   "formality": "TRABAJO",
-   "photo": "camisa-cloking-azul.webp",
-   "uses": [
-    "DIARIO",
-    "TRABAJO"
-   ],
-   "photo2": "camisa-cloking-azul-doblada.webp"
-  },
-  {
-   "id": "camisa-cloking-salvia",
-   "kind": "CAMISA",
-   "color": "#8E9B9B",
-   "name": "Camisa Cloking salvia",
-   "formality": "TRABAJO",
-   "photo": "camisa-cloking-salvia.webp",
-   "uses": [
-    "DIARIO",
-    "TRABAJO"
-   ],
-   "photo2": "camisa-cloking-salvia-doblada.webp"
-  },
-  {
-   "id": "camisa-rl-rosa",
-   "kind": "CAMISA",
-   "color": "#E4C1C4",
-   "name": "Camisa Ralph Lauren rosa",
-   "formality": "TRABAJO",
-   "photo": "camisa-rl-rosa.webp",
-   "uses": [
-    "DIARIO",
-    "TRABAJO"
-   ],
-   "photo2": "camisa-rl-rosa-doblada.webp"
-  },
-  {
-   "id": "camisa-lapinta-rosa",
-   "kind": "CAMISA",
-   "color": "#E3C3D4",
-   "name": "Camisa La Pinta rosa",
-   "formality": "TRABAJO",
-   "photo": "camisa-lapinta-rosa.webp",
-   "uses": [
-    "DIARIO",
-    "TRABAJO"
-   ],
-   "summer": true,
-   "photo2": "camisa-lapinta-rosa-doblada.webp"
-  },
-  {
-   "id": "camisa-alvaromoreno-lino",
-   "kind": "CAMISA",
-   "color": "#BBC7DD",
-   "name": "Camisa Álvaro Moreno azul lino",
-   "formality": "TRABAJO",
-   "photo": "camisa-alvaromoreno-lino.webp",
-   "uses": [
-    "DIARIO",
-    "TRABAJO"
-   ],
-   "summer": true,
-   "photo2": "camisa-alvaromoreno-lino-doblada.webp"
-  },
-  {
-   "id": "camisa-primark-negra",
-   "kind": "CAMISA",
-   "color": "#242628",
-   "name": "Camisa Primark negra",
-   "formality": "TRABAJO",
-   "photo": "camisa-primark-negra.webp",
-   "uses": [
-    "CATERING"
-   ]
-  },
-  {
-   "id": "camisa-rayas-rosa",
-   "kind": "CAMISA",
-   "color": "#D9C0C7",
-   "name": "Camisa rayas rosas anchas",
-   "formality": "TRABAJO",
-   "photo": "camisa-rayas-rosa.webp",
-   "uses": [
-    "DIARIO",
-    "TRABAJO"
-   ],
-   "color2": "#F5F5F5",
-   "summer": true,
-   "photo2": "camisa-rayas-rosa-doblada.webp"
-  },
-  {
-   "id": "camisa-elganso-lino",
-   "kind": "CAMISA",
-   "color": "#C3CDDC",
-   "name": "Camisa El Ganso rayas azules",
-   "formality": "TRABAJO",
-   "photo": "camisa-elganso-lino.webp",
-   "uses": [
-    "DIARIO",
-    "TRABAJO"
-   ],
-   "color2": "#F5F5F5",
-   "summer": true,
-   "photo2": "camisa-elganso-lino-doblada.webp"
-  },
-  {
-   "id": "camisa-kiabi-negra",
-   "kind": "CAMISA",
-   "color": "#242628",
-   "name": "Camisa Kiabi negra",
-   "formality": "TRABAJO",
-   "photo": "camisa-kiabi-negra.webp",
-   "uses": [
-    "DIARIO",
-    "TRABAJO",
-    "EVENTO"
-   ],
-   "photo2": "camisa-kiabi-negra-doblada.webp"
-  },
-  {
-   "id": "camisa-primark-blanca",
-   "kind": "CAMISA",
-   "color": "#EDEEF0",
-   "name": "Camisa Primark blanca",
-   "formality": "TRABAJO",
-   "photo": "camisa-primark-blanca.webp",
-   "uses": [
-    "CATERING"
-   ]
-  },
-  {
-   "id": "camisa-bananarepublic-rayas",
-   "kind": "CAMISA",
-   "color": "#CEBEB4",
-   "name": "Camisa Banana Republic rayas",
-   "formality": "TRABAJO",
-   "photo": "camisa-bananarepublic-rayas.webp",
-   "uses": [
-    "DIARIO",
-    "TRABAJO"
-   ],
-   "color2": "#9C4A45",
-   "photo2": "camisa-bananarepublic-rayas-doblada.webp"
-  },
-  {
-   "id": "camisa-scalpers-blanca",
-   "kind": "CAMISA",
-   "color": "#EDEEF0",
-   "name": "Camisa Scalpers blanca",
-   "formality": "TRABAJO",
-   "photo": "camisa-scalpers-blanca.webp",
-   "uses": [
-    "DIARIO",
-    "TRABAJO"
-   ],
-   "photo2": "camisa-scalpers-blanca-doblada.webp"
-  },
-  {
-   "id": "camisa-koopey-cuadros",
-   "kind": "CAMISA",
-   "color": "#BEC5D9",
-   "name": "Camisa Koopey cuadros",
-   "formality": "TRABAJO",
-   "photo": "camisa-koopey-cuadros.webp",
-   "uses": [
-    "DIARIO",
-    "TRABAJO"
-   ],
-   "color2": "#F5F5F5",
-   "photo2": "camisa-koopey-cuadros-doblada.webp"
-  },
-  {
-   "id": "camisa-vanheusen-cuadros",
-   "kind": "CAMISA",
-   "color": "#9A9AA6",
-   "name": "Camisa Van Heusen cuadros",
-   "formality": "TRABAJO",
-   "photo": "camisa-vanheusen-cuadros.webp",
-   "uses": [
-    "DIARIO",
-    "TRABAJO"
-   ],
-   "color2": "#6B2A35",
-   "photo2": "camisa-vanheusen-cuadros-doblada.webp"
-  },
-  {
-   "id": "camisa-elganso-rosa",
-   "kind": "CAMISA",
-   "color": "#E3C4D0",
-   "name": "Camisa El Ganso rayas rosas",
-   "formality": "TRABAJO",
-   "photo": "camisa-elganso-rosa.webp",
-   "uses": [
-    "DIARIO",
-    "TRABAJO",
-    "EVENTO"
-   ],
-   "color2": "#F5F5F5",
-   "photo2": "camisa-elganso-rosa-doblada.webp"
-  },
-  {
-   "id": "camisa-cloking-menta",
-   "kind": "CAMISA",
-   "color": "#B7D5D0",
-   "name": "Camisa Cloking menta",
-   "formality": "TRABAJO",
-   "photo": "camisa-cloking-menta.webp",
-   "uses": [
-    "DIARIO",
-    "TRABAJO",
-    "EVENTO"
-   ],
-   "photo2": "camisa-cloking-menta-doblada.webp"
-  },
-  {
-   "id": "camisa-lafabrica-blanca",
-   "kind": "CAMISA",
-   "color": "#EDEEF0",
-   "name": "Camisa La Fábrica blanca (traje)",
-   "formality": "TRABAJO",
-   "photo": "camisa-lafabrica-blanca.webp",
-   "uses": [
-    "EVENTO"
-   ]
-  },
-  {
-   "id": "camisa-spagnolo-azul",
-   "kind": "CAMISA",
-   "color": "#BBCEE6",
-   "name": "Camisa Spagnolo azul",
-   "formality": "TRABAJO",
-   "photo": "camisa-spagnolo-azul.webp",
-   "uses": [
-    "DIARIO",
-    "TRABAJO",
-    "EVENTO"
-   ],
-   "photo2": "camisa-spagnolo-azul-doblada.webp"
-  },
-  {
-   "id": "camisa-jcrew-cuadros",
-   "kind": "CAMISA",
-   "color": "#90A2BD",
-   "name": "Camisa J.Crew cuadros",
-   "formality": "TRABAJO",
-   "photo": "camisa-jcrew-cuadros.webp",
-   "uses": [
-    "DIARIO",
-    "TRABAJO"
-   ],
-   "color2": "#2B3A5C",
-   "photo2": "camisa-jcrew-cuadros-doblada.webp"
-  },
-  {
-   "id": "camisa-cedarwood-vaquera",
-   "kind": "CAMISA",
-   "color": "#8EA3B7",
-   "name": "Camisa Cedar Wood vaquera",
-   "formality": "TRABAJO",
-   "photo": "camisa-cedarwood-vaquera.webp",
-   "uses": [
-    "DIARIO",
-    "TRABAJO"
-   ],
-   "photo2": "camisa-cedarwood-vaquera-doblada.webp"
-  },
-  {
-   "id": "camisa-alvaromoreno-gris",
-   "kind": "CAMISA",
-   "color": "#AFB4B5",
-   "name": "Camisa Álvaro Moreno gris",
-   "formality": "TRABAJO",
-   "photo": "camisa-alvaromoreno-gris.webp",
-   "uses": [
-    "DIARIO",
-    "TRABAJO"
-   ],
-   "photo2": "camisa-alvaromoreno-gris-doblada.webp"
-  },
-  {
-   "id": "camisa-canterbury-azul",
-   "kind": "CAMISA",
-   "color": "#AEBCD5",
-   "name": "Camisa Canterbury azul",
-   "formality": "TRABAJO",
-   "photo": "camisa-canterbury-azul.webp",
-   "uses": [
-    "DIARIO",
-    "TRABAJO"
-   ],
-   "photo2": "camisa-canterbury-azul-doblada.webp"
-  },
-  {
-   "id": "pantalon-slazenger-marino",
-   "kind": "CHANDAL",
-   "color": "#34384B",
-   "name": "Pantalón Slazenger marino",
-   "formality": "DEPORTE",
-   "photo": "pantalon-slazenger-marino.webp",
-   "uses": [
-    "MONTE"
-   ]
-  },
-  {
-   "id": "pantalon-zara-lino-blanco",
-   "kind": "PANTALON",
-   "color": "#E6E5E3",
-   "name": "Pantalón Zara lino blanco",
-   "formality": "CASUAL",
-   "photo": "pantalon-zara-lino-blanco.webp",
-   "uses": [
-    "PLAYA"
-   ],
-   "summer": true
-  },
-  {
-   "id": "pantalon-zara-cargo-piedra",
-   "kind": "PANTALON",
-   "color": "#A9A69B",
-   "name": "Pantalón Zara cargo piedra",
-   "formality": "CASUAL",
-   "photo": "pantalon-zara-cargo-piedra.webp",
-   "uses": [
-    "DIARIO",
-    "TRABAJO"
-   ],
-   "note": "🧦 Con goma en el tobillo: se ve el calcetín"
-  },
-  {
-   "id": "pantalon-jackjones-oliva",
-   "kind": "PANTALON",
-   "color": "#515046",
-   "name": "Pantalón Jack & Jones oliva",
-   "formality": "CASUAL",
-   "photo": "pantalon-jackjones-oliva.webp",
-   "uses": [
-    "DIARIO",
-    "TRABAJO"
-   ],
-   "note": "🧦 Con goma en el tobillo: se ve el calcetín"
-  },
-  {
-   "id": "pantalon-dockers-caqui",
-   "kind": "PANTALON",
-   "color": "#A8967F",
-   "name": "Pantalón Dockers caqui",
-   "formality": "TRABAJO",
-   "photo": "pantalon-dockers-caqui.webp",
-   "uses": [
-    "DIARIO",
-    "TRABAJO"
-   ]
-  },
-  {
-   "id": "pantalon-alvaromoreno-cargo",
-   "kind": "PANTALON",
-   "color": "#A59381",
-   "name": "Pantalón Álvaro Moreno cargo camel",
-   "formality": "TRABAJO",
-   "photo": "pantalon-alvaromoreno-cargo.webp",
-   "uses": [
-    "DIARIO",
-    "TRABAJO"
-   ]
-  },
-  {
-   "id": "pantalon-hm-arena",
-   "kind": "PANTALON",
-   "color": "#C9B9A7",
-   "name": "Pantalón H&M arena",
-   "formality": "TRABAJO",
-   "photo": "pantalon-hm-arena.webp",
-   "uses": [
-    "DIARIO",
-    "TRABAJO"
-   ]
-  },
-  {
-   "id": "pantalon-alvaromoreno-chino",
-   "kind": "PANTALON",
-   "color": "#9F9B8E",
-   "name": "Pantalón Álvaro Moreno chino verde",
-   "formality": "TRABAJO",
-   "photo": "pantalon-alvaromoreno-chino.webp",
-   "uses": [
-    "DIARIO",
-    "TRABAJO"
-   ]
-  },
-  {
-   "id": "pantalon-zara-pinza-marino",
-   "kind": "PANTALON",
-   "color": "#22262D",
-   "name": "Pantalón Zara pinza azul noche",
-   "formality": "TRABAJO",
-   "photo": "pantalon-zara-pinza-marino.webp",
-   "uses": [
-    "EVENTO",
-    "TRABAJO_A_VECES"
-   ]
-  },
-  {
-   "id": "pantalon-primark-negro",
-   "kind": "PANTALON",
-   "color": "#222426",
-   "name": "Pantalón Primark negro",
-   "formality": "TRABAJO",
-   "photo": "pantalon-primark-negro.webp",
-   "uses": [
-    "CATERING"
-   ]
-  },
-  {
-   "id": "pantalon-rl-marino",
-   "kind": "PANTALON",
-   "color": "#2F3650",
-   "name": "Pantalón Ralph Lauren marino",
-   "formality": "TRABAJO",
-   "photo": "pantalon-rl-marino.webp",
-   "uses": [
-    "DIARIO",
-    "TRABAJO"
-   ]
-  },
-  {
-   "id": "pantalon-scalpers-blanco",
-   "kind": "PANTALON",
-   "color": "#E6E5E2",
-   "name": "Pantalón Scalpers blanco",
-   "formality": "TRABAJO",
-   "photo": "pantalon-scalpers-blanco.webp",
-   "uses": [
-    "DIARIO",
-    "TRABAJO"
-   ]
-  },
-  {
-   "id": "pantalon-dockers-azul",
-   "kind": "PANTALON",
-   "color": "#2E3545",
-   "name": "Pantalón Dockers azul",
-   "formality": "TRABAJO",
-   "photo": "pantalon-dockers-azul.webp",
-   "uses": [
-    "DIARIO",
-    "TRABAJO"
-   ]
-  },
-  {
-   "id": "pantalon-hm-gris",
-   "kind": "PANTALON",
-   "color": "#6C7076",
-   "name": "Pantalón H&M gris",
-   "formality": "TRABAJO",
-   "photo": "pantalon-hm-gris.webp",
-   "uses": [
-    "DIARIO",
-    "TRABAJO"
-   ]
-  }
- ]
+"version": 3,
+"items": [
+{
+"id": "camisa-cloking-azul",
+"kind": "CAMISA",
+"color": "#ABBECF",
+"name": "Camisa Cloking azul",
+"formality": "TRABAJO",
+"photo": "camisa-cloking-azul.webp",
+"uses": [
+"DIARIO",
+"TRABAJO"
+],
+"photo2": "camisa-cloking-azul-doblada.webp",
+"level": 3
+},
+{
+"id": "camisa-cloking-salvia",
+"kind": "CAMISA",
+"color": "#8E9B9B",
+"name": "Camisa Cloking salvia",
+"formality": "TRABAJO",
+"photo": "camisa-cloking-salvia.webp",
+"uses": [
+"DIARIO",
+"TRABAJO"
+],
+"photo2": "camisa-cloking-salvia-doblada.webp",
+"level": 3
+},
+{
+"id": "camisa-rl-rosa",
+"kind": "CAMISA",
+"color": "#E4C1C4",
+"name": "Camisa Ralph Lauren rosa",
+"formality": "TRABAJO",
+"photo": "camisa-rl-rosa.webp",
+"uses": [
+"DIARIO",
+"TRABAJO"
+],
+"photo2": "camisa-rl-rosa-doblada.webp",
+"level": 3
+},
+{
+"id": "camisa-lapinta-rosa",
+"kind": "CAMISA",
+"color": "#E3C3D4",
+"name": "Camisa La Pinta rosa",
+"formality": "TRABAJO",
+"photo": "camisa-lapinta-rosa.webp",
+"uses": [
+"DIARIO",
+"TRABAJO",
+"PLAYA"
+],
+"summer": true,
+"photo2": "camisa-lapinta-rosa-doblada.webp",
+"prevUses": [
+"DIARIO",
+"TRABAJO"
+],
+"level": 3
+},
+{
+"id": "camisa-alvaromoreno-lino",
+"kind": "CAMISA",
+"color": "#BBC7DD",
+"name": "Camisa Álvaro Moreno azul lino",
+"formality": "TRABAJO",
+"photo": "camisa-alvaromoreno-lino.webp",
+"uses": [
+"DIARIO",
+"TRABAJO",
+"PLAYA"
+],
+"summer": true,
+"photo2": "camisa-alvaromoreno-lino-doblada.webp",
+"prevUses": [
+"DIARIO",
+"TRABAJO"
+],
+"level": 3
+},
+{
+"id": "camisa-primark-negra",
+"kind": "CAMISA",
+"color": "#242628",
+"name": "Camisa Primark negra",
+"formality": "TRABAJO",
+"photo": "camisa-primark-negra.webp",
+"uses": [
+"CATERING"
+],
+"level": 3
+},
+{
+"id": "camisa-rayas-rosa",
+"kind": "CAMISA",
+"color": "#D9C0C7",
+"name": "Camisa rayas rosas anchas",
+"formality": "TRABAJO",
+"photo": "camisa-rayas-rosa.webp",
+"uses": [
+"DIARIO",
+"TRABAJO",
+"PLAYA"
+],
+"color2": "#F5F5F5",
+"summer": true,
+"photo2": "camisa-rayas-rosa-doblada.webp",
+"prevUses": [
+"DIARIO",
+"TRABAJO"
+],
+"level": 3
+},
+{
+"id": "camisa-elganso-lino",
+"kind": "CAMISA",
+"color": "#C3CDDC",
+"name": "Camisa El Ganso rayas azules",
+"formality": "TRABAJO",
+"photo": "camisa-elganso-lino.webp",
+"uses": [
+"DIARIO",
+"TRABAJO",
+"PLAYA"
+],
+"color2": "#F5F5F5",
+"summer": true,
+"photo2": "camisa-elganso-lino-doblada.webp",
+"prevUses": [
+"DIARIO",
+"TRABAJO"
+],
+"level": 3
+},
+{
+"id": "camisa-kiabi-negra",
+"kind": "CAMISA",
+"color": "#242628",
+"name": "Camisa Kiabi negra",
+"formality": "TRABAJO",
+"photo": "camisa-kiabi-negra.webp",
+"uses": [
+"DIARIO",
+"TRABAJO",
+"EVENTO"
+],
+"photo2": "camisa-kiabi-negra-doblada.webp",
+"level": 3
+},
+{
+"id": "camisa-primark-blanca",
+"kind": "CAMISA",
+"color": "#EDEEF0",
+"name": "Camisa Primark blanca",
+"formality": "TRABAJO",
+"photo": "camisa-primark-blanca.webp",
+"uses": [
+"CATERING"
+],
+"level": 3
+},
+{
+"id": "camisa-bananarepublic-rayas",
+"kind": "CAMISA",
+"color": "#CEBEB4",
+"name": "Camisa Banana Republic rayas",
+"formality": "TRABAJO",
+"photo": "camisa-bananarepublic-rayas.webp",
+"uses": [
+"DIARIO",
+"TRABAJO"
+],
+"color2": "#9C4A45",
+"photo2": "camisa-bananarepublic-rayas-doblada.webp",
+"level": 3
+},
+{
+"id": "camisa-scalpers-blanca",
+"kind": "CAMISA",
+"color": "#EDEEF0",
+"name": "Camisa Scalpers blanca",
+"formality": "TRABAJO",
+"photo": "camisa-scalpers-blanca.webp",
+"uses": [
+"DIARIO",
+"TRABAJO"
+],
+"photo2": "camisa-scalpers-blanca-doblada.webp",
+"level": 3
+},
+{
+"id": "camisa-koopey-cuadros",
+"kind": "CAMISA",
+"color": "#BEC5D9",
+"name": "Camisa Koopey cuadros",
+"formality": "TRABAJO",
+"photo": "camisa-koopey-cuadros.webp",
+"uses": [
+"DIARIO",
+"TRABAJO"
+],
+"color2": "#F5F5F5",
+"photo2": "camisa-koopey-cuadros-doblada.webp",
+"level": 2
+},
+{
+"id": "camisa-vanheusen-cuadros",
+"kind": "CAMISA",
+"color": "#9A9AA6",
+"name": "Camisa Van Heusen cuadros",
+"formality": "TRABAJO",
+"photo": "camisa-vanheusen-cuadros.webp",
+"uses": [
+"DIARIO",
+"TRABAJO"
+],
+"color2": "#6B2A35",
+"photo2": "camisa-vanheusen-cuadros-doblada.webp",
+"level": 2
+},
+{
+"id": "camisa-elganso-rosa",
+"kind": "CAMISA",
+"color": "#E3C4D0",
+"name": "Camisa El Ganso rayas rosas",
+"formality": "TRABAJO",
+"photo": "camisa-elganso-rosa.webp",
+"uses": [
+"DIARIO",
+"TRABAJO",
+"EVENTO"
+],
+"color2": "#F5F5F5",
+"photo2": "camisa-elganso-rosa-doblada.webp",
+"level": 3
+},
+{
+"id": "camisa-cloking-menta",
+"kind": "CAMISA",
+"color": "#B7D5D0",
+"name": "Camisa Cloking menta",
+"formality": "TRABAJO",
+"photo": "camisa-cloking-menta.webp",
+"uses": [
+"DIARIO",
+"TRABAJO",
+"EVENTO"
+],
+"photo2": "camisa-cloking-menta-doblada.webp",
+"level": 3
+},
+{
+"id": "camisa-lafabrica-blanca",
+"kind": "CAMISA",
+"color": "#EDEEF0",
+"name": "Camisa La Fábrica blanca (traje)",
+"formality": "TRABAJO",
+"photo": "camisa-lafabrica-blanca.webp",
+"uses": [
+"EVENTO"
+],
+"level": 4
+},
+{
+"id": "camisa-spagnolo-azul",
+"kind": "CAMISA",
+"color": "#BBCEE6",
+"name": "Camisa Spagnolo azul",
+"formality": "TRABAJO",
+"photo": "camisa-spagnolo-azul.webp",
+"uses": [
+"DIARIO",
+"TRABAJO",
+"EVENTO"
+],
+"photo2": "camisa-spagnolo-azul-doblada.webp",
+"level": 3
+},
+{
+"id": "camisa-jcrew-cuadros",
+"kind": "CAMISA",
+"color": "#90A2BD",
+"name": "Camisa J.Crew cuadros",
+"formality": "TRABAJO",
+"photo": "camisa-jcrew-cuadros.webp",
+"uses": [
+"DIARIO",
+"TRABAJO"
+],
+"color2": "#2B3A5C",
+"photo2": "camisa-jcrew-cuadros-doblada.webp",
+"level": 2
+},
+{
+"id": "camisa-cedarwood-vaquera",
+"kind": "CAMISA",
+"color": "#8EA3B7",
+"name": "Camisa Cedar Wood vaquera",
+"formality": "TRABAJO",
+"photo": "camisa-cedarwood-vaquera.webp",
+"uses": [
+"DIARIO",
+"TRABAJO"
+],
+"photo2": "camisa-cedarwood-vaquera-doblada.webp",
+"level": 2
+},
+{
+"id": "camisa-alvaromoreno-gris",
+"kind": "CAMISA",
+"color": "#AFB4B5",
+"name": "Camisa Álvaro Moreno gris",
+"formality": "TRABAJO",
+"photo": "camisa-alvaromoreno-gris.webp",
+"uses": [
+"DIARIO",
+"TRABAJO"
+],
+"photo2": "camisa-alvaromoreno-gris-doblada.webp",
+"level": 3
+},
+{
+"id": "camisa-canterbury-azul",
+"kind": "CAMISA",
+"color": "#AEBCD5",
+"name": "Camisa Canterbury azul",
+"formality": "TRABAJO",
+"photo": "camisa-canterbury-azul.webp",
+"uses": [
+"DIARIO",
+"TRABAJO"
+],
+"photo2": "camisa-canterbury-azul-doblada.webp",
+"level": 3
+},
+{
+"id": "pantalon-slazenger-marino",
+"kind": "CHANDAL",
+"color": "#34384B",
+"name": "Pantalón Slazenger marino",
+"formality": "DEPORTE",
+"photo": "pantalon-slazenger-marino.webp",
+"uses": [
+"MONTE",
+"GIMNASIO",
+"CASA"
+],
+"prevUses": [
+"MONTE"
+],
+"level": 0
+},
+{
+"id": "pantalon-zara-lino-blanco",
+"kind": "PANTALON",
+"color": "#E6E5E3",
+"name": "Pantalón Zara lino blanco",
+"formality": "CASUAL",
+"photo": "pantalon-zara-lino-blanco.webp",
+"uses": [
+"PLAYA"
+],
+"summer": true,
+"level": 2
+},
+{
+"id": "pantalon-zara-cargo-piedra",
+"kind": "PANTALON",
+"color": "#A9A69B",
+"name": "Pantalón Zara cargo piedra",
+"formality": "CASUAL",
+"photo": "pantalon-zara-cargo-piedra.webp",
+"uses": [
+"DIARIO",
+"TRABAJO"
+],
+"note": "🧦 Con goma en el tobillo: se ve el calcetín",
+"level": 1
+},
+{
+"id": "pantalon-jackjones-oliva",
+"kind": "PANTALON",
+"color": "#515046",
+"name": "Pantalón Jack & Jones oliva",
+"formality": "CASUAL",
+"photo": "pantalon-jackjones-oliva.webp",
+"uses": [
+"DIARIO",
+"TRABAJO"
+],
+"note": "🧦 Con goma en el tobillo: se ve el calcetín",
+"level": 1
+},
+{
+"id": "pantalon-dockers-caqui",
+"kind": "PANTALON",
+"color": "#A8967F",
+"name": "Pantalón Dockers caqui",
+"formality": "TRABAJO",
+"photo": "pantalon-dockers-caqui.webp",
+"uses": [
+"DIARIO",
+"TRABAJO"
+],
+"level": 3
+},
+{
+"id": "pantalon-alvaromoreno-cargo",
+"kind": "PANTALON",
+"color": "#A59381",
+"name": "Pantalón Álvaro Moreno cargo camel",
+"formality": "TRABAJO",
+"photo": "pantalon-alvaromoreno-cargo.webp",
+"uses": [
+"DIARIO",
+"TRABAJO"
+],
+"level": 2
+},
+{
+"id": "pantalon-hm-arena",
+"kind": "PANTALON",
+"color": "#C9B9A7",
+"name": "Pantalón H&M arena",
+"formality": "TRABAJO",
+"photo": "pantalon-hm-arena.webp",
+"uses": [
+"DIARIO",
+"TRABAJO"
+],
+"level": 3
+},
+{
+"id": "pantalon-alvaromoreno-chino",
+"kind": "PANTALON",
+"color": "#9F9B8E",
+"name": "Pantalón Álvaro Moreno chino verde",
+"formality": "TRABAJO",
+"photo": "pantalon-alvaromoreno-chino.webp",
+"uses": [
+"DIARIO",
+"TRABAJO"
+],
+"level": 3
+},
+{
+"id": "pantalon-zara-pinza-marino",
+"kind": "PANTALON",
+"color": "#22262D",
+"name": "Pantalón Zara pinza azul noche",
+"formality": "TRABAJO",
+"photo": "pantalon-zara-pinza-marino.webp",
+"uses": [
+"EVENTO",
+"TRABAJO_A_VECES"
+],
+"level": 4
+},
+{
+"id": "pantalon-primark-negro",
+"kind": "PANTALON",
+"color": "#222426",
+"name": "Pantalón Primark negro",
+"formality": "TRABAJO",
+"photo": "pantalon-primark-negro.webp",
+"uses": [
+"CATERING"
+],
+"level": 3
+},
+{
+"id": "pantalon-rl-marino",
+"kind": "PANTALON",
+"color": "#2F3650",
+"name": "Pantalón Ralph Lauren marino",
+"formality": "TRABAJO",
+"photo": "pantalon-rl-marino.webp",
+"uses": [
+"DIARIO",
+"TRABAJO"
+],
+"level": 3
+},
+{
+"id": "pantalon-scalpers-blanco",
+"kind": "PANTALON",
+"color": "#E6E5E2",
+"name": "Pantalón Scalpers blanco",
+"formality": "TRABAJO",
+"photo": "pantalon-scalpers-blanco.webp",
+"uses": [
+"DIARIO",
+"TRABAJO"
+],
+"level": 3
+},
+{
+"id": "pantalon-dockers-azul",
+"kind": "PANTALON",
+"color": "#2E3545",
+"name": "Pantalón Dockers azul",
+"formality": "TRABAJO",
+"photo": "pantalon-dockers-azul.webp",
+"uses": [
+"DIARIO",
+"TRABAJO"
+],
+"level": 3
+},
+{
+"id": "pantalon-hm-gris",
+"kind": "PANTALON",
+"color": "#6C7076",
+"name": "Pantalón H&M gris",
+"formality": "TRABAJO",
+"photo": "pantalon-hm-gris.webp",
+"uses": [
+"DIARIO",
+"TRABAJO"
+],
+"level": 3
+},
+{
+"id": "camisa-koopey-cuadro-negro",
+"kind": "CAMISA",
+"color": "#EAEAEA",
+"name": "Camisa Koopey cuadro negro",
+"formality": "TRABAJO",
+"photo": "camisa-koopey-cuadro-negro.webp",
+"uses": [
+"DIARIO",
+"TRABAJO"
+],
+"level": 2,
+"color2": "#3A3A3A",
+"photo2": "camisa-koopey-cuadro-negro-doblada.webp"
+},
+{
+"id": "pantalon-springfield-cargo-gris",
+"kind": "PANTALON",
+"color": "#494B50",
+"name": "Pantalón Springfield cargo gris",
+"formality": "CASUAL",
+"photo": "pantalon-springfield-cargo-gris.webp",
+"uses": [
+"DIARIO",
+"TRABAJO"
+],
+"level": 1
+},
+{
+"id": "pantalon-puma-marino",
+"kind": "CHANDAL",
+"color": "#252D36",
+"name": "Pantalón Puma largo",
+"formality": "DEPORTE",
+"photo": "pantalon-puma-marino.webp",
+"uses": [
+"GIMNASIO",
+"CORRER",
+"MONTE",
+"CASA"
+],
+"level": 0
+},
+{
+"id": "pantalon-hackett-marino",
+"kind": "PANTALON",
+"color": "#2B303F",
+"name": "Pantalón traje Hackett",
+"formality": "TRABAJO",
+"photo": "pantalon-hackett-marino.webp",
+"uses": [
+"TRAJE"
+],
+"level": 4
+},
+{
+"id": "pantalon-corto-adidas",
+"kind": "CORTO",
+"color": "#24262A",
+"name": "Pantalón corto Adidas",
+"formality": "DEPORTE",
+"photo": "pantalon-corto-adidas.webp",
+"uses": [
+"GIMNASIO",
+"CORRER",
+"RUGBY"
+],
+"level": 0
+},
+{
+"id": "pantalon-corto-under-armour",
+"kind": "CORTO",
+"color": "#282A2E",
+"name": "Pantalón corto Under Armour",
+"formality": "DEPORTE",
+"photo": "pantalon-corto-under-armour.webp",
+"uses": [
+"GIMNASIO",
+"CORRER",
+"RUGBY"
+],
+"level": 0
+},
+{
+"id": "americana-hackett-marino",
+"kind": "AMERICANA",
+"color": "#2B303F",
+"name": "Americana Hackett",
+"formality": "TRABAJO",
+"photo": "americana-hackett-marino.webp",
+"uses": [
+"TRAJE"
+],
+"level": 4
+},
+{
+"id": "chaqueta-lambretta-bomber",
+"kind": "ABRIGO",
+"color": "#2C374C",
+"name": "Cazadora Lambretta",
+"formality": "CASUAL",
+"photo": "chaqueta-lambretta-bomber.webp",
+"uses": [
+"DIARIO",
+"GIMNASIO"
+],
+"level": 1,
+"thickness": "FINO",
+"waterproof": true
+},
+{
+"id": "cazadora-rl-beige",
+"kind": "ABRIGO",
+"color": "#CCC2B6",
+"name": "Cazadora Ralph Lauren beige",
+"formality": "TRABAJO",
+"photo": "cazadora-rl-beige.webp",
+"uses": [
+"DIARIO",
+"TRABAJO"
+],
+"level": 3,
+"thickness": "FINO"
+},
+{
+"id": "sobrecamisa-superdry",
+"kind": "ABRIGO",
+"color": "#504E44",
+"name": "Sobrecamisa Superdry",
+"formality": "CASUAL",
+"photo": "sobrecamisa-superdry.webp",
+"uses": [
+"DIARIO"
+],
+"level": 1,
+"thickness": "FINO"
+},
+{
+"id": "anorak-napapijri",
+"kind": "ABRIGO",
+"color": "#364E75",
+"name": "Anorak Napapijri",
+"formality": "CASUAL",
+"photo": "anorak-napapijri.webp",
+"uses": [
+"DIARIO",
+"MONTE",
+"GIMNASIO",
+"CORRER"
+],
+"level": 1,
+"thickness": "FINO",
+"waterproof": true,
+"hood": true
+},
+{
+"id": "chaqueta-koopey-verde",
+"kind": "ABRIGO",
+"color": "#44453E",
+"name": "Chaqueta Koopey verde",
+"formality": "TRABAJO",
+"photo": "chaqueta-koopey-verde.webp",
+"uses": [
+"DIARIO",
+"TRABAJO"
+],
+"level": 2,
+"thickness": "FINO",
+"waterproof": true
+},
+{
+"id": "chaqueta-barbour-bedale",
+"kind": "ABRIGO",
+"color": "#514E40",
+"name": "Chaqueta Barbour",
+"formality": "TRABAJO",
+"photo": "chaqueta-barbour-bedale.webp",
+"uses": [
+"DIARIO",
+"TRABAJO"
+],
+"level": 3,
+"thickness": "GRUESO",
+"waterproof": true
+},
+{
+"id": "parka-blue-banana",
+"kind": "ABRIGO",
+"color": "#252627",
+"name": "Parka Blue Banana",
+"formality": "CASUAL",
+"photo": "parka-blue-banana.webp",
+"uses": [
+"DIARIO",
+"MONTE"
+],
+"level": 1,
+"thickness": "GRUESO",
+"waterproof": true,
+"hood": true,
+"warm": true
+},
+{
+"id": "parka-hollister",
+"kind": "ABRIGO",
+"color": "#2A354B",
+"name": "Parka Hollister",
+"formality": "CASUAL",
+"photo": "parka-hollister.webp",
+"uses": [
+"DIARIO"
+],
+"level": 1,
+"thickness": "GRUESO",
+"hood": true,
+"warm": true
+},
+{
+"id": "chaleco-acolchado-marino",
+"kind": "CHALECO",
+"color": "#2C3341",
+"name": "Chaleco acolchado",
+"formality": "TRABAJO",
+"photo": "chaleco-acolchado-marino.webp",
+"uses": [
+"DIARIO",
+"TRABAJO",
+"TRAJE"
+],
+"level": 3,
+"under": "CAMISA"
+},
+{
+"id": "chaleco-parkside",
+"kind": "CHALECO",
+"color": "#3B4554",
+"name": "Chaleco Parkside",
+"formality": "CASUAL",
+"photo": "chaleco-parkside.webp",
+"uses": [
+"CASA"
+],
+"level": 1,
+"under": "CAMISETA"
+},
+{
+"id": "jersey-scotta-marino",
+"kind": "JERSEY",
+"color": "#253347",
+"name": "Jersey Scotta marino",
+"formality": "TRABAJO",
+"photo": "jersey-scotta-marino.webp",
+"uses": [
+"DIARIO",
+"TRABAJO"
+],
+"level": 3,
+"thickness": "GRUESO",
+"under": "CAMISA"
+},
+{
+"id": "jersey-timberland-cremallera",
+"kind": "JERSEY",
+"color": "#212B38",
+"name": "Jersey Timberland cremallera",
+"formality": "TRABAJO",
+"photo": "jersey-timberland-cremallera.webp",
+"uses": [
+"DIARIO",
+"TRABAJO"
+],
+"level": 3,
+"thickness": "FINO",
+"under": "CAMISA"
+},
+{
+"id": "jersey-lambretta-negro",
+"kind": "JERSEY",
+"color": "#202224",
+"name": "Jersey Lambretta negro de pico",
+"formality": "TRABAJO",
+"photo": "jersey-lambretta-negro.webp",
+"uses": [
+"DIARIO",
+"TRABAJO"
+],
+"level": 3,
+"thickness": "FINO",
+"under": "CAMISA"
+},
+{
+"id": "jersey-alanpaine-azul",
+"kind": "JERSEY",
+"color": "#4A84C2",
+"name": "Jersey Alan Paine azul",
+"formality": "TRABAJO",
+"photo": "jersey-alanpaine-azul.webp",
+"uses": [
+"DIARIO",
+"TRABAJO"
+],
+"level": 3,
+"thickness": "GRUESO",
+"under": "CAMISA"
+},
+{
+"id": "jersey-easywear-marino",
+"kind": "JERSEY",
+"color": "#344055",
+"name": "Jersey Easy Wear marino",
+"formality": "TRABAJO",
+"photo": "jersey-easywear-marino.webp",
+"uses": [
+"DIARIO",
+"TRABAJO"
+],
+"level": 3,
+"thickness": "FINO",
+"under": "CAMISA"
+},
+{
+"id": "jersey-easywear-azul",
+"kind": "JERSEY",
+"color": "#4E627E",
+"name": "Jersey Easy Wear azul",
+"formality": "TRABAJO",
+"photo": "jersey-easywear-azul.webp",
+"uses": [
+"DIARIO",
+"TRABAJO"
+],
+"level": 2,
+"thickness": "GRUESO",
+"under": "CAMISA"
+},
+{
+"id": "jersey-lambretta-marino",
+"kind": "JERSEY",
+"color": "#212833",
+"name": "Jersey Lambretta marino",
+"formality": "TRABAJO",
+"photo": "jersey-lambretta-marino.webp",
+"uses": [
+"DIARIO",
+"TRABAJO"
+],
+"level": 3,
+"thickness": "FINO",
+"under": "CAMISA"
+},
+{
+"id": "jersey-hollister-celeste",
+"kind": "JERSEY",
+"color": "#8EA7B6",
+"name": "Jersey Hollister celeste",
+"formality": "TRABAJO",
+"photo": "jersey-hollister-celeste.webp",
+"uses": [
+"DIARIO",
+"TRABAJO"
+],
+"level": 2,
+"thickness": "FINO",
+"under": "CAMISA"
+},
+{
+"id": "polo-koopey-morado",
+"kind": "JERSEY",
+"color": "#847580",
+"name": "Polo Koopey morado",
+"formality": "CASUAL",
+"photo": "polo-koopey-morado.webp",
+"uses": [
+"DIARIO"
+],
+"level": 2,
+"thickness": "FINO",
+"under": "CAMISA"
+},
+{
+"id": "polo-koopey-verde",
+"kind": "JERSEY",
+"color": "#38483E",
+"name": "Polo Koopey Club verde",
+"formality": "CASUAL",
+"photo": "polo-koopey-verde.webp",
+"uses": [
+"DIARIO"
+],
+"level": 2,
+"thickness": "FINO",
+"under": "CAMISA"
+},
+{
+"id": "jersey-cuello-alto-gris",
+"kind": "CUELLO_VUELTO",
+"color": "#4D5056",
+"name": "Jersey cuello alto gris",
+"formality": "TRABAJO",
+"photo": "jersey-cuello-alto-gris.webp",
+"uses": [
+"DIARIO",
+"TRABAJO"
+],
+"level": 3,
+"thickness": "MEDIO",
+"under": "CAMISETA"
+},
+{
+"id": "sudadera-levis-blanca",
+"kind": "SUDADERA",
+"color": "#EBEBEB",
+"name": "Sudadera Levi's blanca",
+"formality": "CASUAL",
+"photo": "sudadera-levis-blanca.webp",
+"uses": [
+"DIARIO",
+"TRABAJO"
+],
+"level": 1,
+"thickness": "GRUESO",
+"hood": true,
+"under": "CAMISETA"
+},
+{
+"id": "sudadera-elganso-cremallera",
+"kind": "SUDADERA",
+"color": "#ECEBE9",
+"name": "Sudadera El Ganso cremallera",
+"formality": "CASUAL",
+"photo": "sudadera-elganso-cremallera.webp",
+"uses": [
+"DIARIO",
+"TRABAJO"
+],
+"level": 2,
+"thickness": "FINO",
+"under": "CAMISETA"
+},
+{
+"id": "sudadera-cloking-agua",
+"kind": "SUDADERA",
+"color": "#90AEB3",
+"name": "Sudadera Cloking verde agua",
+"formality": "CASUAL",
+"photo": "sudadera-cloking-agua.webp",
+"uses": [
+"DIARIO",
+"TRABAJO"
+],
+"level": 2,
+"thickness": "FINO",
+"under": "CAMISETA"
+},
+{
+"id": "sudadera-hawaii-rosa",
+"kind": "SUDADERA",
+"color": "#B8768B",
+"name": "Sudadera Hawaii rosa",
+"formality": "CASUAL",
+"photo": "sudadera-hawaii-rosa.webp",
+"uses": [
+"DIARIO",
+"CASA"
+],
+"level": 1,
+"thickness": "FINO",
+"under": "CAMISETA"
+},
+{
+"id": "sudadera-capucha-marino",
+"kind": "SUDADERA",
+"color": "#354152",
+"name": "Sudadera marino con capucha",
+"formality": "CASUAL",
+"photo": "sudadera-capucha-marino.webp",
+"uses": [
+"DIARIO",
+"CASA",
+"MONTE"
+],
+"level": 1,
+"thickness": "GRUESO",
+"hood": true,
+"under": "CAMISETA"
+},
+{
+"id": "sudadera-under-armour-marino",
+"kind": "SUDADERA",
+"color": "#2B374C",
+"name": "Sudadera Under Armour",
+"formality": "DEPORTE",
+"photo": "sudadera-under-armour-marino.webp",
+"uses": [
+"GIMNASIO",
+"DIARIO",
+"CASA",
+"MONTE"
+],
+"level": 0,
+"thickness": "GRUESO",
+"under": "CAMISETA"
+},
+{
+"id": "sudadera-1992",
+"kind": "SUDADERA",
+"color": "#203149",
+"name": "Sudadera 1992",
+"formality": "DEPORTE",
+"photo": "sudadera-1992.webp",
+"uses": [
+"GIMNASIO"
+],
+"level": 0,
+"thickness": "GRUESO",
+"under": "CAMISETA"
+},
+{
+"id": "polo-spagnolo-marino",
+"kind": "POLO",
+"color": "#364055",
+"name": "Polo Spagnolo marino",
+"formality": "TRABAJO",
+"photo": "polo-spagnolo-marino.webp",
+"uses": [
+"DIARIO",
+"TRABAJO",
+"PLAYA"
+],
+"level": 2
+},
+{
+"id": "polo-lagarrocha-marino",
+"kind": "POLO",
+"color": "#262F3B",
+"name": "Polo La Garrocha marino",
+"formality": "TRABAJO",
+"photo": "polo-lagarrocha-marino.webp",
+"uses": [
+"DIARIO",
+"TRABAJO",
+"PLAYA"
+],
+"level": 2
+},
+{
+"id": "polo-slazenger-azul",
+"kind": "POLO",
+"color": "#627A90",
+"name": "Polo Slazenger azul",
+"formality": "CASUAL",
+"photo": "polo-slazenger-azul.webp",
+"uses": [
+"DIARIO",
+"PLAYA"
+],
+"level": 1
+},
+{
+"id": "camiseta-asics-termica-negra",
+"kind": "CAMISETA",
+"color": "#1F2226",
+"name": "Camiseta Asics térmica",
+"formality": "DEPORTE",
+"photo": "camiseta-asics-termica-negra.webp",
+"uses": [
+"CORRER",
+"GIMNASIO",
+"MONTE"
+],
+"level": 0,
+"warm": true
+},
+{
+"id": "camiseta-vallecana-larga",
+"kind": "CAMISETA",
+"color": "#253B4F",
+"name": "Camiseta San Silvestre Vallecana",
+"formality": "DEPORTE",
+"photo": "camiseta-vallecana-larga.webp",
+"uses": [
+"CORRER",
+"GIMNASIO",
+"MONTE"
+],
+"level": 0,
+"warm": true
+},
+{
+"id": "camiseta-teleco-rugby",
+"kind": "CAMISETA",
+"color": "#232425",
+"name": "Camiseta Teleco Rugby",
+"formality": "DEPORTE",
+"photo": "camiseta-teleco-rugby.webp",
+"uses": [
+"RUGBY",
+"GIMNASIO"
+],
+"level": 0
+},
+{
+"id": "camiseta-ornitorrincos-rugby",
+"kind": "CAMISETA",
+"color": "#0A7FB2",
+"name": "Camiseta Ornitorrincos",
+"formality": "DEPORTE",
+"photo": "camiseta-ornitorrincos-rugby.webp",
+"uses": [
+"RUGBY",
+"GIMNASIO"
+],
+"level": 0
+},
+{
+"id": "camiseta-uclm-roja",
+"kind": "CAMISETA",
+"color": "#D01D33",
+"name": "Camiseta UCLM roja",
+"formality": "DEPORTE",
+"photo": "camiseta-uclm-roja.webp",
+"uses": [
+"GIMNASIO",
+"CORRER",
+"MONTE"
+],
+"level": 0
+},
+{
+"id": "camiseta-cocoloco-amarilla",
+"kind": "CAMISETA",
+"color": "#D3E834",
+"name": "Camiseta Coco Loco amarilla",
+"formality": "DEPORTE",
+"photo": "camiseta-cocoloco-amarilla.webp",
+"uses": [
+"CORRER",
+"GIMNASIO",
+"MONTE"
+],
+"level": 0
+},
+{
+"id": "camiseta-carrera-verde",
+"kind": "CAMISETA",
+"color": "#2B9354",
+"name": "Camiseta Carrera Cívico Militar",
+"formality": "DEPORTE",
+"photo": "camiseta-carrera-verde.webp",
+"uses": [
+"CORRER",
+"GIMNASIO",
+"MONTE"
+],
+"level": 0
+},
+{
+"id": "camiseta-bullpadel-blanca",
+"kind": "CAMISETA",
+"color": "#ECEBE9",
+"name": "Camiseta Bullpadel blanca",
+"formality": "DEPORTE",
+"photo": "camiseta-bullpadel-blanca.webp",
+"uses": [
+"GIMNASIO",
+"CORRER",
+"MONTE"
+],
+"level": 0
+},
+{
+"id": "camiseta-sporting-portugal",
+"kind": "CAMISETA",
+"color": "#08664C",
+"name": "Camiseta Sporting de Portugal",
+"formality": "DEPORTE",
+"photo": "camiseta-sporting-portugal.webp",
+"uses": [
+"GIMNASIO"
+],
+"level": 0
+},
+{
+"id": "zapatillas-adidas-samba",
+"kind": "ZAPATILLAS",
+"color": "#E9E8E4",
+"name": "Adidas Samba blancas",
+"formality": "CASUAL",
+"photo": "zapatillas-adidas-samba.webp",
+"uses": [
+"DIARIO",
+"TRABAJO"
+],
+"level": 2
+},
+{
+"id": "zapatillas-adidas-spezial-negras",
+"kind": "ZAPATILLAS",
+"color": "#2E2F33",
+"name": "Adidas Spezial negras",
+"formality": "CASUAL",
+"photo": "zapatillas-adidas-spezial-negras.webp",
+"uses": [
+"DIARIO",
+"TRABAJO",
+"GIMNASIO"
+],
+"level": 2
+},
+{
+"id": "zapatillas-adidas-spezial-topo",
+"kind": "ZAPATILLAS",
+"color": "#8C857A",
+"name": "Adidas Spezial topo",
+"formality": "CASUAL",
+"photo": "zapatillas-adidas-spezial-topo.webp",
+"uses": [
+"DIARIO",
+"TRABAJO",
+"GIMNASIO"
+],
+"level": 2
+},
+{
+"id": "zapatillas-adidas-negras",
+"kind": "ZAPATILLAS",
+"color": "#1F2023",
+"name": "Adidas negras",
+"formality": "CASUAL",
+"photo": "zapatillas-adidas-negras.webp",
+"uses": [
+"CORRER",
+"DIARIO",
+"CATERING",
+"RUGBY",
+"MONTE"
+],
+"level": 1
+},
+{
+"id": "zapatillas-lona-azul",
+"kind": "ZAPATILLAS",
+"color": "#26355C",
+"name": "Zapatillas de lona azul",
+"formality": "CASUAL",
+"photo": "zapatillas-lona-azul.webp",
+"uses": [
+"DIARIO",
+"PLAYA"
+],
+"level": 1,
+"summer": true
+},
+{
+"id": "zapatillas-lona-rosa",
+"kind": "ZAPATILLAS",
+"color": "#D9707F",
+"name": "Zapatillas de lona rosa",
+"formality": "CASUAL",
+"photo": "zapatillas-lona-rosa.webp",
+"uses": [
+"DIARIO",
+"PLAYA"
+],
+"level": 1,
+"summer": true
+},
+{
+"id": "zapatillas-vans-burdeos",
+"kind": "ZAPATILLAS",
+"color": "#6A2A34",
+"name": "Vans burdeos",
+"formality": "CASUAL",
+"photo": "zapatillas-vans-burdeos.webp",
+"uses": [
+"DIARIO"
+],
+"level": 1
+},
+{
+"id": "zapatillas-ecoalf-blancas",
+"kind": "ZAPATILLAS",
+"color": "#ECEBE7",
+"name": "Ecoalf blancas",
+"formality": "CASUAL",
+"photo": "zapatillas-ecoalf-blancas.webp",
+"uses": [
+"DIARIO",
+"TRABAJO"
+],
+"level": 3
+},
+{
+"id": "zapatillas-puma-liga",
+"kind": "ZAPATILLAS",
+"color": "#6E7073",
+"name": "Puma Liga gris",
+"formality": "CASUAL",
+"photo": "zapatillas-puma-liga.webp",
+"uses": [
+"DIARIO",
+"TRABAJO"
+],
+"level": 2
+},
+{
+"id": "mocasines-negros",
+"kind": "ZAPATOS",
+"color": "#1E1E20",
+"name": "Mocasines negros",
+"formality": "TRABAJO",
+"photo": "mocasines-negros.webp",
+"uses": [
+"FINDE"
+],
+"level": 3
+},
+{
+"id": "mocasines-marrones",
+"kind": "ZAPATOS",
+"color": "#4E3630",
+"name": "Mocasines marrones",
+"formality": "TRABAJO",
+"photo": "mocasines-marrones.webp",
+"uses": [
+"FINDE"
+],
+"level": 3
+},
+{
+"id": "mocasines-sebago-negros",
+"kind": "ZAPATOS",
+"color": "#1E1E20",
+"name": "Mocasines Sebago negros",
+"formality": "TRABAJO",
+"photo": "mocasines-sebago-negros.webp",
+"uses": [
+"FINDE"
+],
+"level": 3
+},
+{
+"id": "zapatos-cordones-negros",
+"kind": "ZAPATOS",
+"color": "#1B1C1F",
+"name": "Zapatos de cordones negros",
+"formality": "TRABAJO",
+"photo": "zapatos-cordones-negros.webp",
+"uses": [
+"TRAJE"
+],
+"level": 4
+},
+{
+"id": "mocasines-casa-marrones",
+"kind": "ZAPATILLAS",
+"color": "#2E2A28",
+"name": "Mocasines de casa",
+"formality": "CASUAL",
+"photo": "mocasines-casa-marrones.webp",
+"uses": [
+"CASA"
+],
+"level": 0
+},
+{
+"id": "zapatillas-casa-azules",
+"kind": "ZAPATILLAS",
+"color": "#3A4250",
+"name": "Zapatillas de casa",
+"formality": "CASUAL",
+"photo": "zapatillas-casa-azules.webp",
+"uses": [
+"CASA"
+],
+"level": 0
+}
+],
+"pairs": [
+{
+"a": "camisa-spagnolo-azul",
+"b": "pantalon-dockers-caqui",
+"oc": [
+"OFICINA"
+]
+},
+{
+"a": "camisa-rl-rosa",
+"b": "pantalon-rl-marino",
+"oc": [
+"OFICINA",
+"REUNION"
+]
+},
+{
+"a": "camisa-koopey-cuadros",
+"b": "pantalon-dockers-azul",
+"oc": [
+"VIERNES"
+]
+},
+{
+"a": "camisa-cedarwood-vaquera",
+"b": "pantalon-alvaromoreno-cargo",
+"oc": [
+"PASEO",
+"AMIGOS",
+"VIERNES"
+]
+},
+{
+"a": "camisa-cloking-azul",
+"b": "pantalon-jackjones-oliva",
+"oc": [
+"PASEO",
+"AMIGOS"
+]
+},
+{
+"a": "camisa-elganso-rosa",
+"b": "pantalon-hm-arena",
+"oc": [
+"FAMILIA"
+]
+},
+{
+"a": "camisa-kiabi-negra",
+"b": "pantalon-hm-gris",
+"oc": [
+"CENA"
+]
+},
+{
+"a": "camisa-lafabrica-blanca",
+"b": "pantalon-zara-pinza-marino",
+"oc": [
+"EVENTO"
+]
+},
+{
+"a": "camisa-alvaromoreno-lino",
+"b": "pantalon-zara-lino-blanco",
+"oc": [
+"PLAYA"
+]
+},
+{
+"a": "camisa-primark-blanca",
+"b": "pantalon-primark-negro",
+"oc": [
+"CATERING"
+]
+},
+{
+"a": "polo-koopey-morado",
+"b": "pantalon-springfield-cargo-gris",
+"oc": [
+"PASEO",
+"AMIGOS"
+]
+},
+{
+"a": "polo-koopey-verde",
+"b": "pantalon-hm-arena",
+"oc": [
+"PASEO",
+"FAMILIA"
+]
+},
+{
+"a": "jersey-scotta-marino",
+"b": "pantalon-dockers-caqui",
+"oc": [
+"OFICINA"
+]
+},
+{
+"a": "chaleco-acolchado-marino",
+"b": "pantalon-dockers-caqui",
+"oc": [
+"OFICINA"
+]
+},
+{
+"a": "jersey-lambretta-negro",
+"b": "pantalon-hm-gris",
+"oc": [
+"OFICINA",
+"CENA"
+]
+},
+{
+"a": "jersey-alanpaine-azul",
+"b": "pantalon-dockers-caqui",
+"oc": [
+"OFICINA"
+]
+},
+{
+"a": "jersey-cuello-alto-gris",
+"b": "pantalon-hm-gris",
+"oc": [
+"CENA"
+]
+},
+{
+"a": "sudadera-levis-blanca",
+"b": "pantalon-jackjones-oliva",
+"oc": [
+"PASEO",
+"VIERNES"
+]
+},
+{
+"a": "sudadera-1992",
+"b": "pantalon-puma-marino",
+"oc": [
+"GIMNASIO"
+]
+},
+{
+"a": "sudadera-cloking-agua",
+"b": "pantalon-dockers-azul",
+"oc": [
+"PASEO",
+"VIERNES"
+]
+},
+{
+"a": "jersey-easywear-azul",
+"b": "pantalon-hm-arena",
+"oc": [
+"VIERNES"
+]
+},
+{
+"a": "jersey-lambretta-marino",
+"b": "pantalon-dockers-caqui",
+"oc": [
+"OFICINA"
+]
+},
+{
+"a": "camiseta-asics-termica-negra",
+"b": "pantalon-puma-marino",
+"oc": [
+"CORRER"
+]
+}
+]
 }
