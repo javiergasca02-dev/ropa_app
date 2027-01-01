@@ -24,6 +24,10 @@ Pendiente: traducir el resto de textos.
 - La notificación pasa a ser opcional (desactivada por defecto).
 Pendiente: simplificar el widget y la app.
 
+## [1.7.1] - 2026-01-01
+- Catálogo: primeras 4 camisas redibujadas sobre fondo blanco (Cloking salvia, La Pinta rosa, Ralph Lauren rosa oxford, Cloking azul vaquera), marcadas para trabajo. Se importan solas al abrir la app.
+- tools/catalogo/camisas.py: generador de las ilustraciones (para añadir más prendas con el mismo estilo).
+
 ## [1.7.0] - 2026-12-31
 Armario con fotos.
 - Mi armario > "Añadir con fotos": eliges varias fotos; la app recorta cada prenda, la pone sobre fondo blanco con sombra suave y detecta color principal y secundario y, si puede, el tipo. Todo en el móvil; la foto original no se guarda. Las prendas nuevas salen marcadas en naranja hasta que las revisas.

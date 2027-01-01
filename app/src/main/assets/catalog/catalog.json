@@ -1,0 +1,35 @@
+[
+ {
+  "id": "camisa-cloking-salvia",
+  "kind": "CAMISA",
+  "color": "#8FA69F",
+  "name": "Camisa Cloking salvia",
+  "formality": "TRABAJO",
+  "photo": "camisa-cloking-salvia.png"
+ },
+ {
+  "id": "camisa-lapinta-rosa",
+  "kind": "CAMISA",
+  "color": "#F3D2DF",
+  "color2": "#B9D9EF",
+  "name": "Camisa La Pinta rosa (fina, verano)",
+  "formality": "TRABAJO",
+  "photo": "camisa-lapinta-rosa.png"
+ },
+ {
+  "id": "camisa-rl-rosa",
+  "kind": "CAMISA",
+  "color": "#F0C8D6",
+  "name": "Camisa Ralph Lauren rosa",
+  "formality": "TRABAJO",
+  "photo": "camisa-rl-rosa.png"
+ },
+ {
+  "id": "camisa-cloking-azul",
+  "kind": "CAMISA",
+  "color": "#B3D4EE",
+  "name": "Camisa Cloking azul vaquera",
+  "formality": "TRABAJO",
+  "photo": "camisa-cloking-azul.png"
+ }
+]
